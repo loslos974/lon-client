@@ -1,0 +1,84 @@
+plugins {
+	id "fabric-loom" version "1.18.2"
+	id "maven-publish"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	maven { url "https://maven.terraformersmc.com/" }
+	maven { url "https://maven.bawnorton.com/releases" }
+	maven { url "https://repo.viaversion.com" }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	compileOnly("com.terraformersmc:modmenu:19.0.0-alpha.1") {
+		exclude group: "eu.pb4", module: "placeholder-api"
+	}
+	include(implementation(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.1")))
+	implementation("com.viaversion:viafabricplus:5.0.3") { transitive = false }
+	include("com.viaversion:viafabricplus:5.0.3") { transitive = false }
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.base.archivesName.get()}" }
+	}
+}
+
+tasks.register("assembleClientPack", Zip) {
+	group = "distribution"
+	description = "Packages Triple T Client with its Minecraft 26.2 Fabric dependencies."
+	dependsOn(tasks.named("jar"))
+	from(tasks.named("jar")) {
+		into("mods")
+	}
+	from("third_party/mods") {
+		into("mods")
+		include("*.jar")
+	}
+	from("third_party/mods") {
+		into("licenses")
+		include("*_LICENSE.txt")
+	}
+	from("run/config/MouseTweaks.cfg") {
+		into("config")
+	}
+	from("THIRD_PARTY_NOTICES.md")
+	archiveFileName = "triple-t-client-mc26.2.zip"
+	destinationDirectory = layout.buildDirectory.dir("distributions")
+}
+
+publishing {
+	publications {
+		mavenJava(MavenPublication) {
+			from components.java
+		}
+	}
+	repositories {
+	}
+}

@@ -1,0 +1,13 @@
+/.gradle/
+/build/
+/run/
+/.idea/
+/.tmp-*/
+*.iml
+*.log
+.env
+.env.*
+*.pfx
+*.p12
+*.jks
+*.keystore

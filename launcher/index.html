@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#e9f7fd">
+  <title>Lon Launcher</title>
+  <link rel="icon" href="/assets/triple-t-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="manifest" href="/manifest.json">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="rail" aria-label="Navigation">
+      <div class="brand-mark"><img src="/assets/triple-t-icon.png" alt="Lon Launcher"></div>
+      <nav class="rail-nav">
+        <button class="nav-item active" data-page="play" aria-label="Play" title="Play"><span class="nav-glyph play-glyph"></span></button>
+        <button class="nav-item" data-page="instances" aria-label="Instances" title="Instances"><span class="nav-glyph grid-glyph"></span></button>
+        <button class="nav-item" data-page="settings" aria-label="Settings" title="Settings"><span class="nav-glyph settings-glyph"></span></button>
+      </nav>
+      <div class="rail-bottom"><span class="rail-version">LON</span></div>
+    </aside>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <div class="title-wrap"><div class="eyebrow">LON LAUNCHER</div><h1 id="page-title">Play</h1></div>
+        <div class="account-chip"><img src="/assets/triple-t-icon.png" alt=""><div><strong>Minecraft</strong><span>Your worlds, ready when you are</span></div><span class="status-dot"></span></div>
+      </header>
+
+      <section class="page active" id="page-play" aria-labelledby="page-title">
+        <article class="hero-card">
+          <div class="hero-glow"></div>
+          <div class="hero-copy">
+            <div class="pill"><span class="live-dot"></span> READY FOR ADVENTURE</div>
+            <h2>Your world.<br><em>Your way.</em></h2>
+            <p>A home for your Lon Client Minecraft instances.</p>
+            <div class="hero-meta"><span class="version-icon">L</span><span>Minecraft 26.2</span><i></i><span>Fabric</span></div>
+          </div>
+          <img class="hero-icon" src="/assets/triple-t-icon.png" alt="Lon Launcher atom icon">
+          <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+        </article>
+
+        <div class="section-heading"><div><div class="eyebrow">QUICK START</div><h2>Jump back in</h2></div><button class="quiet-button" data-page="instances">All instances <span>→</span></button></div>
+        <div id="featured-instance" class="featured-slot"><div class="instance-card selected-instance loading-card">Preparing your Lon Client instance…</div></div>
+        <div class="bottom-row">
+          <article class="info-card"><div class="card-icon cyan-icon">✦</div><div><div class="eyebrow">YOUR CLIENT</div><strong>Lon Client</strong><p>Built for your Minecraft setup</p></div><span class="card-arrow">↗</span></article>
+          <article class="info-card"><div class="card-icon blue-icon">◉</div><div><div class="eyebrow">GAME VERSION</div><strong>26.2 · Fabric</strong><p>Separate mods and game files</p></div><span class="card-arrow">↗</span></article>
+        </div>
+        <div id="launch-status" class="launch-status" role="status" aria-live="polite"><span class="status-dot"></span><span>Ready to play</span></div>
+      </section>
+
+      <section class="page" id="page-instances">
+        <div class="page-intro"><div><div class="eyebrow">YOUR LIBRARY</div><h2>Instances</h2><p>Keep separate Minecraft setups in one place.</p></div><button id="create-instance" class="create-button"><span>＋</span> New instance</button></div>
+        <div id="instances-list" class="instances-list"><div class="loading-copy">Loading instances…</div></div>
+        <div class="library-note"><span>i</span><p>New Lon instances get their own worlds, mods, options, and screenshots while staying available in your game library.</p></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-intro"><div class="eyebrow">PREFERENCES</div><h2>Settings</h2><p>Your launcher setup.</p></div>
+        <article class="settings-card">
+          <div class="settings-row"><div><strong>Launcher</strong><p>Lon Launcher</p></div><span class="setting-value accent-value">Ready</span></div>
+          <div class="settings-row"><div><strong>Default instance</strong><p>Lon Client</p></div><span class="setting-value">Minecraft 26.2</span></div>
+          <div class="settings-row"><div><strong>Mod loader</strong><p>Fabric</p></div><span class="setting-value">0.19.5</span></div>
+          <div class="settings-row"><div><strong>Appearance</strong><p>Light blue</p></div><span class="setting-value accent-value">Custom</span></div>
+        </article>
+        <div class="library-note"><span>i</span><p>Instances use your saved Minecraft account and the Java runtime already set up for this version.</p></div>
+      </section>
+
+      <footer class="app-footer"><span>LON LAUNCHER</span><span>Your Minecraft setup <b>·</b> 26.2</span></footer>
+    </main>
+  </div>
+</body>
+</html>

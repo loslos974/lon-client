@@ -1,0 +1,63 @@
+{
+  "targets": {
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "triple_t_client:post/kawase_down",
+      "inputs": [
+        { "sampler_name": "In", "target": "minecraft:main", "bilinear": true }
+      ],
+      "output": "swap",
+      "uniforms": {
+        "KawaseConfig": [
+          { "name": "Offset", "type": "float", "value": 2.25 }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "triple_t_client:post/kawase_up",
+      "inputs": [
+        { "sampler_name": "In", "target": "swap", "bilinear": true }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "KawaseConfig": [
+          { "name": "Offset", "type": "float", "value": 1.35 }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "triple_t_client:post/liquid_glass",
+      "inputs": [
+        { "sampler_name": "u_BlurTexture", "target": "minecraft:main", "bilinear": true }
+      ],
+      "output": "swap",
+      "uniforms": {
+        "LiquidGlassConfig": [
+          { "name": "u_PanelSize", "type": "vec2", "value": [ 0.94, 0.90 ] },
+          { "name": "u_CornerRadius", "type": "float", "value": 22.0 },
+          { "name": "u_GlassColor", "type": "vec4", "value": [ 0.95, 0.97, 1.0, 1.0 ] },
+          { "name": "u_BorderThickness", "type": "float", "value": 1.6 },
+          { "name": "u_GlassAlpha", "type": "float", "value": 0.53 }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        { "sampler_name": "In", "target": "swap", "bilinear": true }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          { "name": "ColorModulate", "type": "vec4", "value": [ 1.0, 1.0, 1.0, 1.0 ] }
+        ]
+      }
+    }
+  ]
+}

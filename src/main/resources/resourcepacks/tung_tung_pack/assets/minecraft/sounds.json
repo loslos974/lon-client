@@ -1,0 +1,6323 @@
+{
+  "entity.player.hurt": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "entity.player.attack.knockback": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "entity.player.attack.strong": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "entity.player.attack.weak": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "entity.player.attack.crit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "entity.player.attack.sweep": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.amethyst.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.amethyst_cluster.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.ancient_debris.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.anvil.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.azalea.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.azalea_leaves.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.bamboo.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.bamboo_sapling.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.bamboo_wood.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.bamboo_wood_hanging_sign.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.basalt.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.big_dripleaf.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.bone_block.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cactus_flower.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.calcite.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.candle.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cave_vines.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.chain.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cherry_leaves.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cherry_sapling.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cherry_wood.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cherry_wood_hanging_sign.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.chiseled_bookshelf.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cloth.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.cobweb.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.copper.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.copper_bulb.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.copper_grate.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.coral_block.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.creaking_heart.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.crop.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.decorated_pot.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.decorated_pot_cracked.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.deepslate.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.deepslate_bricks.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.deepslate_tiles.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.dried_ghast.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.dripstone_block.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.empty.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.flowering_azalea.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.froglight.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.frogspawn.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.fungus.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.gilded_blackstone.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.glass.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.glow_lichen.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.grass.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.gravel.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.hanging_roots.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.hanging_sign.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.hard_crop.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.heavy_core.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.honey_block.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.iron.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.ladder.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.lantern.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.large_amethyst_bud.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.leaf_litter.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.lily_pad.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.lodestone.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.mangrove_roots.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.medium_amethyst_bud.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.metal.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.moss.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.moss_carpet.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.mud.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.mud_bricks.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.muddy_mangrove_roots.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nether_bricks.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nether_gold_ore.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nether_ore.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nether_sprouts.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nether_wart.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nether_wood.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nether_wood_hanging_sign.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.netherite_block.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.netherrack.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.nylium.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.packed_mud.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.pink_petals.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.pointed_dripstone.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.polished_deepslate.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.polished_tuff.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.powder_snow.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.resin.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.resin_bricks.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.rooted_dirt.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.roots.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sand.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.scaffolding.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sculk.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sculk_catalyst.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sculk_sensor.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sculk_shrieker.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sculk_vein.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.shroomlight.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.slime.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.slime_block.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.small_amethyst_bud.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.small_dripleaf.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.snow.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.soul_sand.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.soul_soil.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.spawner.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sponge.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.spore_blossom.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.stem.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.stone.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.suspicious_gravel.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.suspicious_sand.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.sweet_berry_bush.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.trial_spawner.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.tuff.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.tuff_bricks.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.twisting_vines.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.vault.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.vine.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.wart_block.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.weeping_vines.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.wet_grass.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.wet_sponge.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.wood.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  },
+  "block.wool.hit": {
+    "sounds": [
+      {
+        "name": "custom/tung1",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung2",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung3",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung4",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung5",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung6",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung7",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung8",
+        "volume": 0.5,
+        "pitch": 2
+      },
+      {
+        "name": "custom/tung9",
+        "volume": 0.5,
+        "pitch": 2
+      }
+    ]
+  }
+}

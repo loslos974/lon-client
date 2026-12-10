@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "autismclient.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AutismKeyMappingMixin",
+    "accessor.AutismMinecraftAccessor",
+    "accessor.AutismKeyboardHandlerAccessor",
+    "accessor.AutismMouseHandlerAccessor",
+    "accessor.AutismMultiPlayerGameModeAccessor",
+    "accessor.AutismEntityAccessor",
+    "accessor.AutismLivingEntityAccessor",
+    "accessor.AutismPlayerAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

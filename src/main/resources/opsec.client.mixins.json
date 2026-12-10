@@ -1,0 +1,51 @@
+{
+	"required": true,
+	"package": "aurick.opsec.mod.mixin.client",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientBrandRetrieverMixin",
+		"ClientConnectionMixin",
+		"ClientPacketListenerMixin",
+		"ClientCommonPacketListenerImplMixin",
+		"ConnectScreenMixin",
+		"DownloadQueueMixin",
+		"DownloadedPackSourceMixin",
+		"DownloadedPackSourceAccessor",
+		"LegacyDownloadedPackSourceMixin",
+		"PackRepositoryMixin",
+		"PackSelectionModelMixin",
+		"PackSelectionModelEntryBaseMixin",
+		"ChannelRegistrationMixin",
+		"JoinMultiplayerScreenMixin",
+		"MinecraftAccessor",
+		"MinecraftMixin",
+		"YggdrasilUserApiServiceMixin",
+		"ChatOptionsScreenMixin",
+		"ServerboundChatPacketMixin",
+		"HttpUtilMixin",
+		"ClientLanguageAccessor",
+		"ClientLanguageMixin",
+		"DeprecatedTranslationsInfoMixin",
+		"KeyBindingRegistryImplMixin",
+		"ResourceLoaderBuiltinPackMixin",
+		"KnownPacksManagerMixin",
+		"PayloadTypeRegistryImplMixin",
+		"AbstractChanneledNetworkAddonMixin",
+		"KeybindContentsMixin",
+		"TranslatableContentsMixin",
+		"ComponentSerializationMixin",
+		"PacketDecoderMixin",
+		"PacketProcessorMixin",
+		"PacketUtilsMixin",
+		"TabNavigationBarMixin",
+		"TitleScreenMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"conformVisibility": true
+	},
+	"verbose": false
+}
+

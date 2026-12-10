@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triple T Client</title>
+<style>
+  :root {
+    --bg: #0c1218;
+    --panel: #17222d;
+    --ink: #f1f7fc;
+    --muted: #9eb3c6;
+    --accent: #72d6e7;
+    --on: #3ddc97;
+    --off: #e07a7a;
+    --line: #2a3b48;
+  }
+  body[data-style="1"] { --panel: #14202c; --accent: #9ad7ea; }
+  body[data-style="2"] { --bg: #10140f; --panel: #161c18; --ink: #e8e0bc; --muted: #b8a45a; --accent: #e0cd88; --line: #3a4634; }
+  body[data-style="3"] { --bg: #071018; --panel: #102433; --accent: #7af0ff; }
+  body[data-style="4"] { --bg: #101820; --panel: #1a2834; --accent: #b7e7f5; }
+  body[data-style="5"] { --bg: #1d1d1d; --panel: #c6c6c6; --ink: #1d1d1d; --muted: #373737; --accent: #000; --line: #373737; --on: #0e7a45; --off: #8a3030; }
+  body[data-style="6"] { --bg: #060a16; --panel: #101428; --accent: #6e5cff; --ink: #e8f7ff; }
+  body[data-style="7"] { --bg: #eef2f8; --panel: #f8f9fb; --ink: #1d1d1d; --muted: #3d4a66; --accent: #0038b8; --line: #0038b8; --on: #0e7a45; --off: #b42323; }
+  body[data-style="8"] { --bg: #1a120c; --panel: #3a2618; --ink: #fff1d6; --muted: #d7c4a3; --accent: #e08a3c; --line: #1a1008; --on: #c4d6a0; --off: #a85a3a; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px "Segoe UI", sans-serif;
+  }
+  header, main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-end;
+  }
+  h1 { margin: 0; letter-spacing: 0.08em; font-size: 22px; }
+  h1 span { color: var(--accent); }
+  .meta { color: var(--muted); margin-top: 6px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--off); margin-right: 6px; }
+  .dot.live { background: var(--on); }
+  button, .key {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--off);
+    padding: 8px 10px;
+    cursor: pointer;
+    font: inherit;
+  }
+  button.on, .tile.on { border-left-color: var(--on); }
+  button.active { border-color: var(--accent); color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
+  nav, .board, .info {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 10px;
+  }
+  nav { display: flex; flex-direction: column; gap: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .tile { text-align: left; min-height: 64px; }
+  .tile b { display: block; }
+  .tile small { color: var(--muted); }
+  .info { margin-top: 12px; }
+  .info p { margin: 6px 0; color: var(--muted); }
+  #status { min-height: 18px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>TRIPLE T <span>CLIENT</span></h1>
+    <div class="meta"><span id="live" class="dot"></span><span id="where">Waiting for the game</span></div>
+    <div class="meta" id="who"></div>
+  </div>
+  <button id="style" type="button">HUD</button>
+</header>
+<main>
+  <div class="layout">
+    <nav id="cats"></nav>
+    <section class="board">
+      <div id="status"></div>
+      <div id="tiles" class="tiles"></div>
+    </section>
+  </div>
+  <section class="info">
+    <p>This page is the click GUI for the Minecraft client running on this computer. Toggles, keybinds, and the menu style stay matched with the game.</p>
+    <p>Right Alt still opens the in-game menu. This panel only listens on 127.0.0.1:4070.</p>
+    <p id="about"></p>
+  </section>
+</main>
+<script>
+const cats = ["VISUAL", "MISC", "COMBAT", "BETA", "STREAMING", "MACROS"];
+let state = { modules: [], macros: [], style: 0, styleName: "HUD" };
+let current = "VISUAL";
+let binding = null;
+
+function post(path, body) {
+  return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+function glfwKey(event) {
+  const code = event.code || "";
+  const map = {
+    Space: 32, Escape: -1,
+    ShiftLeft: 340, ShiftRight: 344,
+    ControlLeft: 341, ControlRight: 345,
+    AltLeft: 342, AltRight: 346,
+    Enter: 257, Backspace: 259, Tab: 258
+  };
+  if (map[code] !== undefined) return map[code];
+  if (/^F([1-9]|1[0-2])$/.test(event.key)) return 289 + Number(event.key.slice(1));
+  if (event.key && event.key.length === 1) return event.key.toUpperCase().charCodeAt(0);
+  return null;
+}
+
+function drawCats() {
+  document.getElementById("cats").innerHTML = cats.map(cat =>
+    `<button type="button" data-cat="${cat}" class="${cat === current ? "active" : ""}">${cat}</button>`
+  ).join("");
+}
+
+function drawTiles() {
+  const box = document.getElementById("tiles");
+  if (current === "MACROS") {
+    const macros = state.macros || [];
+    box.innerHTML = macros.length ? macros.map(macro => `
+      <button type="button" class="tile ${macro.running ? "on" : ""}" data-macro="${escapeHtml(macro.name)}">
+        <b>${escapeHtml(macro.name)}</b>
+        <small>${macro.steps} steps · ${escapeHtml(macro.key)}</small>
+      </button>`).join("") : "<p>No macros yet. Create them in game.</p>";
+    return;
+  }
+  const modules = (state.modules || []).filter(module => module.category === current);
+  box.innerHTML = modules.map(module => `
+    <button type="button" class="tile ${module.enabled ? "on" : ""}" data-module="${escapeHtml(module.name)}">
+      <b>${escapeHtml(module.name)}</b>
+      <small>${module.enabled ? "ON" : "OFF"} · <span class="key" data-bind="${escapeHtml(module.name)}">${escapeHtml(module.key)}</span>${module.action ? " · RUN" : ""}</small>
+    </button>`).join("");
+}
+
+function paint() {
+  document.body.dataset.style = String(state.style || 0);
+  document.getElementById("style").textContent = state.styleName || "HUD";
+  const live = document.getElementById("live");
+  live.classList.toggle("live", !!state.inGame);
+  document.getElementById("where").textContent = state.inGame
+    ? `${state.server} · ${state.fps} fps`
+    : "Minecraft is open, not in a world";
+  document.getElementById("who").textContent = state.player ? state.player : "Triple T Client · Minecraft 26.2";
+  document.getElementById("about").textContent = "Modules on: " + (state.modules || []).filter(m => m.enabled).length + ".";
+  drawCats();
+  if (!binding) drawTiles();
+}
+
+async function refresh() {
+  try {
+    const response = await fetch("/api/state");
+    state = await response.json();
+    paint();
+  } catch (error) {
+    document.getElementById("where").textContent = "Lost the Minecraft client";
+  }
+}
+
+document.body.addEventListener("click", event => {
+  const cat = event.target.closest("[data-cat]");
+  if (cat) {
+    current = cat.dataset.cat;
+    paint();
+    return;
+  }
+  const bind = event.target.closest("[data-bind]");
+  if (bind) {
+    event.stopPropagation();
+    binding = bind.dataset.bind;
+    document.getElementById("status").textContent = "Press a key for " + binding + ". Escape clears it.";
+    return;
+  }
+  const module = event.target.closest("[data-module]");
+  if (module) {
+    const found = (state.modules || []).find(item => item.name === module.dataset.module);
+    if (found && found.action && event.shiftKey) {
+      post("/api/run", { name: found.name });
+    } else {
+      post("/api/toggle", { name: module.dataset.module });
+    }
+    return;
+  }
+  const macro = event.target.closest("[data-macro]");
+  if (macro) post("/api/macro", { name: macro.dataset.macro });
+  if (event.target.id === "style") post("/api/style", { style: ((state.style || 0) + 1) % 9 });
+});
+
+document.addEventListener("keydown", event => {
+  if (!binding) return;
+  event.preventDefault();
+  const keyCode = glfwKey(event);
+  if (keyCode === null) return;
+  const name = binding;
+  binding = null;
+  document.getElementById("status").textContent = "";
+  post("/api/bind", { name, keyCode }).then(refresh);
+});
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+}
+
+refresh();
+setInterval(refresh, 400);
+</script>
+</body>
+</html>
