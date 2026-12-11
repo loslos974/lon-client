@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "triple_t_client",
+  "id": "lon",
   "version": "${version}",
   "name": "Lon Client",
   "description": "A slick Minecraft 26.2 utility client with a liquid-glass Click GUI.",
@@ -8,7 +8,7 @@
     "ExampleAuthor"
   ],
   "license": "MIT",
-  "icon": "assets/triple_t_client/icon.png",
+  "icon": "assets/lon/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [

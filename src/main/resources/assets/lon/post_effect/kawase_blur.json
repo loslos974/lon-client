@@ -5,7 +5,7 @@
   "passes": [
     {
       "vertex_shader": "minecraft:core/screenquad",
-      "fragment_shader": "triple_t_client:post/kawase_down",
+      "fragment_shader": "lon:post/kawase_down",
       "inputs": [
         { "sampler_name": "In", "target": "minecraft:main", "bilinear": true }
       ],
@@ -18,7 +18,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screenquad",
-      "fragment_shader": "triple_t_client:post/kawase_up",
+      "fragment_shader": "lon:post/kawase_up",
       "inputs": [
         { "sampler_name": "In", "target": "swap", "bilinear": true }
       ],
@@ -31,7 +31,7 @@
     },
     {
       "vertex_shader": "minecraft:core/screenquad",
-      "fragment_shader": "triple_t_client:post/liquid_glass",
+      "fragment_shader": "lon:post/liquid_glass",
       "inputs": [
         { "sampler_name": "u_BlurTexture", "target": "minecraft:main", "bilinear": true }
       ],

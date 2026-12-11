@@ -23,7 +23,7 @@ public final class MediaLibrary {
     }
 
     public static Path recordings() {
-        return FabricLoader.getInstance().getGameDir().resolve("triple-t-recordings");
+        return FabricLoader.getInstance().getGameDir().resolve("lon-recordings");
     }
 
     public static List<Path> list() {
@@ -94,7 +94,7 @@ public final class MediaLibrary {
             } catch (Exception ignored) {
                 say("Couldn't copy the screenshot");
             }
-        }, "triple-t-clipboard");
+        }, "lon-clipboard");
         copier.setDaemon(true);
         copier.start();
     }

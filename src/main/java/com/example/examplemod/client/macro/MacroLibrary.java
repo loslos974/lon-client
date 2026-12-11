@@ -299,7 +299,7 @@ public final class MacroLibrary {
     }
 
     private static Path path() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-macros.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon-macros.json");
     }
 
     private static final class FileData {

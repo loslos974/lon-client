@@ -39,7 +39,7 @@ public final class FullbrightModule extends Module {
         try {
             Files.createDirectories(settingsFile.getParent());
             try (OutputStream output = Files.newOutputStream(settingsFile)) {
-                settings.store(output, "Triple T Client fullbright settings");
+                settings.store(output, "Lon fullbright settings");
             }
         } catch (IOException e) {
             // Keep the live setting available when config files cannot be written.
@@ -58,6 +58,6 @@ public final class FullbrightModule extends Module {
     }
 
     private Path settingsFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-client.properties");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon.properties");
     }
 }

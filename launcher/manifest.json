@@ -6,6 +6,6 @@
   "background_color": "#edf8fd",
   "theme_color": "#edf8fd",
   "icons": [
-    {"src": "/assets/triple-t-icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}
+    {"src": "/assets/lon-icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}
   ]
 }

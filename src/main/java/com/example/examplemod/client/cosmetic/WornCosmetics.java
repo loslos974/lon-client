@@ -295,7 +295,7 @@ public final class WornCosmetics {
             }
         }
         Identifier id = Identifier.fromNamespaceAndPath(ExampleMod.MOD_ID, path);
-        DynamicTexture texture = new DynamicTexture(() -> "Triple T " + path, image);
+        DynamicTexture texture = new DynamicTexture(() -> "Lon " + path, image);
         client.getTextureManager().register(id, texture);
         texture.upload();
         if (glow) {

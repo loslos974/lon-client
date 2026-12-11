@@ -43,7 +43,7 @@ public final class GameRecorder {
     private static TextureTarget scaled;
 
     static {
-        Thread worker = new Thread(GameRecorder::writeQueuedFrames, "triple-t-record");
+        Thread worker = new Thread(GameRecorder::writeQueuedFrames, "lon-record");
         worker.setDaemon(true);
         worker.start();
     }

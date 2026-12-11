@@ -78,7 +78,7 @@ public final class CaptureFrame {
         if (current != null && !current.isClosed()) {
             current.close();
         }
-        return RenderSystem.getDevice().createTexture("Triple T capture world",
+        return RenderSystem.getDevice().createTexture("Lon capture world",
             GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_COPY_DST,
             source.getFormat(), width, height, 1, 1);
     }

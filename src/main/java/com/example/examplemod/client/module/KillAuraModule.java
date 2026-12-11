@@ -61,7 +61,7 @@ import java.util.Random;
 import java.util.function.BooleanSupplier;
 
 /**
- * AUTISM Client KillAura (GPL-3.0) running inside Triple T. Targets are selected from the enabled
+ * AUTISM Client KillAura (GPL-3.0) running inside Lon. Targets are selected from the enabled
  * HOSTILE, PASSIVE, and PLAYERS categories in the ClickGUI. Use only where automated PvP is permitted.
  *
  * // explanation: option indexes

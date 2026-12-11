@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player;
 /** Client-side name "lon" and the skin while this module is on. */
 public final class NameMaskModule extends Module {
     public static final String MASKED_NAME = "lon";
-    private static final Identifier SKIN_ID = Identifier.fromNamespaceAndPath(com.example.examplemod.ExampleMod.MOD_ID, "textures/skin/triple_t");
+    private static final Identifier SKIN_ID = Identifier.fromNamespaceAndPath(com.example.examplemod.ExampleMod.MOD_ID, "textures/skin/lon");
     private static boolean skinReady;
 
     private static boolean registered;
@@ -108,7 +108,7 @@ public final class NameMaskModule extends Module {
         fill(image, 20, 52, 4, 12, 0xFF5C3A22);
         fill(image, 4, 16, 4, 4, 0xFF6E4524);
         fill(image, 20, 48, 4, 4, 0xFF6E4524);
-        DynamicTexture texture = new DynamicTexture(() -> "Triple T skin", image);
+        DynamicTexture texture = new DynamicTexture(() -> "Lon skin", image);
         client.getTextureManager().register(SKIN_ID, texture);
         texture.upload();
         skinReady = true;

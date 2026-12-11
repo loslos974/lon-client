@@ -330,7 +330,7 @@ public final class WaypointModule extends Module {
     }
 
     private static Path path() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-waypoints.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon-waypoints.json");
     }
 
     private static int readAddKey() {

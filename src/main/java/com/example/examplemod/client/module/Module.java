@@ -269,7 +269,7 @@ public class Module {
         try {
             Files.createDirectories(path.getParent());
             try (OutputStream output = Files.newOutputStream(path)) {
-                SETTINGS.store(output, "Triple T Client settings and module keybinds");
+                SETTINGS.store(output, "Lon settings and module keybinds");
             }
         } catch (IOException e) {
             ExampleMod.LOGGER.warn("Failed to save settings to {}", path, e);
@@ -277,6 +277,6 @@ public class Module {
     }
 
     private static Path settingsPath() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple_t_client.properties");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon.properties");
     }
 }

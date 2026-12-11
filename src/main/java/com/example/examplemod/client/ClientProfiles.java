@@ -142,6 +142,6 @@ public final class ClientProfiles {
     }
 
     private static Path folder() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple_t_profiles");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon_profiles");
     }
 }

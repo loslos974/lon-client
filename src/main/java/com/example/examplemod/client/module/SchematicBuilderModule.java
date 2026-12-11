@@ -59,6 +59,7 @@ public final class SchematicBuilderModule extends Module implements VisualOption
     private final Option stuckSeconds = Option.slider("schematic_builder_stuck_seconds", "Stuck Timeout (seconds)", 15, 120, 5, 45);
     private final Option advanceLayer = toggleOption("advance_layer", "Auto Advance Layer", true);
     private final Option inventorySwap = toggleOption("inventory_swap", "Inventory Swap", false);
+    private final Option swapDelay = Option.slider("schematic_builder_swap_delay", "Swap Delay (ticks)", 1, 20, 1, 4);
     private final Option buyFromAuction = toggleOption("auction_buy", "Buy From AH", false);
     private final Option auctionMaxListing = Option.slider("schematic_builder_auction_listing", "AH Max Per Listing ($)", 100, 10_000_000, 100, 100_000);
     private final Option auctionBudget = Option.slider("schematic_builder_auction_budget", "AH Session Budget ($)", 0, 100_000_000, 1_000, 1_000_000);
@@ -66,8 +67,8 @@ public final class SchematicBuilderModule extends Module implements VisualOption
     private final Option order = Option.choice("schematic_builder_order", "Build Order", 0, "Bottom-up", "Closest first");
     private final Option preview = toggleOption("preview", "Render Preview", true);
     private final List<Option> options = List.of(this.range, this.delay, this.speed, this.tolerance,
-        this.walk, this.climbWithLeaves, this.temporarySupports, this.advanceLayer, this.inventorySwap,
-        this.order, this.preview, this.stuckSeconds, this.buyFromAuction, this.auctionMaxListing, this.auctionBudget, this.auctionRefresh);
+        this.walk, this.climbWithLeaves, this.temporarySupports, this.advanceLayer,
+        this.order, this.preview, this.stuckSeconds, this.inventorySwap, this.swapDelay, this.buyFromAuction, this.auctionMaxListing, this.auctionBudget, this.auctionRefresh);
 
     private final RotationManager rotation = new RotationManager();
     private final MovementController movement = new MovementController();
@@ -110,6 +111,11 @@ public final class SchematicBuilderModule extends Module implements VisualOption
     private int waypointIndex;
     private boolean triedRepath;
     private boolean apiFailed;
+    /** 0 idle, 1 inventory is open and waiting, 2 swap sent and waiting to close. */
+    private int swapStage;
+    private int swapFrom = -1;
+    private int swapHotbar = -1;
+    private int swapWait;
 
     public SchematicBuilderModule() {
         super("SCHEMATIC BUILDER", -1, Category.DONUT);
@@ -172,6 +178,10 @@ public final class SchematicBuilderModule extends Module implements VisualOption
         this.pending.values().removeIf(placement -> placement.expiresAt <= this.tick);
         this.clicks.values().removeIf(click -> click.until <= this.tick);
         this.retryAt.values().removeIf(until -> until <= this.tick);
+        if (this.swapStage != 0) {
+            this.tickVisibleSwap(client, player);
+            return;
+        }
         if (this.crafter.active()) {
             SchematicView source = this.openSource();
             if (!this.sameSelection(source)) this.crafter.reset(client);
@@ -649,13 +659,8 @@ public final class SchematicBuilderModule extends Module implements VisualOption
             }
         }
         if (target.slot() >= PlacementPlanner.HOTBAR_SIZE) {
-            int slot = this.moveToHotbar(client, player, target.slot());
-            if (slot < 0) {
-                this.defer(target.pos(), 12);
-            } else {
-                this.plan = new Plan(target.withSlot(slot), this.plan.shot(), List.of());
-            }
-            return; // Give vanilla a tick to sync the inventory change before using the stack.
+            if (!this.startVisibleSwap(client, player, target.slot())) this.defer(target.pos(), 12);
+            return;
         }
         if (this.place(client, player, target, hit, target.supported())) {
             // Start the next visible turn between ticks; a new position doesn't wait for the previous ack.
@@ -700,9 +705,7 @@ public final class SchematicBuilderModule extends Module implements VisualOption
         LocalPlayer player = client.player;
         var step = this.climb;
         if (step.slot() >= PlacementPlanner.HOTBAR_SIZE) {
-            int slot = this.moveToHotbar(client, player, step.slot());
-            if (slot < 0) this.defer(step.pos(), 12);
-            else this.climb = step.withSlot(slot);
+            if (!this.startVisibleSwap(client, player, step.slot())) this.defer(step.pos(), 12);
             return;
         }
         if (!this.climbJumped || !LeafClimb.aboveStep(player, step.pos()) || !stanceSent(player, true)) return;
@@ -810,19 +813,58 @@ public final class SchematicBuilderModule extends Module implements VisualOption
         return !this.pending.isEmpty() || !this.clicks.isEmpty() || this.leaves.tracking() || this.layerProgress.watching();
     }
 
-    private int moveToHotbar(Minecraft client, LocalPlayer player, int from) {
-        if (this.inventorySwap.index() == 0 || player.containerMenu != player.inventoryMenu
-            || !player.containerMenu.getCarried().isEmpty()) return -1;
+    /** Opens the inventory, waits, swaps onto the hotbar, waits, then closes. */
+    private boolean startVisibleSwap(Minecraft client, LocalPlayer player, int from) {
+        if (this.inventorySwap.index() == 0 || from < PlacementPlanner.HOTBAR_SIZE) return false;
+        if (this.swapStage != 0) return true;
+        if (!player.containerMenu.getCarried().isEmpty()) return false;
         int destination = player.getInventory().getSelectedSlot();
-        for (int i = 0; i < PlacementPlanner.HOTBAR_SIZE; i++) {
-            if (player.getInventory().getItem(i).isEmpty()) {
-                destination = i;
+        for (int slot = 0; slot < PlacementPlanner.HOTBAR_SIZE; slot++) {
+            if (player.getInventory().getItem(slot).isEmpty()) {
+                destination = slot;
                 break;
             }
         }
-        client.gameMode.handleContainerInput(player.inventoryMenu.containerId, from, destination, ContainerInput.SWAP, player);
-        player.getInventory().setSelectedSlot(destination);
-        return destination;
+        this.swapFrom = from;
+        this.swapHotbar = destination;
+        this.swapStage = 1;
+        this.swapWait = Math.max(1, this.swapDelay.index());
+        this.releaseCamera();
+        client.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(player));
+        return true;
+    }
+
+    private void tickVisibleSwap(Minecraft client, LocalPlayer player) {
+        if (!(client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)
+            || player.containerMenu != player.inventoryMenu) {
+            this.swapStage = 0;
+            if (client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) {
+                client.gui.setScreen(null);
+            }
+            return;
+        }
+        if (this.swapWait > 0) {
+            this.swapWait--;
+            return;
+        }
+        if (this.swapStage == 1) {
+            int menuSlot = this.swapFrom < PlacementPlanner.HOTBAR_SIZE ? 36 + this.swapFrom : this.swapFrom;
+            client.gameMode.handleContainerInput(player.containerMenu.containerId, menuSlot, this.swapHotbar,
+                ContainerInput.SWAP, player);
+            player.getInventory().setSelectedSlot(this.swapHotbar);
+            if (this.plan != null && this.plan.target().slot() == this.swapFrom) {
+                this.plan = new Plan(this.plan.target().withSlot(this.swapHotbar), this.plan.shot(), this.plan.route());
+            }
+            if (this.climb != null && this.climb.slot() == this.swapFrom) {
+                this.climb = this.climb.withSlot(this.swapHotbar);
+            }
+            this.swapStage = 2;
+            this.swapWait = Math.max(1, this.swapDelay.index());
+            return;
+        }
+        client.gui.setScreen(null);
+        this.swapStage = 0;
+        this.nextScan = this.tick;
     }
 
     private boolean canBuild(Minecraft client) {
@@ -933,6 +975,7 @@ public final class SchematicBuilderModule extends Module implements VisualOption
         this.layerRevision = null;
         this.climbBase = null;
         this.tick = this.nextPlacement = this.nextScan = this.nextAuctionScan = 0;
+        this.swapStage = 0;
         this.nextAid = this.nextPriorityCheck = 0;
         this.realProgress();
     }

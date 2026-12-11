@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 
 public class ExampleMod implements ModInitializer {
 
-    public static final String MOD_ID = "triple_t_client";
+    public static final String MOD_ID = "lon";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     @Override

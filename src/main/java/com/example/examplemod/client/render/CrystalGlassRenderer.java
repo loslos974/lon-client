@@ -344,7 +344,7 @@ public final class CrystalGlassRenderer {
             }
         }
         Identifier id = Identifier.fromNamespaceAndPath(com.example.examplemod.ExampleMod.MOD_ID, "crystal_glass/" + nextTextureId++);
-        DynamicTexture texture = new DynamicTexture(() -> "Triple T crystal glass " + id, image);
+        DynamicTexture texture = new DynamicTexture(() -> "Lon crystal glass " + id, image);
         Minecraft.getInstance().getTextureManager().register(id, texture);
         texture.upload();
         return id;

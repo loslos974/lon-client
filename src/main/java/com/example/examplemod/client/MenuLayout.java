@@ -324,6 +324,6 @@ public final class MenuLayout {
     }
 
     private static Path path() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-menu.properties");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon-menu.properties");
     }
 }

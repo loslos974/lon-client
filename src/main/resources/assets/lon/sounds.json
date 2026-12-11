@@ -1,47 +1,47 @@
 {
   "hitsound": {
     "sounds": [
-      "triple_t_client:hit3"
+      "lon:hit3"
     ]
   },
   "ui_open": {
     "sounds": [
-      "triple_t_client:ui_open"
+      "lon:ui_open"
     ]
   },
   "ui_close": {
     "sounds": [
-      "triple_t_client:ui_close"
+      "lon:ui_close"
     ]
   },
   "ui_click": {
     "sounds": [
-      "triple_t_client:ui_click"
+      "lon:ui_click"
     ]
   },
   "ui_error": {
     "sounds": [
-      "triple_t_client:ui_error"
+      "lon:ui_error"
     ]
   },
   "ui_success": {
     "sounds": [
-      "triple_t_client:ui_success"
+      "lon:ui_success"
     ]
   },
   "ui_pop": {
     "sounds": [
-      "triple_t_client:ui_pop"
+      "lon:ui_pop"
     ]
   },
   "ui_snap": {
     "sounds": [
-      "triple_t_client:ui_snap"
+      "lon:ui_snap"
     ]
   },
   "ui_ding": {
     "sounds": [
-      "triple_t_client:ui_ding"
+      "lon:ui_ding"
     ]
   }
 }

@@ -168,7 +168,7 @@ internal static class LauncherHost
             case "/styles.css": relative = "styles.css"; break;
             case "/app.js": relative = "app.js"; break;
             case "/manifest.json": relative = "manifest.json"; break;
-            case "/assets/triple-t-icon.png": relative = Path.Combine("assets", "triple-t-icon.png"); break;
+            case "/assets/lon-icon.png": relative = Path.Combine("assets", "lon-icon.png"); break;
             default:
                 WriteResponse(stream, 404, "text/plain; charset=utf-8", "Not found");
                 return;
@@ -223,7 +223,7 @@ internal static class LauncherHost
 
         string appMods = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "clientmods");
         if (!Directory.Exists(appMods)) throw new InvalidOperationException("Lon Client files are missing. Rebuild Lon Launcher and try again.");
-        string[] clientJars = Directory.GetFiles(appMods, "triple_t_client-*.jar");
+        string[] clientJars = Directory.GetFiles(appMods, "lon-*.jar");
         if (clientJars.Length == 0) throw new InvalidOperationException("The Lon Client mod file was not found.");
 
         string templateDirectory = GetString(template, "directory");
