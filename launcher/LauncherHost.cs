@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,6 +18,17 @@ internal static class LauncherHost
     private static TcpListener server;
     private static int port;
     private static DateTime lastRequest = DateTime.UtcNow;
+
+    private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr window, int command);
 
     [STAThread]
     private static void Main()
@@ -44,8 +56,8 @@ internal static class LauncherHost
                 {
                     FileName = edge,
                     Arguments = "--app=\"" + url + "\" --user-data-dir=\"" + profile + "\" --no-first-run",
-                    UseShellExecute = true,
-                    WindowStyle = ProcessWindowStyle.Normal
+                    UseShellExecute = false,
+                    CreateNoWindow = true
                 });
             }
 
@@ -295,10 +307,34 @@ internal static class LauncherHost
             FileName = executable,
             Arguments = "--launch-instance=" + id,
             WorkingDirectory = Path.GetDirectoryName(executable),
-            UseShellExecute = true,
-            WindowStyle = ProcessWindowStyle.Normal
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden
         });
         if (process == null) throw new InvalidOperationException("Minecraft could not be started.");
+        int processId = process.Id;
+        Task.Factory.StartNew(delegate { HideLauncherWindows(processId); });
+    }
+
+    private static void HideLauncherWindows(int processId)
+    {
+        for (int attempt = 0; attempt < 160; attempt++)
+        {
+            EnumWindows(delegate(IntPtr window, IntPtr parameter)
+            {
+                uint owner;
+                GetWindowThreadProcessId(window, out owner);
+                if (owner == (uint)processId) ShowWindowAsync(window, 0);
+                return true;
+            }, IntPtr.Zero);
+            try
+            {
+                Process process = Process.GetProcessById(processId);
+                if (process.HasExited) return;
+            }
+            catch { return; }
+            Thread.Sleep(100);
+        }
     }
 
     private static void SaveRegistry(string path, Dictionary<string, object> registry)
