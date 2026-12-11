@@ -111,6 +111,17 @@ public final class ModuleManager {
     public static final CpsTesterModule CPS_TESTER = new CpsTesterModule();
     public static final ComboCounterModule COMBO_COUNTER = new ComboCounterModule();
     public static final BreadcrumbsModule BREADCRUMBS = new BreadcrumbsModule();
+    public static final LitematicaModule LITEMATICA = new LitematicaModule();
+    public static final SchematicBuilderModule SCHEMATIC_BUILDER = new SchematicBuilderModule();
+    public static final CommandPaletteModule DISPLAY_STUDIO = new CommandPaletteModule();
+    public static final RestockModule RESTOCK = new RestockModule();
+    public static final ChestSearchModule CHEST_SEARCH = new ChestSearchModule();
+    public static final VillagerNotebookModule VILLAGER_NOTES = new VillagerNotebookModule();
+    public static final LoadoutCompareModule LOADOUT = new LoadoutCompareModule();
+    public static final WaypointRoutesModule WP_ROUTES = new WaypointRoutesModule();
+    public static final WorldJournalModule WORLD_JOURNAL = new WorldJournalModule();
+    public static final SessionReplayModule SESSION_REPLAY = new SessionReplayModule();
+    public static final ConnectionTimelineModule NET_TIMELINE = new ConnectionTimelineModule();
 
     /** HUD-only modules retain their keybinds and settings but have no standalone menu tile. */
     public static final List<Module> HUD_COMPONENTS = List.of(VITALS, SESSION_CLOCK, SHIELD_STATUS, TEXT_STUFF, COMBO_COUNTER, ENTITY_ARROWS);
@@ -219,6 +230,17 @@ public final class ModuleManager {
         MODULES.add(CPS_TESTER);
         MODULES.add(COMBO_COUNTER);
         MODULES.add(BREADCRUMBS);
+        MODULES.add(LITEMATICA);
+        MODULES.add(SCHEMATIC_BUILDER);
+        MODULES.add(DISPLAY_STUDIO);
+        MODULES.add(RESTOCK);
+        MODULES.add(CHEST_SEARCH);
+        MODULES.add(VILLAGER_NOTES);
+        MODULES.add(LOADOUT);
+        MODULES.add(WP_ROUTES);
+        MODULES.add(WORLD_JOURNAL);
+        MODULES.add(SESSION_REPLAY);
+        MODULES.add(NET_TIMELINE);
 
     }
 

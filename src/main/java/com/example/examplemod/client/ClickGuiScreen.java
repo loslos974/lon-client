@@ -35,6 +35,7 @@ import com.example.examplemod.client.module.KeyPearlModule;
 import com.example.examplemod.client.module.KillEffectModule;
 import com.example.examplemod.client.module.LibraryModule;
 import com.example.examplemod.client.module.RecorderModule;
+import com.example.examplemod.client.module.ToolModule;
 import com.example.examplemod.client.module.WaypointModule;
 import com.example.examplemod.client.module.PearlCatchModule;
 import com.example.examplemod.client.module.KillAuraModule;
@@ -164,6 +165,11 @@ public class ClickGuiScreen extends Screen {
     private boolean blockOverlaySecondaryColor;
     private int draggingSlider = -1;
     private VisualOptions.Option visualDrag;
+    private VisualOptions.Option moneyFocus;
+    private String moneyDraft = "";
+    private int visualWheelY;
+    private static final int VISUAL_WHEEL_SIZE = 70;
+    private static final int COLOR_SWATCHES = 6;
     private boolean draggingWheel;
     private boolean waitingForKey;
     private final List<int[]> hoverSpots = new ArrayList<>();
@@ -213,6 +219,8 @@ public class ClickGuiScreen extends Screen {
     private int settingsSpan;
     private EditBox moduleSearch;
     private String moduleQuery = "";
+    private final List<Module> categoryModules = new ArrayList<>();
+    private String categoryModulesKey = "\0";
 
     public ClickGuiScreen() {
         this(Module.Category.VISUAL);
@@ -243,11 +251,12 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     protected void init() {
-        int margin = 8;
+        int margin = this.width < 320 || this.height < 220 ? 4 : 8;
         this.panelWidth = Math.max(1, Math.min(720, this.width - margin * 2));
         this.panelHeight = Math.max(1, Math.min(400, this.height - margin * 2));
-        this.panelX = Math.max(0, (this.width - this.panelWidth) / 2);
-        this.panelY = Math.max(0, (this.height - this.panelHeight) / 2);
+        this.panelX = Math.max(0, Math.min(this.width - this.panelWidth, (this.width - this.panelWidth) / 2));
+        this.panelY = Math.max(0, Math.min(this.height - this.panelHeight, (this.height - this.panelHeight) / 2));
+        this.invalidateCategoryModules();
         this.categoryTop = this.panelY + 70;
         int categorySpace = this.panelY + this.panelHeight - 35 - this.categoryTop;
         int categoryGap = categorySpace >= CATEGORIES.length * 12 + 3 * (CATEGORIES.length - 1) ? 3 : 2;
@@ -2261,6 +2270,21 @@ public class ClickGuiScreen extends Screen {
             return;
         }
 
+        if (module instanceof ToolModule tool) {
+            int left = this.contentX + 12;
+            int width = this.contentWidth - 24;
+            this.drawButton(graphics, this.bindButtonX, this.bindButtonY, 82, 23,
+                this.waitingForKey ? "ESC UNBIND" : "BIND: " + module.getKeyName(),
+                hudTextColor(), 0x885C7183);
+            this.drawButton(graphics, left, this.panelY + 102, width, 24, tool.openButtonLabel(), false);
+            String note = tool.panelNote();
+            if (note != null && !note.isBlank()) {
+                graphics.text(this.font, this.font.plainSubstrByWidth(note, width), left + 2,
+                    this.panelY + 138, 0xFF9FB1C2, false);
+            }
+            return;
+        }
+
         if (module instanceof LowFireModule) {
             graphics.text(this.font, "Drops the fire on your screen so you can still see.", this.contentX + 14,
                 this.panelY + 99, 0xFF9FB1C2, false);
@@ -2847,7 +2871,8 @@ public class ClickGuiScreen extends Screen {
 
     private int maxSettingsScroll(Module module) {
         if (module instanceof VisualOptions visuals) {
-            return Math.max(0, this.visualRowY(visuals.visualOptions().size()) + 32 - this.settingsBottom(module));
+            var options = visuals.visualOptions();
+            return Math.max(0, this.visualRowY(options, options.size()) + 32 - this.settingsBottom(module));
         }
         int bodyBottom = this.panelY + 280;
         if (module instanceof HudModule) {
@@ -2900,8 +2925,10 @@ public class ClickGuiScreen extends Screen {
             : this.panelY + this.panelHeight - 8;
     }
 
-    private int visualRowY(int index) {
-        return this.panelY + 141 + index * 29;
+    private int visualRowY(List<VisualOptions.Option> options, int index) {
+        int y = this.panelY + 141;
+        for (int i = 0; i < index; i++) y += options.get(i).isColor() ? 98 : 29;
+        return y;
     }
 
     private void drawVisualOptions(GuiGraphicsExtractor graphics, Module module, VisualOptions visuals) {
@@ -2919,15 +2946,19 @@ public class ClickGuiScreen extends Screen {
         var options = visuals.visualOptions();
         for (int i = 0; i < options.size(); i++) {
             var option = options.get(i);
-            int y = this.visualRowY(i);
-            if (option.isSlider()) {
-                this.drawWideSlider(graphics, left + 4, y + 15, Math.max(1, width - 8),
+            int y = this.visualRowY(options, i);
+            if (option.isColor()) {
+                this.drawVisualColor(graphics, left, y, width, option);
+            } else if (option.isSlider()) {
+                int sliderWidth = Math.max(1, width - 8 - (option.isMoney() ? 80 : 0));
+                this.drawWideSlider(graphics, left + 4, y + 15, sliderWidth,
                     option.fraction(), option.caption(), StudioUi.ACCENT);
+                if (option.isMoney()) this.drawMoneyBox(graphics, left + width - 72, y + 6, option);
             } else {
                 this.drawButton(graphics, left, y, width, 22, "‹   " + option.caption() + "   ›", false);
             }
         }
-        this.drawButton(graphics, left, this.visualRowY(options.size()), width, 22, "RESET DEFAULTS", false);
+        this.drawButton(graphics, left, this.visualRowY(options, options.size()), width, 22, "RESET DEFAULTS", false);
     }
 
     private boolean clickVisualOptions(MouseButtonEvent event, Module module, VisualOptions visuals) {
@@ -2945,26 +2976,95 @@ public class ClickGuiScreen extends Screen {
         }
         var options = visuals.visualOptions();
         for (int i = 0; i < options.size(); i++) {
-            if (inside(event.x(), event.y(), left, this.visualRowY(i), width, 24)) {
-                var option = options.get(i);
+            var option = options.get(i);
+            int y = this.visualRowY(options, i);
+            if (option.isColor()) {
+                if (this.clickVisualColor(event, option, left, y, width)) return true;
+                continue;
+            }
+            if (inside(event.x(), event.y(), left, y, width, 24)) {
+                if (option.isMoney() && inside(event.x(), event.y(), left + width - 72, y + 6, 68, 16)) {
+                    this.commitMoney();
+                    this.moneyFocus = option;
+                    this.moneyDraft = option.moneyText().replace("$", "");
+                    return true;
+                }
+                this.commitMoney();
                 if (option.isSlider()) {
                     this.visualDrag = option;
-                    this.dragVisualOption(event.x());
+                    this.dragVisualOption(event.x(), event.y());
                 } else {
                     option.step(event.x() < left + width / 2.0 ? -1 : 1);
                 }
                 return true;
             }
         }
-        if (inside(event.x(), event.y(), left, this.visualRowY(options.size()), width, 22)) {
+        if (inside(event.x(), event.y(), left, this.visualRowY(options, options.size()), width, 22)) {
             visuals.allVisualOptions().forEach(VisualOptions.Option::reset);
             return true;
         }
         return false;
     }
 
-    private void dragVisualOption(double x) {
-        this.visualDrag.setFraction(GuiMotion.clamp01((float) ((x - this.contentX - 16) / Math.max(1, this.contentWidth - 32))));
+    private void drawVisualColor(GuiGraphicsExtractor graphics, int left, int y, int width, VisualOptions.Option option) {
+        float[] hsb = colorHsb(option);
+        int rgb = 0xFF000000 | option.rgb();
+        graphics.text(this.font, option.caption(), left, y + 2, hudTextColor(), false);
+        drawHueDisk(graphics, left, y + 17, VISUAL_WHEEL_SIZE, hsb[0], hsb[1], 1, rgb);
+        int right = left + VISUAL_WHEEL_SIZE + 12;
+        int swatchWidth = Math.max(4, Math.min(20, (width - VISUAL_WHEEL_SIZE - 12) / COLOR_SWATCHES));
+        int stripWidth = swatchWidth * COLOR_SWATCHES;
+        StudioUi.round(graphics, right, y + 20, stripWidth, 22, 4, rgb);
+        graphics.text(this.font, "Tone", right, y + 48, hudTextColor(), false);
+        for (int i = 0; i < COLOR_SWATCHES; i++) {
+            int x = right + i * swatchWidth;
+            float value = 1.0F - i / (float) (COLOR_SWATCHES - 1);
+            graphics.fill(x, y + 61, x + swatchWidth - 1, y + 76, Color.HSBtoRGB(hsb[0], hsb[1], value));
+            if (Math.round((1 - hsb[2]) * (COLOR_SWATCHES - 1)) == i) {
+                graphics.outline(x, y + 61, swatchWidth - 1, 15, 0xFFEAF6FF);
+            }
+        }
+    }
+
+    private boolean clickVisualColor(MouseButtonEvent event, VisualOptions.Option option, int left, int y, int width) {
+        int top = y + 17;
+        double dx = event.x() - left - VISUAL_WHEEL_SIZE / 2.0;
+        double dy = event.y() - top - VISUAL_WHEEL_SIZE / 2.0;
+        if (dx * dx + dy * dy <= VISUAL_WHEEL_SIZE * VISUAL_WHEEL_SIZE / 4.0) {
+            this.visualDrag = option;
+            this.visualWheelY = top;
+            this.dragVisualOption(event.x(), event.y());
+            return true;
+        }
+        int right = left + VISUAL_WHEEL_SIZE + 12;
+        int swatchWidth = Math.max(4, Math.min(20, (width - VISUAL_WHEEL_SIZE - 12) / COLOR_SWATCHES));
+        if (!inside(event.x(), event.y(), right, y + 61, swatchWidth * COLOR_SWATCHES, 15)) return false;
+        int swatch = (int) (event.x() - right) / swatchWidth;
+        float[] hsb = colorHsb(option);
+        option.setRgb(Color.HSBtoRGB(hsb[0], hsb[1], 1.0F - swatch / (float) (COLOR_SWATCHES - 1)));
+        option.save();
+        return true;
+    }
+
+    private static float[] colorHsb(VisualOptions.Option option) {
+        int rgb = option.rgb();
+        return Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null);
+    }
+
+    private void dragVisualOption(double x, double y) {
+        if (this.visualDrag.isColor()) {
+            float radius = VISUAL_WHEEL_SIZE / 2.0F;
+            double dx = x - this.contentX - 12 - radius;
+            double dy = y - this.visualWheelY - radius;
+            float hue = (float) ((Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1);
+            float value = colorHsb(this.visualDrag)[2];
+            this.visualDrag.setRgb(Color.HSBtoRGB(hue, Math.min(1, (float) Math.hypot(dx, dy) / radius),
+                value == 0 ? 1 : value));
+            return;
+        }
+        int moneyGap = this.visualDrag.isMoney() ? 80 : 0;
+        this.visualDrag.setFraction(GuiMotion.clamp01((float) ((x - this.contentX - 16)
+            / Math.max(1, this.contentWidth - 32 - moneyGap))));
     }
 
     private boolean finishVisualDrag() {
@@ -3337,14 +3437,18 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void drawColorWheel(GuiGraphicsExtractor graphics) {
-        int steps = 24;
-        float radius = this.wheelSize / 2.0F;
-        float centerX = this.wheelX + radius;
-        float centerY = this.wheelY + radius;
-        int cell = (int) Math.ceil(this.wheelSize / (float) steps);
+        drawHueDisk(graphics, this.wheelX, this.wheelY, this.wheelSize, this.hue, this.saturation, this.brightness,
+            Color.HSBtoRGB(this.hue, this.saturation, this.brightness));
+    }
 
-        roundedFill(graphics, this.wheelX, this.wheelY, this.wheelSize, this.wheelSize,
-            this.wheelSize / 2, 0x66313D49);
+    private static void drawHueDisk(GuiGraphicsExtractor graphics, int left, int top, int size,
+                                    float hue, float saturation, float brightness, int markerColor) {
+        int steps = 24;
+        float radius = size / 2.0F;
+        float centerX = left + radius;
+        float centerY = top + radius;
+
+        StudioUi.round(graphics, left, top, size, size, size / 2, 0x66313D49);
         for (int row = 0; row < steps; row++) {
             for (int column = 0; column < steps; column++) {
                 float nx = ((column + 0.5F) / steps) * 2.0F - 1.0F;
@@ -3354,26 +3458,16 @@ public class ClickGuiScreen extends Screen {
                     continue;
                 }
                 float cellHue = (float) ((Math.atan2(ny, nx) / (Math.PI * 2.0) + 1.0) % 1.0);
-                int color = Color.HSBtoRGB(cellHue, Math.min(1.0F, distance), this.brightness);
-                int x = this.wheelX + column * this.wheelSize / steps;
-                int y = this.wheelY + row * this.wheelSize / steps;
-                graphics.fill(x, y, Math.min(this.wheelX + this.wheelSize, x + cell),
-                    Math.min(this.wheelY + this.wheelSize, y + cell), 0xFF000000 | (color & 0x00FFFFFF));
+                int color = Color.HSBtoRGB(cellHue, distance, brightness);
+                graphics.fill(left + column * size / steps, top + row * size / steps,
+                    left + (column + 1) * size / steps, top + (row + 1) * size / steps, color);
             }
         }
 
-        int markerX = Math.round(centerX + (float) Math.cos(this.hue * Math.PI * 2.0) * this.saturation * radius);
-        int markerY = Math.round(centerY + (float) Math.sin(this.hue * Math.PI * 2.0) * this.saturation * radius);
-        roundedFill(graphics, markerX - 5, markerY - 5, 10, 10, 5, 0xFFFFFFFF);
-        int markerColor = this.getStorageEsp() == null ? 0xFF6BCDE6
-            : this.getStorageEsp().getColor(this.selectedStorageType);
-        if (this.getSelectedModule() instanceof BlockOverlayModule overlay) {
-            markerColor = this.blockOverlaySecondaryColor ? overlay.secondaryColor() : overlay.primaryColor();
-        }
-        if (this.getSelectedModule() instanceof BreadcrumbsModule breadcrumbs) {
-            markerColor = breadcrumbs.getColor();
-        }
-        roundedFill(graphics, markerX - 3, markerY - 3, 6, 6, 3, markerColor);
+        int markerX = Math.round(centerX + (float) Math.cos(hue * Math.PI * 2.0) * saturation * radius);
+        int markerY = Math.round(centerY + (float) Math.sin(hue * Math.PI * 2.0) * saturation * radius);
+        StudioUi.round(graphics, markerX - 5, markerY - 5, 10, 10, 5, 0xFFFFFFFF);
+        StudioUi.round(graphics, markerX - 3, markerY - 3, 6, 6, 3, markerColor);
     }
 
     private void drawSlider(GuiGraphicsExtractor graphics, String label, float value, int centerY, int color) {
@@ -3400,6 +3494,21 @@ public class ClickGuiScreen extends Screen {
         roundedFill(graphics, x, centerY, width, 6, 3, 0x77546573);
         roundedFill(graphics, x, centerY, filled, 6, 3, color);
         roundedFill(graphics, x + filled - 4, centerY - 3, 10, 12, 5, 0xFFEAF5FC);
+    }
+
+    private void drawMoneyBox(GuiGraphicsExtractor graphics, int x, int y, VisualOptions.Option option) {
+        boolean focused = option == this.moneyFocus;
+        StudioUi.round(graphics, x, y, 68, 16, 4, focused ? 0xFF1C3A46 : 0xFF141C26);
+        graphics.outline(x, y, 68, 16, focused ? StudioUi.ACCENT : 0xFF3A4C5C);
+        String shown = focused ? this.moneyDraft + "_" : option.moneyText();
+        graphics.text(this.font, shown, x + 4, y + 4, StudioUi.TEXT, false);
+    }
+
+    private void commitMoney() {
+        if (this.moneyFocus == null) return;
+        this.moneyFocus.setMoney(this.moneyDraft);
+        this.moneyFocus = null;
+        this.moneyDraft = "";
     }
 
     private void drawWideSlider(GuiGraphicsExtractor graphics, int x, int centerY, int width,
@@ -3442,20 +3551,16 @@ public class ClickGuiScreen extends Screen {
 
     private void drawFittedLabel(GuiGraphicsExtractor graphics, String label, float centerX, float centerY,
                                  int available, int color, boolean shadow) {
-        int width = this.font.width(label);
-        if (width <= 0 || available <= 0) {
+        if (label == null || available <= 0) {
             return;
         }
-        float factor = Math.min(1.0F, available / (float) width);
-        if (factor == 1.0F) {
-            graphics.text(this.font, label, Math.round(centerX - width / 2.0F), Math.round(centerY - 4.0F), color, shadow);
+        // Prefer an ellipsis over scaling text — keeps the click-GUI crisp at high GUI scales.
+        String shown = StudioUi.fit(this.font, label, available);
+        int width = StudioUi.width(this.font, shown);
+        if (width <= 0) {
             return;
         }
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(centerX - width * factor / 2.0F, centerY - 4.0F * factor);
-        graphics.pose().scale(factor, factor);
-        graphics.text(this.font, label, 0, 0, color, shadow);
-        graphics.pose().popMatrix();
+        graphics.text(this.font, shown, Math.round(centerX - width / 2.0F), Math.round(centerY - 4.0F), color, shadow);
     }
 
     /** Settings plate whose on and off colors stay readable in every menu style. */
@@ -3962,32 +4067,56 @@ public class ClickGuiScreen extends Screen {
 
     private List<Module> getCategoryModules() {
         String query = this.moduleQuery.trim().toLowerCase(java.util.Locale.ROOT);
-        List<Module> modules = new ArrayList<>();
+        int favoriteStamp = this.selectedCategory == Module.Category.FAVORITES ? this.favoriteStamp() : 0;
+        String key = this.selectedCategory.name() + '|' + query + '|' + favoriteStamp;
+        if (key.equals(this.categoryModulesKey)) {
+            return this.categoryModules;
+        }
+        this.categoryModulesKey = key;
+        this.categoryModules.clear();
         if (!query.isEmpty()) {
             for (Module module : ModuleManager.MODULES) {
                 if (!ModuleManager.HUD_COMPONENTS.contains(module)
                     && module.getName().toLowerCase(java.util.Locale.ROOT).contains(query)) {
-                    modules.add(module);
+                    this.categoryModules.add(module);
                 }
             }
-            return modules;
+            return this.categoryModules;
         }
         for (Module module : ModuleManager.MODULES) {
             if (ModuleManager.HUD_COMPONENTS.contains(module)) {
                 continue;
             }
             if (this.selectedCategory == Module.Category.FAVORITES) {
-                if (module.isFavorite()) modules.add(module);
+                if (module.isFavorite()) {
+                    this.categoryModules.add(module);
+                }
                 continue;
             }
             if (this.selectedCategory == Module.Category.VISUAL && module == ModuleManager.VISUALS_GROUP) {
                 continue;
             }
             if (module.getCategory() == this.selectedCategory) {
-                modules.add(module);
+                this.categoryModules.add(module);
             }
         }
-        return modules;
+        return this.categoryModules;
+    }
+
+    /** Cheap fingerprint of favorite membership so the cached list refreshes when stars change. */
+    private int favoriteStamp() {
+        int stamp = 0;
+        for (Module module : ModuleManager.MODULES) {
+            if (module.isFavorite()) {
+                stamp = stamp * 31 + System.identityHashCode(module);
+            }
+        }
+        return stamp;
+    }
+
+    /** Drops the module-list cache (call after toggles that change category membership). */
+    private void invalidateCategoryModules() {
+        this.categoryModulesKey = "\0";
     }
 
     private void rebuildCommandWidget() {
@@ -4253,6 +4382,7 @@ public class ClickGuiScreen extends Screen {
                 int tileY = this.moduleTileY(index, columns);
                 if (event.x() <= tileX + 18 && event.y() <= tileY + 16) {
                     picked.toggleFavorite();
+                    this.invalidateCategoryModules();
                     this.adjustModuleScroll();
                     return true;
                 }
@@ -5511,6 +5641,19 @@ public class ClickGuiScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
+        if (module instanceof ToolModule tool) {
+            if (inside(event.x(), event.y(), this.bindButtonX, this.bindButtonY, 82, 23)) {
+                this.bindingModule = module;
+                this.waitingForKey = true;
+                return true;
+            }
+            if (inside(event.x(), event.y(), this.contentX + 12, this.panelY + 102, this.contentWidth - 24, 24)) {
+                tool.openFromGui(this);
+                return true;
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+
         if (module instanceof FullbrightModule) {
             if (inside(event.x(), event.y(), this.fullbrightSliderX - 5, this.panelY + 125,
                 this.fullbrightSliderWidth + 10, 18)) {
@@ -5594,7 +5737,7 @@ public class ClickGuiScreen extends Screen {
         }
         event = this.toLayout(event);
         if (this.visualDrag != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            this.dragVisualOption(event.x());
+            this.dragVisualOption(event.x(), event.y() + this.scrollOffset());
             return true;
         }
         if (this.viewingSettings && event.y() >= this.panelY + 84) {
@@ -5699,6 +5842,13 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (this.moneyFocus != null && event.isAllowedChatCharacter()) {
+            String typed = event.codepointAsString().toLowerCase(java.util.Locale.ROOT);
+            if (typed.length() == 1 && "0123456789.kmb".indexOf(typed.charAt(0)) >= 0 && this.moneyDraft.length() < 14) {
+                this.moneyDraft += typed;
+            }
+            return true;
+        }
         if (this.namingProfile && this.selectedCategory == Module.Category.SETTINGS
             && event.isAllowedChatCharacter()) {
             String typed = event.codepointAsString();
@@ -5716,6 +5866,18 @@ public class ClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (this.closing) {
+            return true;
+        }
+        if (this.moneyFocus != null) {
+            if (event.key() == GLFW.GLFW_KEY_BACKSPACE && !this.moneyDraft.isEmpty()) {
+                this.moneyDraft = this.moneyDraft.substring(0, this.moneyDraft.length() - 1);
+                return true;
+            }
+            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER
+                || event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                this.commitMoney();
+                return true;
+            }
             return true;
         }
         if (this.moduleSearch != null && this.moduleSearch.isFocused()) {
