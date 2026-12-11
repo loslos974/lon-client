@@ -105,13 +105,9 @@ public final class PlacementPlanner {
         return walk;
     }
 
-    public static void preferRandomInert(boolean enabled) {
-        LeafSupport.preferRandomInert(enabled);
-    }
-
     public static Plan findSupport(ClientLevel level, LocalPlayer player, SchematicView source,
                                    double reach, boolean autoWalk, boolean inventorySwap,
-                                   Map<BlockPos, Long> retryAt, Set<BlockPos> pending, boolean wide) {
+                                   Map<BlockPos, Long> retryAt, Set<BlockPos> pending) {
         var material = LeafSupport.material(player, inventorySwap);
         if (material == null) return null;
         Vec3 eyes = player.getEyePosition();
@@ -123,7 +119,7 @@ public final class PlacementPlanner {
             Plan support = LeafSupport.find(level, player, source, goal, reach, material.state(), material.slot(), autoWalk,
                 retryAt, pending);
             if (support != null) return support;
-            if (++searched >= (wide ? 14 : 5)) break;
+            if (++searched >= 5) break;
         }
         return null;
     }

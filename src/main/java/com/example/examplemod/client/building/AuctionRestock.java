@@ -45,7 +45,7 @@ public final class AuctionRestock {
     private Stage stage;
     private Screen owned;
     private Offer offer;
-    private long stableSince, screenSince, deadline, nextRefresh, commandAt;
+    private long stableSince, screenSince, deadline, nextRefresh;
     private long spent, reserved, maxListing, budget;
     private int before, refreshes, pages, refreshDelay;
     private int listingState;
@@ -67,24 +67,24 @@ public final class AuctionRestock {
 
     public boolean ready(Minecraft client, int maxPrice, int maxSpend) {
         LocalPlayer player = client.player;
-        return !this.active() && maxPrice > 0 && this.spent < maxSpend * 100L
+        return !this.active() && maxPrice > 0 && this.spent < maxSpend * 100L && onDonut(client)
             && player != null && client.level != null && client.gameMode != null
             && client.getConnection() != null && client.gui.screen() == null && player.onGround()
-            && player.getDeltaMovement().horizontalDistanceSqr() < 0.04
-            && player.containerMenu == player.inventoryMenu && player.containerMenu.getCarried().isEmpty();
+            && player.getDeltaMovement().horizontalDistanceSqr() < 0.0036
+            && player.containerMenu == player.inventoryMenu && player.containerMenu.getCarried().isEmpty()
+            && hasRoom(player);
     }
 
     public boolean start(Minecraft client, Item item, int quantity, int maxPrice, int maxSpend, int refreshDelay, long tick) {
-        if (!this.ready(client, maxPrice, maxSpend) || !this.canTry(item) || !hasRoom(client.player, item)) return false;
+        if (!this.ready(client, maxPrice, maxSpend) || !this.canTry(item)) return false;
         String path = BuiltInRegistries.ITEM.getKey(item).getPath();
-        if (!path.matches("[a-z0-9_/]+")) return false;
+        if (!path.matches("[a-z0-9_]+")) return false;
         this.actor = client.player;
         this.level = client.level;
         this.item = item;
-        this.search = searchName(item, path);
+        this.search = path.replace('_', ' ');
         this.wanted = Math.max(1, quantity);
         this.refreshDelay = refreshDelay;
-        this.commandAt = tick;
         this.maxListing = maxPrice * 100L;
         this.budget = maxSpend * 100L;
         this.stage = Stage.RESULTS;
@@ -98,7 +98,7 @@ public final class AuctionRestock {
 
     public void tick(Minecraft client, long tick) {
         if (!this.active()) return;
-        if (client.player != this.actor || client.level != this.level || client.gameMode == null) {
+        if (client.player != this.actor || client.level != this.level || client.gameMode == null || !onDonut(client)) {
             this.clear();
             return;
         }
@@ -136,8 +136,6 @@ public final class AuctionRestock {
         }
         ChestMenu menu = chest(this.actor, screen);
         if (menu == null || !market(screen, menu)) {
-            // The search command needs a moment before the results chest exists.
-            if (tick - this.commandAt < 25) return;
             this.finish(client, "Stopped restocking: the auction results didn't open.", true);
             return;
         }
@@ -147,7 +145,7 @@ public final class AuctionRestock {
             this.screenSince = tick;
         }
         long limit = Math.min(this.maxListing, this.budget - this.spent);
-        if (!menu.getCarried().isEmpty() || !hasRoom(this.actor, this.item) || limit <= 0) {
+        if (!menu.getCarried().isEmpty() || !hasRoom(this.actor) || limit <= 0) {
             this.finish(client, "Stopped restocking: no inventory space or auction budget remaining.", true);
             return;
         }
@@ -193,7 +191,6 @@ public final class AuctionRestock {
             List<String> lines = AuctionText.lore(stack);
             if (lines.stream().map(AuctionText::normalize).anyMatch(line -> line.equals("seller: " + username))) continue;
             long price = AuctionText.listingPrice(lines);
-            if (price <= 0) price = AuctionText.price(lines);
             if (price <= 0 || price > limit) continue;
             double costForNeeded = (double) price / Math.min(stack.getCount(), this.wanted);
             if (best == null || costForNeeded < score || (costForNeeded == score && price < best.price)) {
@@ -217,7 +214,7 @@ public final class AuctionRestock {
         Review review = menu != null ? this.chestReview(client, menu) : this.dialogReview((DialogScreen<?>) screen, title);
         if (review == null || review.price <= 0) return; // Wait for the server to reveal an unambiguous price.
         if (review.price > this.offer.price || review.price > this.maxListing
-            || review.price > this.budget - this.spent + this.reserved || !hasRoom(this.actor, this.item)) {
+            || review.price > this.budget - this.spent + this.reserved || !hasRoom(this.actor)) {
             this.finish(client, "Stopped restocking: the confirmation no longer matches the auction limits.", true);
             return;
         }
@@ -299,10 +296,8 @@ public final class AuctionRestock {
 
     private void finish(Minecraft client, String message, boolean retry) {
         if (retry) {
-            boolean received = this.actor != null && this.item != null && count(this.actor, this.item) > this.before;
-            this.retryAt.put(this.item, System.nanoTime() + (received ? RETRY_NANOS : 8_000_000_000L));
-            if (!received) this.charge(0);
-            else this.releaseUnsubmitted();
+            this.retryAt.put(this.item, System.nanoTime() + RETRY_NANOS);
+            this.releaseUnsubmitted();
         }
         this.closeOwned(client);
         if (message != null) chat(client, message);
@@ -355,11 +350,8 @@ public final class AuctionRestock {
 
     private static boolean market(Screen screen, ChestMenu menu) {
         String title = AuctionText.normalize(screen.getTitle().getString());
-        return !title.contains("order") && !title.contains("your auction") && !title.contains("sell")
-            && !AuctionText.confirmTitle(title)
-            && (title.contains("auction") || title.contains("search") || title.contains("browse")
-                || title.contains("market") || title.equals("ah") || title.startsWith("ah ")
-                || control(menu, "refresh", false) >= 0 || control(menu, "next page", false) >= 0);
+        return !title.contains("order") && !title.contains("your auction") && !AuctionText.confirmTitle(title)
+            && (title.contains("auction") || control(menu, "refresh", false) >= 0 && control(menu, "filter", false) >= 0);
     }
 
     private static int control(ChestMenu menu, String label, boolean sunflower) {
@@ -382,24 +374,11 @@ public final class AuctionRestock {
         }
     }
 
-    private static boolean hasRoom(LocalPlayer player, Item item) {
+    private static boolean hasRoom(LocalPlayer player) {
         for (int slot = 0; slot < 36; slot++) {
-            ItemStack stack = player.getInventory().getItem(slot);
-            if (stack.isEmpty() || stack.is(item) && stack.getCount() < stack.getMaxStackSize()) return true;
+            if (player.getInventory().getItem(slot).isEmpty()) return true;
         }
         return false;
-    }
-
-    private static String searchName(Item item, String path) {
-        String name = AuctionText.normalize(new ItemStack(item).getHoverName().getString());
-        StringBuilder plain = new StringBuilder(name.length());
-        for (int i = 0; i < name.length(); i++) {
-            char character = name.charAt(i);
-            plain.append(character == '_' || character >= 'a' && character <= 'z' || character >= '0' && character <= '9'
-                ? character : ' ');
-        }
-        String cleaned = plain.toString().trim().replaceAll(" +", " ");
-        return cleaned.isEmpty() ? path.replace('_', ' ') : cleaned;
     }
 
     private static int count(LocalPlayer player, Item item) {

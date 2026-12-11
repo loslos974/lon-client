@@ -17,9 +17,6 @@ public final class BuildDemand {
     public static final class Timer {
         private int ticks;
         public void progress() { this.ticks = 0; }
-        public int elapsed() { return this.ticks; }
-        /** Keeps some of the stall so a rethink still has a deadline. */
-        public void rewind(int ticks) { this.ticks = Math.max(0, ticks); }
         public boolean expired(boolean workRemains, int timeoutSeconds) {
             if (!workRemains) {
                 this.progress();

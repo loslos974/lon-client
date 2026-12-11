@@ -12,12 +12,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.EmptyBlockGetter;
-import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,68 +28,21 @@ final class LeafSupport {
     record Material(BlockState state, int slot) {}
     private record Node(BlockPos pos, int depth) {}
 
-    /** When set, supports come from a random plain full cube instead of leaves. */
-    private static boolean randomInert;
-
     private LeafSupport() {}
 
-    static void preferRandomInert(boolean enabled) {
-        randomInert = enabled;
-    }
-
     static Material material(LocalPlayer player, boolean inventorySwap) {
-        if (randomInert) return randomPlain(player, inventorySwap);
         Material fallback = null;
         int size = inventorySwap ? 36 : PlacementPlanner.HOTBAR_SIZE;
         for (int slot = 0; slot < size; slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
-            if (!usableBlock(player, stack)) continue;
-            BlockState state = ((BlockItem) stack.getItem()).getBlock().defaultBlockState();
+            if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem item)
+                || player.getCooldowns().isOnCooldown(stack)) continue;
+            BlockState state = item.getBlock().defaultBlockState();
             if (state.is(BlockTags.LEAVES)) return new Material(state, slot);
-            if (fallback == null && plainCube(state)) fallback = new Material(state, slot);
+            if (fallback == null && (state.is(Blocks.COBBLESTONE) || state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.DIRT)
+                || state.is(Blocks.NETHERRACK) || state.is(Blocks.STONE))) fallback = new Material(state, slot);
         }
         return fallback;
-    }
-
-    /** Picks one plain cube already in the inventory. Functional blocks are skipped. */
-    private static Material randomPlain(LocalPlayer player, boolean inventorySwap) {
-        int size = inventorySwap ? 36 : PlacementPlanner.HOTBAR_SIZE;
-        int matches = 0;
-        Material chosen = null;
-        for (int slot = 0; slot < size; slot++) {
-            ItemStack stack = player.getInventory().getItem(slot);
-            if (!usableBlock(player, stack)) continue;
-            BlockState state = ((BlockItem) stack.getItem()).getBlock().defaultBlockState();
-            if (!plainCube(state)) continue;
-            matches++;
-            if (player.getRandom().nextInt(matches) == 0) chosen = new Material(state, slot);
-        }
-        return chosen;
-    }
-
-    private static boolean usableBlock(LocalPlayer player, ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof BlockItem && !player.getCooldowns().isOnCooldown(stack);
-    }
-
-    /** Solid cubes with no inventory, redstone, or other special use. */
-    private static boolean plainCube(BlockState state) {
-        if (state.isAir() || state.hasBlockEntity() || state.getBlock() instanceof EntityBlock
-            || state.getBlock() instanceof FallingBlock || state.is(BlockTags.LEAVES)) return false;
-        if (!state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return false;
-        String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
-        return !path.contains("redstone") && !path.contains("piston") && !path.contains("observer")
-            && !path.contains("dispenser") && !path.contains("dropper") && !path.contains("hopper")
-            && !path.contains("crafter") && !path.contains("note") && !path.contains("jukebox")
-            && !path.contains("chest") && !path.contains("barrel") && !path.contains("shulker")
-            && !path.contains("furnace") && !path.contains("smoker") && !path.contains("anvil")
-            && !path.contains("enchant") && !path.contains("beacon") && !path.contains("spawner")
-            && !path.contains("command") && !path.contains("door") && !path.contains("fence")
-            && !path.contains("button") && !path.contains("plate") && !path.contains("lever")
-            && !path.contains("repeater") && !path.contains("comparator") && !path.contains("tnt")
-            && !path.contains("composter") && !path.contains("lectern") && !path.contains("grindstone")
-            && !path.contains("campfire") && !path.contains("bed") && !path.contains("sign")
-            && !path.contains("banner") && !path.contains("head") && !path.contains("skull")
-            && !path.contains("target") && !path.contains("respawn") && !path.contains("crafter");
     }
 
     static PlacementPlanner.Plan find(ClientLevel level, LocalPlayer player, SchematicView source,

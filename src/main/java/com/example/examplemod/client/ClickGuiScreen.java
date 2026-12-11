@@ -165,8 +165,6 @@ public class ClickGuiScreen extends Screen {
     private boolean blockOverlaySecondaryColor;
     private int draggingSlider = -1;
     private VisualOptions.Option visualDrag;
-    private VisualOptions.Option moneyFocus;
-    private String moneyDraft = "";
     private int visualWheelY;
     private static final int VISUAL_WHEEL_SIZE = 70;
     private static final int COLOR_SWATCHES = 6;
@@ -2950,10 +2948,8 @@ public class ClickGuiScreen extends Screen {
             if (option.isColor()) {
                 this.drawVisualColor(graphics, left, y, width, option);
             } else if (option.isSlider()) {
-                int sliderWidth = Math.max(1, width - 8 - (option.isMoney() ? 80 : 0));
-                this.drawWideSlider(graphics, left + 4, y + 15, sliderWidth,
+                this.drawWideSlider(graphics, left + 4, y + 15, Math.max(1, width - 8),
                     option.fraction(), option.caption(), StudioUi.ACCENT);
-                if (option.isMoney()) this.drawMoneyBox(graphics, left + width - 72, y + 6, option);
             } else {
                 this.drawButton(graphics, left, y, width, 22, "‹   " + option.caption() + "   ›", false);
             }
@@ -2983,13 +2979,6 @@ public class ClickGuiScreen extends Screen {
                 continue;
             }
             if (inside(event.x(), event.y(), left, y, width, 24)) {
-                if (option.isMoney() && inside(event.x(), event.y(), left + width - 72, y + 6, 68, 16)) {
-                    this.commitMoney();
-                    this.moneyFocus = option;
-                    this.moneyDraft = option.moneyText().replace("$", "");
-                    return true;
-                }
-                this.commitMoney();
                 if (option.isSlider()) {
                     this.visualDrag = option;
                     this.dragVisualOption(event.x(), event.y());
@@ -3062,9 +3051,7 @@ public class ClickGuiScreen extends Screen {
                 value == 0 ? 1 : value));
             return;
         }
-        int moneyGap = this.visualDrag.isMoney() ? 80 : 0;
-        this.visualDrag.setFraction(GuiMotion.clamp01((float) ((x - this.contentX - 16)
-            / Math.max(1, this.contentWidth - 32 - moneyGap))));
+        this.visualDrag.setFraction(GuiMotion.clamp01((float) ((x - this.contentX - 16) / Math.max(1, this.contentWidth - 32))));
     }
 
     private boolean finishVisualDrag() {
@@ -3494,21 +3481,6 @@ public class ClickGuiScreen extends Screen {
         roundedFill(graphics, x, centerY, width, 6, 3, 0x77546573);
         roundedFill(graphics, x, centerY, filled, 6, 3, color);
         roundedFill(graphics, x + filled - 4, centerY - 3, 10, 12, 5, 0xFFEAF5FC);
-    }
-
-    private void drawMoneyBox(GuiGraphicsExtractor graphics, int x, int y, VisualOptions.Option option) {
-        boolean focused = option == this.moneyFocus;
-        StudioUi.round(graphics, x, y, 68, 16, 4, focused ? 0xFF1C3A46 : 0xFF141C26);
-        graphics.outline(x, y, 68, 16, focused ? StudioUi.ACCENT : 0xFF3A4C5C);
-        String shown = focused ? this.moneyDraft + "_" : option.moneyText();
-        graphics.text(this.font, shown, x + 4, y + 4, StudioUi.TEXT, false);
-    }
-
-    private void commitMoney() {
-        if (this.moneyFocus == null) return;
-        this.moneyFocus.setMoney(this.moneyDraft);
-        this.moneyFocus = null;
-        this.moneyDraft = "";
     }
 
     private void drawWideSlider(GuiGraphicsExtractor graphics, int x, int centerY, int width,
@@ -5842,13 +5814,6 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (this.moneyFocus != null && event.isAllowedChatCharacter()) {
-            String typed = event.codepointAsString().toLowerCase(java.util.Locale.ROOT);
-            if (typed.length() == 1 && "0123456789.kmb".indexOf(typed.charAt(0)) >= 0 && this.moneyDraft.length() < 14) {
-                this.moneyDraft += typed;
-            }
-            return true;
-        }
         if (this.namingProfile && this.selectedCategory == Module.Category.SETTINGS
             && event.isAllowedChatCharacter()) {
             String typed = event.codepointAsString();
@@ -5866,18 +5831,6 @@ public class ClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (this.closing) {
-            return true;
-        }
-        if (this.moneyFocus != null) {
-            if (event.key() == GLFW.GLFW_KEY_BACKSPACE && !this.moneyDraft.isEmpty()) {
-                this.moneyDraft = this.moneyDraft.substring(0, this.moneyDraft.length() - 1);
-                return true;
-            }
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER
-                || event.key() == GLFW.GLFW_KEY_ESCAPE) {
-                this.commitMoney();
-                return true;
-            }
             return true;
         }
         if (this.moduleSearch != null && this.moduleSearch.isFocused()) {

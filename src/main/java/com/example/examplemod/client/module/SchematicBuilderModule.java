@@ -56,18 +56,17 @@ public final class SchematicBuilderModule extends Module implements VisualOption
     private final Option walk = toggleOption("walk", "Auto Walk", false);
     private final Option climbWithLeaves = toggleOption("climb_leaves", "Climb with Leaves", false);
     private final Option temporarySupports = toggleOption("temporary_supports", "Temporary Supports", true);
-    private final Option randomSupport = toggleOption("random_support", "Use Random Block as Support", false);
     private final Option stuckSeconds = Option.slider("schematic_builder_stuck_seconds", "Stuck Timeout (seconds)", 15, 120, 5, 45);
     private final Option advanceLayer = toggleOption("advance_layer", "Auto Advance Layer", true);
     private final Option inventorySwap = toggleOption("inventory_swap", "Inventory Swap", false);
     private final Option buyFromAuction = toggleOption("auction_buy", "Buy From AH", false);
-    private final Option auctionMaxListing = Option.moneySlider("schematic_builder_auction_listing", "AH Max Per Listing ($)", 100, 2_000_000_000, 100, 100_000);
-    private final Option auctionBudget = Option.moneySlider("schematic_builder_auction_budget", "AH Session Budget ($)", 0, 2_000_000_000, 1_000, 1_000_000);
+    private final Option auctionMaxListing = Option.slider("schematic_builder_auction_listing", "AH Max Per Listing ($)", 100, 10_000_000, 100, 100_000);
+    private final Option auctionBudget = Option.slider("schematic_builder_auction_budget", "AH Session Budget ($)", 0, 100_000_000, 1_000, 1_000_000);
     private final Option auctionRefresh = Option.slider("schematic_builder_auction_refresh", "AH Refresh (ticks)", 10, 60, 1, 20);
     private final Option order = Option.choice("schematic_builder_order", "Build Order", 0, "Bottom-up", "Closest first");
     private final Option preview = toggleOption("preview", "Render Preview", true);
     private final List<Option> options = List.of(this.range, this.delay, this.speed, this.tolerance,
-        this.walk, this.climbWithLeaves, this.temporarySupports, this.randomSupport, this.advanceLayer, this.inventorySwap,
+        this.walk, this.climbWithLeaves, this.temporarySupports, this.advanceLayer, this.inventorySwap,
         this.order, this.preview, this.stuckSeconds, this.buyFromAuction, this.auctionMaxListing, this.auctionBudget, this.auctionRefresh);
 
     private final RotationManager rotation = new RotationManager();
@@ -105,9 +104,6 @@ public final class SchematicBuilderModule extends Module implements VisualOption
     private long nextScan;
     private long nextPlacement;
     private long nextAuctionScan;
-    /** Pause used to survey the schematic before the first move, and again when a stall starts. */
-    private long thinkUntil;
-    private boolean rethinking;
     private long aimSince;
     private long walkProgressAt;
     private double bestWalkDistance;
@@ -129,7 +125,7 @@ public final class SchematicBuilderModule extends Module implements VisualOption
     public String panelNote() {
         if (this.apiFailed) return "Incompatible Litematica or MaLiLib version. See the client log.";
         return SchematicView.available()
-            ? "Auto Walk uses built steps first. A stuck build sounds a horn and broadcasts."
+            ? "Auto Walk uses built steps first. A stuck build sounds a horn and sends a chat message."
             : "Install Litematica and MaLiLib to enable building.";
     }
 
@@ -223,9 +219,6 @@ public final class SchematicBuilderModule extends Module implements VisualOption
             this.dropPlan();
             // A changed transform can enqueue schematic chunk rebuilds later in this tick.
             this.nextScan = this.tick + (changed ? 2 : 0);
-            // Survey the selection before the first placement, and again after a transform change.
-            this.rethinking = false;
-            this.thinkUntil = this.tick + (changed ? 30 : 50);
         }
         if (!Objects.equals(this.layerRevision, source.layerRevision())) {
             if (this.layerRevision != null) {
@@ -243,19 +236,7 @@ public final class SchematicBuilderModule extends Module implements VisualOption
             return;
         }
         double reach = this.reach(player);
-        PlacementPlanner.preferRandomInert(this.randomSupport.index() == 1);
-        if (this.tick < this.thinkUntil) {
-            this.dropPlan();
-            this.releaseCamera();
-            if (!this.rethinking) this.stall.progress();
-            return;
-        }
         if (this.watchdog(client, player, source, reach)) return;
-        if (this.tick < this.thinkUntil) {
-            this.dropPlan();
-            this.releaseCamera();
-            return;
-        }
         // A temporary target is never a commitment to finish an entire pillar/bridge.
         // Keep checking for a real placement or a route over newly built terrain.
         if ((this.climb != null && !this.climbJumped || this.plan != null && this.plan.target().supported() != null)
@@ -392,7 +373,7 @@ public final class SchematicBuilderModule extends Module implements VisualOption
             || this.consecutiveAids >= 2 * LeafClimb.MAX_STEPS || !player.onGround()) return;
         if (this.temporarySupports.index() == 1) {
             Plan support = PlacementPlanner.findSupport(this.level, player, source, reach, this.walk.index() == 1,
-                this.inventorySwap.index() == 1, this.retryAt, this.pending.keySet(), this.rethinking);
+                this.inventorySwap.index() == 1, this.retryAt, this.pending.keySet());
             if (support != null) {
                 this.dropPlan();
                 this.startPlan(player, support);
@@ -877,7 +858,6 @@ public final class SchematicBuilderModule extends Module implements VisualOption
         this.consecutiveAids = 0;
         this.nextDemandCheck = this.tick;
         this.unmet = false;
-        this.rethinking = false;
     }
 
     private boolean watchdog(Minecraft client, LocalPlayer player, SchematicView source, double reach) {
@@ -887,23 +867,10 @@ public final class SchematicBuilderModule extends Module implements VisualOption
             this.nextDemandCheck = this.tick + 40;
             this.unmet = BuildDemand.nearby(this.level, player, source, reach, this.walk.index() == 1, this.inventorySwap.index() == 1);
         }
-        boolean remains = working || this.unmet;
-        int limit = Math.max(20, this.stuckSeconds.index() * 20);
-        // Partway through a stall, drop the current path and look again before giving up.
-        if (remains && !this.rethinking && this.stall.elapsed() >= limit / 2) {
-            this.rethinking = true;
-            this.retryAt.clear();
-            this.pending.forEach((pos, attempt) -> this.retryAt.put(pos, attempt.expiresAt));
-            this.dropPlan();
-            this.releaseCamera();
-            this.thinkUntil = this.tick + 40;
-            this.stall.rewind(limit / 5);
-            return false;
-        }
-        if (!this.stall.expired(remains, this.stuckSeconds.index())) return false;
+        if (!this.stall.expired(working || this.unmet, this.stuckSeconds.index())) return false;
         this.setEnabled(false); // tear down inputs and mining before sending the one-shot alarm
         player.playSound(SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), 4.0F, 1.0F);
-        player.connection.sendCommand("broadcast I got stuck, stopping");
+        player.connection.sendChat("I got stuck, stopping");
         client.gui.hud.getChat().addClientSystemMessage(Component.literal("[Schematic Builder] Stopped: no schematic progress."));
         return true;
     }
@@ -965,7 +932,7 @@ public final class SchematicBuilderModule extends Module implements VisualOption
         this.revision = null;
         this.layerRevision = null;
         this.climbBase = null;
-        this.tick = this.nextPlacement = this.nextScan = this.nextAuctionScan = this.thinkUntil = 0;
+        this.tick = this.nextPlacement = this.nextScan = this.nextAuctionScan = 0;
         this.nextAid = this.nextPriorityCheck = 0;
         this.realProgress();
     }
