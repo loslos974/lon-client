@@ -10,7 +10,6 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3fc;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.world.entity.Entity;
@@ -103,7 +102,11 @@ public final class EntityEspModule extends Module {
         if (!this.isEnabled() || client.level == null || client.player == null) {
             return;
         }
-        List<LivingEntity> visible = this.collect(client, this.range * this.range, 24);
+        double range = this.range;
+        if (PerformanceModule.optimizationsEnabled()) {
+            range = Math.min(range, 48.0);
+        }
+        List<LivingEntity> visible = this.collect(client, range * range, 24);
         Vec3 eyes = client.player.getEyePosition();
         int traced = 0;
         for (LivingEntity living : visible) {
@@ -145,20 +148,53 @@ public final class EntityEspModule extends Module {
         }
     }
 
+    // Reused between calls: collect() is never re-entered and callers only iterate the result right away.
+    private final List<LivingEntity> scratch = new ArrayList<>();
+    private final List<LivingEntity> picked = new ArrayList<>();
+    private double[] scratchDistance = new double[64];
+
     private List<LivingEntity> collect(Minecraft client, double rangeSq, int limit) {
-        List<LivingEntity> found = new ArrayList<>();
+        this.scratch.clear();
+        this.picked.clear();
+        int count = 0;
         for (Entity entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living) || living == client.player || !living.isAlive()) {
                 continue;
             }
             int kind = this.kindOf(living);
-            if (kind < 0 || !this.shown[kind] || living.distanceToSqr(client.player) > rangeSq) {
+            if (kind < 0 || !this.shown[kind]) {
                 continue;
             }
-            found.add(living);
+            double distance = living.distanceToSqr(client.player);
+            if (distance > rangeSq) {
+                continue;
+            }
+            if (count == this.scratchDistance.length) {
+                this.scratchDistance = java.util.Arrays.copyOf(this.scratchDistance, count * 2);
+            }
+            this.scratchDistance[count++] = distance;
+            this.scratch.add(living);
         }
-        found.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(client.player)));
-        return found.size() > limit ? found.subList(0, limit) : found;
+        // Partial selection sort: only the nearest `limit` entities are needed, nearest first.
+        int take = Math.min(limit, count);
+        for (int i = 0; i < take; i++) {
+            int best = i;
+            for (int j = i + 1; j < count; j++) {
+                if (this.scratchDistance[j] < this.scratchDistance[best]) {
+                    best = j;
+                }
+            }
+            if (best != i) {
+                double d = this.scratchDistance[i];
+                this.scratchDistance[i] = this.scratchDistance[best];
+                this.scratchDistance[best] = d;
+                LivingEntity e = this.scratch.get(i);
+                this.scratch.set(i, this.scratch.get(best));
+                this.scratch.set(best, e);
+            }
+            this.picked.add(this.scratch.get(i));
+        }
+        return this.picked;
     }
 
     private int[] project(Minecraft client, Vec3 world) {

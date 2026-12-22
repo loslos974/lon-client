@@ -1,0 +1,5 @@
+allprojects {
+    plugins.withId("java") {
+        sourceSets.main.output.resourcesDir = layout.buildDirectory.dir("lon-resources/main").get().asFile
+    }
+}

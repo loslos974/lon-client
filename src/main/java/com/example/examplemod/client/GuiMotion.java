@@ -36,7 +36,56 @@ public final class GuiMotion {
         return current + (target - current) * blend;
     }
 
-    static int lerpArgb(int from, int to, float t) {
+    /** Like {@link #damp} but lands exactly on the target so settled widgets stop changing. */
+    static float chase(float current, float target, float dt, float smoothSeconds) {
+        if (current == target) {
+            return target;
+        }
+        float next = damp(current, target, dt, smoothSeconds);
+        return Math.abs(next - target) < 0.004F ? target : next;
+    }
+
+    /** Hover blend that respects the "hover" animation switch. */
+    static float hover(float current, boolean hot, float dt) {
+        float target = hot ? 1.0F : 0.0F;
+        return ClientPreferences.anim("hover") ? chase(current, target, dt, 0.075F) : target;
+    }
+
+    /** On/off blend that respects the "blend" animation switch. */
+    static float blend(float current, boolean on, float dt) {
+        float target = on ? 1.0F : 0.0F;
+        return ClientPreferences.anim("blend") ? chase(current, target, dt, 0.09F) : target;
+    }
+
+    /**
+     * Frame-rate independent clock for screens. One {@link #tick()} per rendered frame.
+     * The step is clamped so a stall (window drag, resource reload) never makes motion jump.
+     */
+    static final class Clock {
+        private long last;
+        private float dt = 1.0F / 60.0F;
+
+        float tick() {
+            long now = System.nanoTime();
+            if (this.last == 0L) {
+                this.dt = 1.0F / 60.0F;
+            } else {
+                this.dt = Math.max(0.0005F, Math.min(0.05F, (now - this.last) / 1_000_000_000.0F));
+            }
+            this.last = now;
+            return this.dt;
+        }
+
+        float dt() {
+            return this.dt;
+        }
+
+        void reset() {
+            this.last = 0L;
+        }
+    }
+
+    public static int lerpArgb(int from, int to, float t) {
         t = clamp01(t);
         int alpha = Math.round(((from >>> 24) & 255) + (((to >>> 24) & 255) - ((from >>> 24) & 255)) * t);
         int red = Math.round(((from >>> 16) & 255) + (((to >>> 16) & 255) - ((from >>> 16) & 255)) * t);

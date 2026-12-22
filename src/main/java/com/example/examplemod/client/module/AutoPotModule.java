@@ -99,7 +99,7 @@ public final class AutoPotModule extends Module {
             return;
         }
         client.player.getInventory().setSelectedSlot(slot);
-        ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+        ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         this.throwHand = InteractionHand.MAIN_HAND;
         this.throwReady = true;
     }
@@ -183,7 +183,7 @@ public final class AutoPotModule extends Module {
         }
         if (client.player != null && client.gameMode != null && this.returnSlot >= 0) {
             client.player.getInventory().setSelectedSlot(this.returnSlot);
-            ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+            ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         }
         this.active = false;
         this.swapped = false;

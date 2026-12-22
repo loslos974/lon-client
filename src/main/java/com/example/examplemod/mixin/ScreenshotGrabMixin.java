@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Screenshot.class)
 public abstract class ScreenshotGrabMixin {
     @Inject(method = "grab(Lnet/minecraft/client/Minecraft;Z)V", at = @At("HEAD"))
-    private static void tripleT$copyScreenshot(Minecraft client, boolean downscale, CallbackInfo callback) {
+    private static void lonClient$copyScreenshot(Minecraft client, boolean downscale, CallbackInfo callback) {
         com.example.examplemod.client.media.MediaLibrary.watchForNewShot();
     }
 }

@@ -134,7 +134,7 @@ public final class MacroCombat {
     }
 
     public static boolean clickPending(KeyMapping key) {
-        return key != null && ((KeyMappingClickAccessor) key).tripleT$clickCount() > 0;
+        return key != null && ((KeyMappingClickAccessor) key).lonClient$clickCount() > 0;
     }
 
     public static boolean rightClickComing(Minecraft client) {
@@ -151,8 +151,8 @@ public final class MacroCombat {
         while (client.options.keyUse.consumeClick()) {
         }
         MinecraftDelayAccessor delay = (MinecraftDelayAccessor) client;
-        delay.tripleT$setMissTime(Math.max(delay.tripleT$missTime(), 1));
-        delay.tripleT$setRightClickDelay(Math.max(delay.tripleT$rightClickDelay(), 2));
+        delay.lonClient$setMissTime(Math.max(delay.lonClient$missTime(), 1));
+        delay.lonClient$setRightClickDelay(Math.max(delay.lonClient$rightClickDelay(), 2));
     }
 
     public static boolean canAct(Minecraft client) {
@@ -177,7 +177,7 @@ public final class MacroCombat {
     }
 
     public static boolean sprintMatches(LocalPlayer player) {
-        return player.isSprinting() == ((LocalPlayerSprintAccessor) player).tripleT$wasSprinting();
+        return player.isSprinting() == ((LocalPlayerSprintAccessor) player).lonClient$wasSprinting();
     }
 
     public static void updateLoot(Minecraft client, LocalPlayer player) {

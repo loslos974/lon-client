@@ -435,7 +435,7 @@ public final class AnchorMacroModule extends Module {
             return;
         }
         player.getInventory().setSelectedSlot(slot);
-        ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+        ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         if (!restoring) {
             this.ownSlot = slot;
         }

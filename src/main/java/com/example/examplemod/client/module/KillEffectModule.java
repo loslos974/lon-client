@@ -91,9 +91,17 @@ public final class KillEffectModule extends Module {
     public void tick(Minecraft client) {
         syncLevel(client.level);
         if (client.level == null) return;
+        if (BURSTS.isEmpty() && RECENT_HITS.isEmpty()
+            && !this.isEnabled() && !ModuleManager.POP_PARTICLES.isEnabled()) {
+            return;
+        }
         long now = System.currentTimeMillis();
-        RECENT_HITS.entrySet().removeIf(entry -> now - entry.getValue() > 15_000L);
-        BURSTS.removeIf(burst -> now - burst.at >= LIFE_MS || !burstEnabled(burst));
+        if (!RECENT_HITS.isEmpty()) {
+            RECENT_HITS.entrySet().removeIf(entry -> now - entry.getValue() > 15_000L);
+        }
+        if (!BURSTS.isEmpty()) {
+            BURSTS.removeIf(burst -> now - burst.at >= LIFE_MS || !burstEnabled(burst));
+        }
         for (Burst burst : BURSTS) {
             float age = (now - burst.at) / (float) LIFE_MS;
             long spacing = burst.design == 16 ? 210L : 125L;
@@ -144,6 +152,9 @@ public final class KillEffectModule extends Module {
 
     @Override
     public void render(LevelRenderContext context) {
+        if (BURSTS.isEmpty()) {
+            return;
+        }
         syncLevel(Minecraft.getInstance().level);
         long now = System.currentTimeMillis();
         Iterator<Burst> iterator = BURSTS.iterator();

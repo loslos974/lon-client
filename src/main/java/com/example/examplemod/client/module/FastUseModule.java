@@ -13,7 +13,7 @@ public final class FastUseModule extends Module {
         if (!this.isEnabled() || client == null) {
             return;
         }
-        ((MinecraftDelayAccessor) client).tripleT$setRightClickDelay(0);
+        ((MinecraftDelayAccessor) client).lonClient$setRightClickDelay(0);
     }
 
     @Override

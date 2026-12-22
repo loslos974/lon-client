@@ -1,6 +1,8 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.ClientPreferences;
+import com.example.examplemod.client.GuiMotion;
+import com.example.examplemod.client.HudLayout;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,6 +19,11 @@ public final class ComboCounterModule extends Module {
     private LivingEntity target;
     private int combo;
     private long lastHitAt;
+    private int projX;
+    private int projY;
+    private String label;
+    private int labelCombo = -1;
+    private int labelWidth;
 
     public ComboCounterModule() {
         super("COMBO COUNTER", -1, Category.COMBAT);
@@ -55,62 +62,68 @@ public final class ComboCounterModule extends Module {
             return;
         }
 
-        int[] screen = this.project(client, new Vec3(this.target.getX(),
-            this.target.getY() + this.target.getBbHeight() + 0.55, this.target.getZ()));
-        if (screen == null) {
+        if (!this.project(client, this.target.getX(),
+            this.target.getY() + this.target.getBbHeight() + 0.55, this.target.getZ())) {
             return;
         }
 
-        String label = "COMBO x" + this.combo;
-        int width = client.font.width(label) + 12;
-        int height = 15;
-        int x = screen[0] - width / 2;
-        int y = screen[1] - height / 2;
+        if (this.labelCombo != this.combo || this.label == null) {
+            this.labelCombo = this.combo;
+            this.label = "COMBO x" + this.combo;
+            this.labelWidth = client.font.width(this.label);
+        }
+        int width = HudLayout.panelWidth(this.labelWidth);
+        int height = HudLayout.singleHeight(client.font);
         float fade = age <= COMBO_WINDOW_NANOS ? 1.0F
             : 1.0F - Mth.clamp((age - COMBO_WINDOW_NANOS)
                 / (float) (LABEL_LIFETIME_NANOS - COMBO_WINDOW_NANOS), 0.0F, 1.0F);
-        float pulse = Math.max(0.0F, 1.0F - age / 180_000_000.0F);
-        float scale = 1.0F + pulse * 0.16F;
+        if (fade <= 0.04F) {
+            return;
+        }
+        boolean motion = ClientPreferences.anim("pulse");
+        float pulse = motion ? Math.max(0.0F, 1.0F - age / 180_000_000.0F) : 0.0F;
+        // The plate cannot be made translucent, so the label shrinks away while it fades.
+        float fadeEase = GuiMotion.clamp01(fade * 1.6F);
+        float remaining = 1.0F - fadeEase;
+        float scale = (1.0F + pulse * 0.16F)
+            * (motion ? 0.8F + 0.2F * (1.0F - remaining * remaining * remaining) : 1.0F);
 
+        int centerX = Math.max(width / 2, Math.min(this.projX, graphics.guiWidth() - width / 2));
+        int centerY = Math.max(height / 2, Math.min(this.projY, graphics.guiHeight() - height / 2));
         graphics.pose().pushMatrix();
-        graphics.pose().translate(screen[0], screen[1]);
+        graphics.pose().translate(centerX, centerY);
         graphics.pose().scale(scale, scale);
-        graphics.pose().translate(-screen[0], -screen[1]);
-
-        int accent = withAlpha(ClickGuiScreen.styleAccent(), Math.round(220.0F * fade));
-        int background = withAlpha(0xE9101720, Math.round(225.0F * fade));
-        int text = withAlpha(0xFFFFFFFF, Math.round(255.0F * fade));
-        graphics.fill(x, y, x + width, y + height, background);
-        graphics.fill(x, y, x + 2, y + height, accent);
-        graphics.outline(x, y, width, height, withAlpha(ClickGuiScreen.styleAccent(), Math.round(180.0F * fade)));
-        graphics.text(client.font, label, screen[0] - client.font.width(label) / 2,
-            screen[1] - client.font.lineHeight / 2, text, true);
+        int x = -width / 2;
+        int y = -height / 2;
+        HudLayout.plate(graphics, x, y, width, height, HudLayout.accentColor());
+        graphics.text(client.font, this.label, x + HudLayout.PAD, y + HudLayout.SINGLE_Y, HudLayout.textColor(), true);
         graphics.pose().popMatrix();
     }
 
-    private int[] project(Minecraft client, Vec3 world) {
+    /** Projects a world point to GUI coordinates into {@link #projX}/{@link #projY}. */
+    private boolean project(Minecraft client, double worldX, double worldY, double worldZ) {
         Camera camera = client.gameRenderer.mainCamera();
         if (camera == null || !camera.isInitialized()) {
-            return null;
+            return false;
         }
 
         Vec3 cameraPos = camera.position();
-        float dx = (float) (world.x - cameraPos.x);
-        float dy = (float) (world.y - cameraPos.y);
-        float dz = (float) (world.z - cameraPos.z);
+        float dx = (float) (worldX - cameraPos.x);
+        float dy = (float) (worldY - cameraPos.y);
+        float dz = (float) (worldZ - cameraPos.z);
         Vector3fc forward = camera.forwardVector();
         Vector3fc up = camera.upVector();
         Vector3fc left = camera.leftVector();
         float depth = dx * forward.x() + dy * forward.y() + dz * forward.z();
         if (depth < 0.2F) {
-            return null;
+            return false;
         }
 
         float horizontal = -(dx * left.x() + dy * left.y() + dz * left.z());
         float vertical = dx * up.x() + dy * up.y() + dz * up.z();
         float tangent = (float) Math.tan(Math.toRadians(camera.getFov()) * 0.5);
         if (tangent < 0.01F) {
-            return null;
+            return false;
         }
 
         int screenWidth = client.getWindow().getGuiScaledWidth();
@@ -121,18 +134,17 @@ public final class ComboCounterModule extends Module {
         int x = Math.round((ndcX * 0.5F + 0.5F) * screenWidth);
         int y = Math.round((1.0F - (ndcY * 0.5F + 0.5F)) * screenHeight);
         if (x < -64 || y < -32 || x > screenWidth + 64 || y > screenHeight + 32) {
-            return null;
+            return false;
         }
-        return new int[]{x, y};
+        this.projX = x;
+        this.projY = y;
+        return true;
     }
 
     private void clear() {
         this.target = null;
         this.combo = 0;
         this.lastHitAt = 0L;
-    }
-
-    private static int withAlpha(int color, int alpha) {
-        return (Mth.clamp(alpha, 0, 255) << 24) | (color & 0x00FFFFFF);
+        this.labelCombo = -1;
     }
 }

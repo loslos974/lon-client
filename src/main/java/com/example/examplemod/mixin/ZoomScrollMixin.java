@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MouseHandler.class)
 public abstract class ZoomScrollMixin {
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void tripleT$zoomScroll(long window, double horizontal, double vertical, CallbackInfo callback) {
+    private void lonClient$zoomScroll(long window, double horizontal, double vertical, CallbackInfo callback) {
         Minecraft client = Minecraft.getInstance();
         if (client.gui.screen() != null || Math.abs(vertical) < 0.01) {
             return;

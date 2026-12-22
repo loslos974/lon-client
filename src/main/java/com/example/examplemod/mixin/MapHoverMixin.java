@@ -19,11 +19,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(AbstractContainerScreen.class)
 public abstract class MapHoverMixin {
     @Inject(method = "extractTooltip", at = @At("RETURN"))
-    private void tripleT$mapBesideTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo callback) {
+    private void lonClient$mapBesideTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo callback) {
         if (!ModuleManager.MAP_TOOLTIP.isEnabled()) {
             return;
         }
-        Slot slot = ((HoveredSlotAccessor) (Object) this).tripleT$hoveredSlot();
+        Slot slot = ((HoveredSlotAccessor) (Object) this).lonClient$hoveredSlot();
         if (slot == null) {
             return;
         }

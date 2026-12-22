@@ -1,5 +1,6 @@
 package com.example.examplemod.client.module;
 
+import com.example.examplemod.client.HudLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -62,7 +63,7 @@ public final class EntityArrowsModule extends Module {
             int y = centerY - (int) Math.round(Math.cos(angle) * 42.0);
             drawArrow(graphics, x, y, angle, Math.round(fade * 255.0F));
             String distance = Math.round(Math.sqrt(distanceSq)) + "m";
-            graphics.centeredText(client.font, distance, x, y + 8, 0xFFEAF2F7);
+            graphics.centeredText(client.font, distance, x, y + 8, HudLayout.textColor());
         }
     }
 

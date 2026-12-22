@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "lon",
+  "version": "${version}",
+  "name": "Lon 11",
+  "icon": "assets/lon/icon.png",
+  "description": "Lightweight Lon PvP client with a custom HUD and ClickGUI.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.examplemod.client.ExampleModClient"]
+  },
+  "mixins": ["lon.mixins.json"],
+  "license": "MIT",
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "fabric-api": ">=0.141.3",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}

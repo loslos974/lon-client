@@ -46,7 +46,20 @@ public final class ClientWebPanel {
         }
     }
 
+    /** Last time a browser asked for the panel state. The state is only built while a panel is open. */
+    private static volatile long lastRequestNanos;
+    private static int tickCounter;
+    private static final long PANEL_IDLE_NANOS = 3_000_000_000L;
+
     public static void tick(Minecraft client) {
+        long last = lastRequestNanos;
+        if (last == 0L || System.nanoTime() - last > PANEL_IDLE_NANOS) {
+            return;
+        }
+        if (++tickCounter < 4) {
+            return;
+        }
+        tickCounter = 0;
         stateJson = buildState(client);
     }
 
@@ -59,6 +72,8 @@ public final class ClientWebPanel {
                 return;
             }
             if ("GET".equals(method) && "/api/state".equals(path)) {
+                lastRequestNanos = System.nanoTime();
+                tickCounter = 4; // rebuild on the next client tick
                 send(exchange, 200, "application/json; charset=utf-8", stateJson);
                 return;
             }

@@ -1,24 +1,43 @@
 package com.example.examplemod.client.building;
 
+import java.util.List;
+
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.CarvedPumpkinBlock;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.CommandBlock;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.CrafterBlock;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.ObserverBlock;
 import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.RedstoneTorchBlock;
+import net.minecraft.world.level.block.RedstoneWallTorchBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TorchBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,6 +79,20 @@ final class FarmPlacement {
             actual = actual.setValue(LeavesBlock.PERSISTENT, wanted.getValue(LeavesBlock.PERSISTENT))
                 .setValue(LeavesBlock.DISTANCE, wanted.getValue(LeavesBlock.DISTANCE));
         }
+        if (block instanceof StairBlock) {
+            actual = actual.setValue(StairBlock.SHAPE, wanted.getValue(StairBlock.SHAPE));
+        }
+        if (block instanceof TrapDoorBlock) {
+            actual = actual.setValue(TrapDoorBlock.OPEN, wanted.getValue(TrapDoorBlock.OPEN))
+                .setValue(TrapDoorBlock.POWERED, wanted.getValue(TrapDoorBlock.POWERED));
+        }
+        if (actual.hasProperty(BlockStateProperties.WATERLOGGED) && wanted.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            actual = actual.setValue(BlockStateProperties.WATERLOGGED, wanted.getValue(BlockStateProperties.WATERLOGGED));
+        }
+        if (block instanceof BaseRailBlock && actual.hasProperty(BlockStateProperties.RAIL_SHAPE)
+            && wanted.hasProperty(BlockStateProperties.RAIL_SHAPE)) {
+            actual = actual.setValue(BlockStateProperties.RAIL_SHAPE, wanted.getValue(BlockStateProperties.RAIL_SHAPE));
+        }
         return actual == wanted;
     }
 
@@ -68,9 +101,11 @@ final class FarmPlacement {
             BlockPos output = pos.relative(wanted.getValue(HopperBlock.FACING));
             if (!level.hasChunkAt(output)) return null;
             BlockState plannedOutput = source.schematicAt(output);
-            // Install the receiving container (including both halves of a double chest) first.
-            if (plannedOutput != null && !plannedOutput.isAir()
-                && !PlacementPlanner.matchesPlacementState(level.getBlockState(output), plannedOutput)) return null;
+            BlockState there = level.getBlockState(output);
+            // Wait for the actual receiving face, including the completed chest pair.
+            if (wanted.getValue(HopperBlock.FACING) != Direction.DOWN
+                && plannedOutput != null && !plannedOutput.isAir()
+                && !PlacementPlanner.matchesPlacementState(there, plannedOutput)) return null;
         } else if (doubleChest(wanted)) {
             Direction towardPartner = ChestBlock.getConnectedDirection(wanted);
             BlockPos partner = pos.relative(towardPartner);
@@ -88,13 +123,20 @@ final class FarmPlacement {
             }
             if (existing.getBlock() != wanted.getBlock() || existing.getValue(ChestBlock.TYPE) != ChestType.SINGLE
                 || existing.getValue(ChestBlock.FACING) != wanted.getValue(ChestBlock.FACING)) return null;
-        } else if ((wanted.getBlock() instanceof DiodeBlock || wanted.getBlock() instanceof RedStoneWireBlock
-            || wanted.getBlock() instanceof RedstoneTorchBlock) && !wanted.canSurvive(level, pos)) {
-            // These need a permanent mounting surface. A side click or a temporary leaf
-            // underneath won't leave a working circuit once scaffolding is removed.
-            return null;
+        } else if ((wanted.getBlock() instanceof DiodeBlock || clicksTop(wanted)) && !wanted.canSurvive(level, pos)) {
+            // Dust, rails, torches, and carpet need the block under them first. If that cell is
+            // air in the schematic, a temporary floor is placed and then its top face is clicked.
+            // A real schematic block underneath is placed on its own, before this one.
+            if (wanted.getBlock() instanceof DiodeBlock || !scaffoldFloor(level, source, pos.below())) return null;
         }
         return wanted;
+    }
+
+    private static boolean scaffoldFloor(ClientLevel level, SchematicView source, BlockPos below) {
+        if (!level.hasChunkAt(below) || !level.getWorldBorder().isWithinBounds(below)
+            || !level.getBlockState(below).canBeReplaced()) return false;
+        BlockState planned = source.schematicAt(below);
+        return planned == null || planned.isAir();
     }
 
     static boolean doubleChest(BlockState state) {
@@ -121,9 +163,116 @@ final class FarmPlacement {
     }
 
     static boolean acceptsFace(BlockState wanted, Direction face) {
-        if (!(wanted.getBlock() instanceof HopperBlock)) return true;
-        Direction output = wanted.getValue(HopperBlock.FACING);
-        return output == Direction.DOWN ? face.getAxis() == Direction.Axis.Y : face == output.getOpposite();
+        Block block = wanted.getBlock();
+        if (block instanceof HopperBlock) {
+            // The nozzle points into the face that was clicked. A top click points the hopper down.
+            Direction output = wanted.getValue(HopperBlock.FACING);
+            return output == Direction.DOWN ? face.getAxis() == Direction.Axis.Y : face == output.getOpposite();
+        }
+        if (block instanceof RotatedPillarBlock) return face.getAxis() == wanted.getValue(RotatedPillarBlock.AXIS);
+        if (block instanceof WallTorchBlock) return face == wanted.getValue(WallTorchBlock.FACING);
+        if (block instanceof RedstoneWallTorchBlock) return face == wanted.getValue(RedstoneWallTorchBlock.FACING);
+        // Dust, rails, floor torches, and carpet are placed by clicking the top of the block below.
+        if (clicksTop(wanted)) return face == Direction.UP;
+        return true;
+    }
+
+    static boolean clicksTop(BlockState state) {
+        Block block = state.getBlock();
+        if (block instanceof WallTorchBlock || block instanceof RedstoneWallTorchBlock) return false;
+        return block instanceof RedStoneWireBlock || block instanceof CarpetBlock
+            || block instanceof BaseRailBlock || block instanceof TorchBlock;
+    }
+
+    /**
+     * Looks that make vanilla place this state. Empty means the click face decides orientation,
+     * so the crosshair can look directly at the hit.
+     */
+    static List<RotationManager.Look> placementLooks(BlockState state, Vec3 eyes, Vec3 point) {
+        Block block = state.getBlock();
+        if (block instanceof PistonBaseBlock || block instanceof ObserverBlock || block instanceof DispenserBlock
+            || block instanceof CommandBlock) {
+            if (!state.hasProperty(BlockStateProperties.FACING)) return List.of();
+            Direction facing = state.getValue(BlockStateProperties.FACING);
+            float yaw = yawToward(eyes, point);
+            // The front face points at the player. Pitch stays outside the 45° threshold for up/down,
+            // and stays at 0 for horizontal so a downward glance cannot flip the block upward.
+            if (facing == Direction.UP) return List.of(new RotationManager.Look(yaw, 90), new RotationManager.Look(yaw, 70), new RotationManager.Look(yaw, 55));
+            if (facing == Direction.DOWN) return List.of(new RotationManager.Look(yaw, -90), new RotationManager.Look(yaw, -70), new RotationManager.Look(yaw, -55));
+            return List.of(new RotationManager.Look(yawLooking(facing.getOpposite()), 0));
+        }
+        Direction horizontal = horizontalOf(state);
+        if (horizontal == null) return List.of();
+        boolean toward = block instanceof ChestBlock || block instanceof AbstractFurnaceBlock
+            || block instanceof CrafterBlock || block instanceof CarvedPumpkinBlock
+            || block instanceof LecternBlock || block instanceof FenceGateBlock || block instanceof TrapDoorBlock;
+        boolean away = block instanceof DiodeBlock || block instanceof StairBlock;
+        if (!toward && !away) return List.of();
+        // Chests and trapdoors face the player. Repeater arrows and stair fronts point the way the player looks.
+        float yaw = yawLooking(toward ? horizontal.getOpposite() : horizontal);
+        return horizontalPitches(state, eyes, point, yaw);
+    }
+
+    /** Upper-half clicks for top slabs, stairs, and trapdoors. Lower-half clicks for the bottom ones. */
+    static boolean hitHalfOk(BlockState state, BlockPos pos, BlockHitResult hit) {
+        Boolean top = topHalf(state);
+        if (top == null) return true;
+        Direction face = hit.getDirection();
+        if (face == Direction.UP) return !top;
+        if (face == Direction.DOWN) return top;
+        double local = hit.getLocation().y - pos.getY();
+        return top ? local > 0.5 : local < 0.5;
+    }
+
+    private static List<RotationManager.Look> horizontalPitches(BlockState state, Vec3 eyes, Vec3 point, float yaw) {
+        float aimed = pitchAlong(eyes, point, yaw);
+        Boolean top = topHalf(state);
+        if (top == null) return List.of(new RotationManager.Look(yaw, aimed), new RotationManager.Look(yaw, 0));
+        float biased = Math.clamp(aimed + (top ? 18.0F : -18.0F), -40.0F, 40.0F);
+        return List.of(new RotationManager.Look(yaw, biased), new RotationManager.Look(yaw, aimed),
+            new RotationManager.Look(yaw, top ? 24.0F : -12.0F));
+    }
+
+    private static Boolean topHalf(BlockState state) {
+        if (state.getBlock() instanceof SlabBlock) {
+            SlabType type = state.getValue(SlabBlock.TYPE);
+            if (type == SlabType.DOUBLE) return null;
+            return type == SlabType.TOP;
+        }
+        if (state.hasProperty(BlockStateProperties.HALF)) return state.getValue(BlockStateProperties.HALF) == Half.TOP;
+        return null;
+    }
+
+    private static Direction horizontalOf(BlockState state) {
+        if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        if (!state.hasProperty(BlockStateProperties.FACING)) return null;
+        Direction facing = state.getValue(BlockStateProperties.FACING);
+        return facing.getAxis().isHorizontal() ? facing : null;
+    }
+
+    /** South is 0, west is 90, north is 180, east is -90. */
+    private static float yawLooking(Direction direction) {
+        return switch (direction) {
+            case SOUTH -> 0.0F;
+            case WEST -> 90.0F;
+            case NORTH -> 180.0F;
+            case EAST -> -90.0F;
+            default -> 0.0F;
+        };
+    }
+
+    private static float yawToward(Vec3 eyes, Vec3 point) {
+        return (float) Math.toDegrees(Math.atan2(point.z - eyes.z, point.x - eyes.x)) - 90.0F;
+    }
+
+    private static float pitchAlong(Vec3 eyes, Vec3 point, float yaw) {
+        double radians = Math.toRadians(yaw);
+        double lookX = -Math.sin(radians);
+        double lookZ = Math.cos(radians);
+        Vec3 delta = point.subtract(eyes);
+        double horizontal = delta.x * lookX + delta.z * lookZ;
+        if (horizontal < 0.2) horizontal = 0.2;
+        return (float) Math.clamp(-Math.toDegrees(Math.atan2(delta.y, horizontal)), -40.0, 40.0);
     }
 
     static boolean canClick(ClientLevel level, PlacementPlanner.Target target, BlockHitResult hit, boolean sneak) {

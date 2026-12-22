@@ -58,21 +58,24 @@ public final class BlockStateScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         this.layout();
-        graphics.fill(0, 0, this.width, this.height, 0xC0101824);
-        int accent = ClickGuiScreen.styleAccent();
-        ClickGuiScreen.drawStyledPlate(graphics, this.listX - 8, this.listY - 28, this.listW + 16, 28 + VISIBLE * (ROW + 2) + 36, accent);
-        graphics.text(this.font, "BLOCK STATES", this.listX, this.listY - 20, accent, false);
+        StudioUi.scrim(graphics, this.width, this.height, 1.0F);
+        int panelH = 28 + VISIBLE * (ROW + 2) + 36;
+        StudioUi.window(graphics, this.listX - 8, this.listY - 28, this.listW + 16, panelH, 1.0F);
+        StudioUi.title(graphics, this.font, "BLOCK STATES", this.listX, this.listY - 20, this.listW);
+        StudioUi.rule(graphics, this.listX - 4, this.listX + this.listW + 4, this.listY - 4);
         int y = this.listY + 22;
         int end = Math.min(this.matches.size(), this.scroll + VISIBLE);
+        StudioUi.clip(graphics, this.listX, this.listY + 22, this.listW, VISIBLE * (ROW + 2));
         for (int index = this.scroll; index < end; index++) {
             String id = this.matches.get(index);
             boolean current = id.equals(this.step.text2);
-            ClickGuiScreen.paintMenuPlate(graphics, this.listX, y, this.listW, ROW, current);
-            graphics.text(this.font, this.fit(id), this.listX + 4, y + 4, ClickGuiScreen.menuInk(current), false);
+            StudioUi.row(graphics, this.listX, y, this.listW, ROW, current, 0.0F);
+            StudioUi.label(graphics, this.font, id, this.listX + 4, y + 4, this.listW - 8, current ? StudioUi.titleInk() : StudioUi.bodyInk());
             y += ROW + 2;
         }
+        StudioUi.unclip(graphics);
         if (this.matches.isEmpty()) {
-            graphics.text(this.font, "No block states match.", this.listX, this.listY + 28, ClickGuiScreen.hudTextColor(), false);
+            StudioUi.label(graphics, this.font, "No block states match.", this.listX, this.listY + 28, this.listW, StudioUi.muted());
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
@@ -137,14 +140,4 @@ public final class BlockStateScreen extends Screen {
         this.listY = Math.max(24, (this.height - (28 + VISIBLE * (ROW + 2))) / 2);
     }
 
-    private String fit(String text) {
-        if (this.font.width(text) <= this.listW - 8) {
-            return text;
-        }
-        String trimmed = text;
-        while (trimmed.length() > 1 && this.font.width(trimmed + "...") > this.listW - 8) {
-            trimmed = trimmed.substring(0, trimmed.length() - 1);
-        }
-        return trimmed + "...";
-    }
 }

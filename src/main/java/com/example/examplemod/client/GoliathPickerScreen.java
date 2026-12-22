@@ -42,11 +42,10 @@ public final class GoliathPickerScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         this.layout();
-        graphics.fill(0, 0, this.width, this.height, 0xC0081018);
+        StudioUi.scrim(graphics, this.width, this.height, 1.0F);
         int side = this.cell * DonutGoliaths.GRID;
-        graphics.fill(this.gridX - 14, this.gridY - 28, this.gridX + side + 14, this.gridY + side + 46, 0xF0141C24);
-        graphics.outline(this.gridX - 14, this.gridY - 28, side + 28, side + 74, 0x66E7C07A);
-        graphics.text(this.font, "GOLIATH RTP", this.gridX, this.gridY - 20, 0xFFF4FBFF, true);
+        StudioUi.window(graphics, this.gridX - 14, this.gridY - 28, side + 28, side + 74, 1.0F);
+        StudioUi.title(graphics, this.font, "GOLIATH RTP", this.gridX, this.gridY - 20, side);
         graphics.fill(this.gridX, this.gridY, this.gridX + side, this.gridY + side, 0xFF10161A);
         for (int region = 0; region < DonutGoliaths.CELLS.length; region++) {
             for (int[] tile : DonutGoliaths.CELLS[region]) {
@@ -64,7 +63,7 @@ public final class GoliathPickerScreen extends Screen {
         }
         this.drawYou(graphics);
         String count = this.picked.isEmpty() ? "Drag goliaths, then GO" : this.picked.size() + " selected";
-        graphics.text(this.font, count, this.gridX, this.gridY + side + 8, 0xFFD7E4EE, false);
+        StudioUi.label(graphics, this.font, count, this.gridX, this.gridY + side + 8, side, StudioUi.muted());
         this.button(graphics, this.goX, this.goY, "GO", !this.picked.isEmpty());
         this.button(graphics, this.cancelX, this.goY, "CANCEL", false);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
@@ -76,11 +75,11 @@ public final class GoliathPickerScreen extends Screen {
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubleClick);
         }
-        if (inside(event.x(), event.y(), this.goX, this.goY, 72, 18)) {
+        if (inside(event.x(), event.y(), this.goX, this.goY, 72, StudioUi.CONTROL_H)) {
             this.confirm();
             return true;
         }
-        if (inside(event.x(), event.y(), this.cancelX, this.goY, 72, 18)) {
+        if (inside(event.x(), event.y(), this.cancelX, this.goY, 72, StudioUi.CONTROL_H)) {
             this.onClose();
             return true;
         }
@@ -191,8 +190,7 @@ public final class GoliathPickerScreen extends Screen {
     }
 
     private void button(GuiGraphicsExtractor graphics, int x, int y, String label, boolean lit) {
-        graphics.fill(x, y, x + 72, y + 18, lit ? 0xCC3E9E6A : 0xCC2A3948);
-        graphics.centeredText(this.font, label, x + 36, y + 5, 0xFFF4FBFF);
+        StudioUi.button(graphics, this.font, x, y, 72, StudioUi.CONTROL_H, label, lit ? 1.0F : 0.0F, 0.0F, true);
     }
 
     private static boolean inside(double x, double y, int left, int top, int width, int height) {

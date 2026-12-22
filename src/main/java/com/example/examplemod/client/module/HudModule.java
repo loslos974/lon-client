@@ -2,6 +2,7 @@ package com.example.examplemod.client.module;
 
 import com.example.examplemod.ExampleMod;
 import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import com.example.examplemod.client.SlotHint;
 import com.example.examplemod.client.donut.RegionMapHud;
 import net.fabricmc.loader.api.FabricLoader;
@@ -21,7 +22,9 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Properties;
 
 public final class HudModule extends Module {
@@ -44,18 +47,34 @@ public final class HudModule extends Module {
     public static final int REGION = 15;
     public static final int VITALS = 16;
     public static final int SESSION_CLOCK = 17;
-    public static final int ELEMENT_COUNT = 18;
+    public static final int ITEM_COUNTER = 18;
+    public static final int ELEMENT_COUNT = 19;
     public static final String[] CROSSHAIR_SHAPES = {"CROSS", "DOT", "CIRCLE", "SQUARE"};
 
-    private static final String[] KEYS = {"ping", "tps", "armor", "fps", "food", "keys", "potions", "modules", "slot", "reach", "macro", "hotkeys", "rotation", "compass", "inventory", "region", "vitals", "session_clock"};
-    private static final String[] LABELS = {"PING", "TPS", "ARMOR", "FPS", "FOOD", "KEYS", "POTIONS", "MODULES", "SLOT", "REACH", "MACRO", "HOTKEYS", "ROTATION", "COMPASS", "INVENTORY", "REGION MAP", "VITALS", "SESSION CLOCK"};
-    private static final int[] DEFAULT_X = {12, 12, 12, 12, 430, 12, 12, 220, 12, 12, 220, 220, 360, 360, 320, 12, 12, 12};
-    private static final int[] DEFAULT_Y = {12, 39, 66, 108, 390, 150, 230, 12, 280, 336, 120, 210, 12, 40, 230, 12, 200, 12};
+    private static final String[] KEYS = {"ping", "tps", "armor", "fps", "food", "keys", "potions", "modules", "slot", "reach", "macro", "hotkeys", "rotation", "compass", "inventory", "region", "vitals", "session_clock", "item_counter"};
+    private static final String[] LABELS = {"PING", "TPS", "ARMOR", "FPS", "FOOD", "KEYS", "POTIONS", "MODULES", "SLOT", "REACH", "MACRO", "HOTKEYS", "ROTATION", "COMPASS", "INVENTORY", "REGION MAP", "VITALS", "SESSION CLOCK", "ITEM COUNTER"};
+    /**
+     * Clean non-overlapping grid used as the seed for fresh installs and as the "still at default" fingerprint.
+     * Runtime placement of unplaced elements is owned by {@link HudLayout}; these numbers stay on-screen at 854x480.
+     */
+    private static final int[] DEFAULT_X = {
+        12, 12, 12, 12, 373, 12, 12, 12, 12, 360, 12, 12, 12, 353, 12, 710, 373, 12, 664
+    };
+    private static final int[] DEFAULT_Y = {
+        12, 34, 122, 56, 406, 160, 238, 316, 286, 36, 350, 384, 100, 12, 420, 12, 362, 78, 414
+    };
+    /** Previous defaults, kept so legacy saves that never moved still auto-layout. */
+    private static final int[] LEGACY_X = {12, 12, 12, 12, 430, 12, 12, 220, 12, 12, 220, 220, 360, 360, 320, 12, 12, 12, 664};
+    private static final int[] LEGACY_Y = {12, 39, 66, 108, 390, 150, 230, 12, 280, 336, 120, 210, 12, 40, 230, 12, 200, 12, 414};
     private static final EquipmentSlot[] ARMOR_SLOTS = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
+    private static final String[] DURATION_PAD = {
+        "00", "01", "02", "03", "04", "05", "06", "07", "08", "09"
+    };
 
     private final boolean[] elementEnabled = new boolean[ELEMENT_COUNT];
+    private final boolean[] placed = new boolean[ELEMENT_COUNT];
     private final int[] x = DEFAULT_X.clone();
     private final int[] y = DEFAULT_Y.clone();
     private final float[] scale = new float[ELEMENT_COUNT];
@@ -71,6 +90,28 @@ public final class HudModule extends Module {
     private int crosshairPixelScale = 1;
     private final Deque<Long> tickTimes = new ArrayDeque<>();
     private double measuredTps = 20.0;
+
+    // Per-frame caches so width/height/draw share one measurement pass.
+    private int cacheFrame = -1;
+    private final List<String> cachedModules = new ArrayList<>(16);
+    private final java.util.Map<String,ModuleRow> moduleRows = new java.util.HashMap<>();
+    private static final class ModuleRow {
+        float shown;
+    }
+    private final List<String> cachedMacros = new ArrayList<>(16);
+    private final List<String> cachedHotkeys = new ArrayList<>(16);
+    private final List<MobEffectInstance> cachedEffects = new ArrayList<>(8);
+    private final String[] cachedText = new String[ELEMENT_COUNT];
+    private final int[] cachedTextWidth = new int[ELEMENT_COUNT];
+    private final int[] cachedWidth = new int[ELEMENT_COUNT];
+    private final int[] cachedHeight = new int[ELEMENT_COUNT];
+    private final boolean[] sizeReady = new boolean[ELEMENT_COUNT];
+    private String rotationCache = "";
+    private int rotationYaw = Integer.MIN_VALUE;
+    private int rotationPitch = Integer.MIN_VALUE;
+    private String tpsCache = "TPS  20.0";
+    private int tpsBucket = Integer.MIN_VALUE;
+    private final StringBuilder armorBuilder = new StringBuilder(32);
 
     public HudModule() {
         super("HUD");
@@ -164,6 +205,10 @@ public final class HudModule extends Module {
         return this.y[element];
     }
 
+    public boolean isElementPlaced(int element) {
+        return this.placed[element];
+    }
+
     public float getElementScale(int element) {
         return this.scale[element];
     }
@@ -180,6 +225,45 @@ public final class HudModule extends Module {
     public void setElementPosition(int element, int x, int y) {
         this.x[element] = Math.max(0, x);
         this.y[element] = Math.max(0, y);
+        this.placed[element] = true;
+    }
+
+    /** Restores the clean default grid for one element and returns it to auto layout. */
+    public void resetElementPosition(int element) {
+        this.x[element] = DEFAULT_X[element];
+        this.y[element] = DEFAULT_Y[element];
+        this.placed[element] = false;
+    }
+
+    /**
+     * Fills {@code x}/{@code y} for unplaced elements from {@link HudLayout} so the editor
+     * matches the in-game stack without pinning them as user-placed.
+     */
+    public void seedEditorLayout(int screenW, int screenH) {
+        Minecraft client = Minecraft.getInstance();
+        this.ensureFrameCache(client);
+        for (int pass = 0; pass < 2; pass++) {
+            HudLayout.beginFrame(screenW, screenH);
+            for (int element = 0; element < ELEMENT_COUNT; element++) {
+                float elementScale = this.displayScale(client, element, screenW, screenH);
+                int claimW = Math.max(1, Math.round(this.getElementWidth(client, element) * elementScale));
+                int claimH = Math.max(1, Math.round(this.getElementHeight(client, element) * elementScale));
+                if (this.placed[element]) {
+                    int drawX = Math.min(this.x[element], Math.max(0, screenW - claimW));
+                    int drawY = Math.min(this.y[element], Math.max(0, screenH - claimH));
+                    HudLayout.obstacle(drawX, drawY, claimW, claimH);
+                    continue;
+                }
+                HudLayout.claim(element, claimW, claimH);
+            }
+        }
+        for (int element = 0; element < ELEMENT_COUNT; element++) {
+            if (this.placed[element]) {
+                continue;
+            }
+            this.x[element] = HudLayout.x(element);
+            this.y[element] = HudLayout.y(element);
+        }
     }
 
     public void setElementScale(int element, float scale) {
@@ -187,6 +271,22 @@ public final class HudModule extends Module {
     }
 
     public int getElementWidth(Minecraft client, int element) {
+        this.ensureFrameCache(client);
+        if (this.sizeReady[element]) {
+            return this.cachedWidth[element];
+        }
+        return this.measureWidth(client, element);
+    }
+
+    public int getElementHeight(Minecraft client, int element) {
+        this.ensureFrameCache(client);
+        if (this.sizeReady[element]) {
+            return this.cachedHeight[element];
+        }
+        return this.measureHeight(client, element);
+    }
+
+    private int measureWidth(Minecraft client, int element) {
         VisualHudWidgets.Widget widget = widget(element);
         if (widget != null) {
             return widget.width;
@@ -207,17 +307,13 @@ public final class HudModule extends Module {
             return ModuleManager.REACH.width(client);
         }
         if (element == MODULES) {
-            int width = client.font.width("ACTIVE") + 16;
-            for (String name : this.activeModuleNames()) {
-                width = Math.max(width, client.font.width(name) + 16);
-            }
-            return width;
+            return this.lineWidth(client, "ACTIVE", this.cachedModules);
         }
         if (element == MACRO) {
-            return this.lineWidth(client, "MACRO", this.macroLines());
+            return this.lineWidth(client, "MACRO", this.cachedMacros);
         }
         if (element == HOTKEYS) {
-            return this.lineWidth(client, "HOTKEYS", this.hotkeyLines());
+            return this.lineWidth(client, "HOTKEYS", this.cachedHotkeys);
         }
         if (element == COMPASS) {
             return 148;
@@ -228,10 +324,10 @@ public final class HudModule extends Module {
         if (element == REGION) {
             return RegionMapHud.width(client.font);
         }
-        return client.font.width(this.getElementText(client, element)) + 16;
+        return HudLayout.panelWidth(this.textWidth(client, element));
     }
 
-    public int getElementHeight(Minecraft client, int element) {
+    private int measureHeight(Minecraft client, int element) {
         VisualHudWidgets.Widget widget = widget(element);
         if (widget != null) {
             return widget.height;
@@ -246,20 +342,20 @@ public final class HudModule extends Module {
             return 74;
         }
         if (element == POTIONS) {
-            int effects = Math.max(1, this.visibleEffects(client).size());
+            int effects = Math.max(1, this.cachedEffects.size());
             return 8 + effects * 20;
         }
         if (element == REACH) {
             return ReachDisplayModule.HEIGHT;
         }
         if (element == MODULES) {
-            return 16 + this.activeModuleNames().size() * 11;
+            return HudLayout.titledHeight(this.cachedModules.size());
         }
         if (element == MACRO) {
-            return 16 + this.macroLines().size() * 11;
+            return HudLayout.titledHeight(this.cachedMacros.size());
         }
         if (element == HOTKEYS) {
-            return 16 + this.hotkeyLines().size() * 11;
+            return HudLayout.titledHeight(this.cachedHotkeys.size());
         }
         if (element == COMPASS) {
             return 28;
@@ -270,7 +366,29 @@ public final class HudModule extends Module {
         if (element == REGION) {
             return RegionMapHud.height(client.font);
         }
-        return client.font.lineHeight + 10;
+        return HudLayout.singleHeight(client.font);
+    }
+
+    private void ensureFrameCache(Minecraft client) {
+        int frame = HudLayout.frame();
+        if (frame == this.cacheFrame) {
+            return;
+        }
+        this.cacheFrame = frame;
+        java.util.Arrays.fill(this.sizeReady, false);
+        java.util.Arrays.fill(this.cachedText, null);
+        this.rebuildModuleNames();
+        this.rebuildMacroLines();
+        this.rebuildHotkeyLines();
+        this.rebuildEffects(client);
+        for (int element = 0; element < ELEMENT_COUNT; element++) {
+            if (!this.elementEnabled[element] && element != FOOD && element != ARMOR) {
+                continue;
+            }
+            this.cachedWidth[element] = this.measureWidth(client, element);
+            this.cachedHeight[element] = this.measureHeight(client, element);
+            this.sizeReady[element] = true;
+        }
     }
 
     public void recordClientTick(long nowNanos) {
@@ -286,7 +404,12 @@ public final class HudModule extends Module {
 
     public void render(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
-        if (client.gui.screen() == null) {
+        HudLayout.beginFrame(graphics.guiWidth(), graphics.guiHeight());
+        this.ensureFrameCache(client);
+        this.clampAll(client, graphics.guiWidth(), graphics.guiHeight());
+        boolean world = client.gui.screen() == null;
+        if (world) {
+            // Notices claim the top-right column before other panels draw.
             com.example.examplemod.client.Notice.render(graphics);
             if (client.level != null && client.player != null) {
                 if (this.elementEnabled[REGION]) {
@@ -299,15 +422,19 @@ public final class HudModule extends Module {
                     this.drawElement(graphics, client, SESSION_CLOCK, false);
                 }
             }
-        }
-        if (this.elementEnabled[REACH] && client.gui.screen() == null) {
-            this.drawElement(graphics, client, REACH, false);
+            if (this.elementEnabled[REACH]) {
+                this.drawElement(graphics, client, REACH, false);
+            }
         }
         if (!this.isEnabled()) {
-            if (client.gui.screen() == null) {
+            if (world) {
                 com.example.examplemod.client.Notice.renderBanners(graphics);
             }
             return;
+        }
+        if (world && client.level != null && client.player != null && !client.player.isSpectator()
+            && this.elementEnabled[ITEM_COUNTER]) {
+            this.drawElement(graphics, client, ITEM_COUNTER, false);
         }
         for (int element = 0; element < VITALS; element++) {
             if (element == SLOT || element == REACH || element == REGION) {
@@ -317,11 +444,25 @@ public final class HudModule extends Module {
                 this.drawElement(graphics, client, element, false);
             }
         }
-        if (this.crosshairEnabled && client.gui.screen() == null && this.crosshairAllowed(client)) {
+        if (this.crosshairEnabled && world && this.crosshairAllowed(client)) {
             this.drawCrosshair(graphics, client);
         }
-        if (client.gui.screen() == null) {
+        if (world) {
             com.example.examplemod.client.Notice.renderBanners(graphics);
+        }
+    }
+
+    /** Keeps every placed element fully on screen for the current GUI scale. */
+    private void clampAll(Minecraft client, int screenW, int screenH) {
+        for (int element = 0; element < ELEMENT_COUNT; element++) {
+            if (!this.placed[element]) {
+                continue;
+            }
+            float elementScale = this.displayScale(client, element, screenW, screenH);
+            int width = Math.max(1, Math.round(this.getElementWidth(client, element) * elementScale));
+            int height = Math.max(1, Math.round(this.getElementHeight(client, element) * elementScale));
+            this.x[element] = Math.max(0, Math.min(this.x[element], Math.max(0, screenW - width)));
+            this.y[element] = Math.max(0, Math.min(this.y[element], Math.max(0, screenH - height)));
         }
     }
 
@@ -333,14 +474,38 @@ public final class HudModule extends Module {
     }
 
     public void drawElement(GuiGraphicsExtractor graphics, Minecraft client, int element, boolean preview) {
+        this.ensureFrameCache(client);
+        int panelW = this.getElementWidth(client, element);
+        int panelH = this.getElementHeight(client, element);
+        float elementScale = preview
+            ? this.scale[element]
+            : this.displayScale(client, element, graphics.guiWidth(), graphics.guiHeight());
+        int drawX;
+        int drawY;
+        if (!preview && !this.placeElement(element, panelW, panelH, elementScale)) {
+            return;
+        }
+        if (preview || this.placed[element]) {
+            drawX = Math.min(this.x[element], Math.max(0, graphics.guiWidth() - Math.round(panelW * elementScale)));
+            drawY = Math.min(this.y[element], Math.max(0, graphics.guiHeight() - Math.round(panelH * elementScale)));
+            if (!preview && this.placed[element]) {
+                HudLayout.obstacle(drawX, drawY, Math.round(panelW * elementScale), Math.round(panelH * elementScale));
+            }
+        } else {
+            drawX = HudLayout.x(element);
+            drawY = HudLayout.y(element);
+        }
+        // Mirror the solved position into the stored arrays so getElementX/Y stay consistent mid-frame.
+        if (!this.placed[element] && !preview) {
+            this.x[element] = drawX;
+            this.y[element] = drawY;
+        }
+
         VisualHudWidgets.Widget widget = widget(element);
         if (widget != null) {
-            float widgetScale = this.scale[element];
-            int boundedX = Math.min(this.x[element], Math.max(0, graphics.guiWidth() - Math.round(widget.width * widgetScale)));
-            int boundedY = Math.min(this.y[element], Math.max(0, graphics.guiHeight() - Math.round(widget.height * widgetScale)));
             graphics.pose().pushMatrix();
-            graphics.pose().translate(boundedX, boundedY);
-            graphics.pose().scale(widgetScale, widgetScale);
+            graphics.pose().translate(drawX, drawY);
+            graphics.pose().scale(elementScale, elementScale);
             widget.draw(graphics, client, preview);
             graphics.pose().popMatrix();
             return;
@@ -350,81 +515,92 @@ public final class HudModule extends Module {
             return;
         }
         if (element == FOOD) {
-            ModuleManager.APPLE_SKIN.drawHudElement(graphics, client, this.x[FOOD], this.y[FOOD],
-                this.scale[FOOD], preview);
+            ModuleManager.APPLE_SKIN.drawHudElement(graphics, client, drawX, drawY, elementScale, preview);
             return;
         }
         if (element == ARMOR) {
-            this.drawArmorElement(graphics, client, preview);
+            this.drawArmorElement(graphics, client, preview, drawX, drawY);
             return;
         }
         if (element == KEYS_ELEMENT) {
-            this.drawKeystrokes(graphics, client);
+            this.drawKeystrokes(graphics, client, drawX, drawY);
             return;
         }
         if (element == POTIONS) {
-            this.drawPotions(graphics, client, preview);
+            this.drawPotions(graphics, client, preview, drawX, drawY);
             return;
         }
         if (element == MODULES) {
-            this.drawActiveModules(graphics, client);
+            this.drawActiveModules(graphics, client, drawX, drawY);
             return;
         }
         if (element == MACRO) {
-            this.drawLines(graphics, client, element, "MACRO", this.macroLines(), this.macroAccent());
+            this.drawLines(graphics, client, element, "MACRO", this.cachedMacros, this.macroAccent(), drawX, drawY);
             return;
         }
         if (element == HOTKEYS) {
-            this.drawLines(graphics, client, element, "HOTKEYS", this.hotkeyLines(), -1);
+            this.drawLines(graphics, client, element, "HOTKEYS", this.cachedHotkeys, -1, drawX, drawY);
             return;
         }
         if (element == COMPASS) {
-            this.drawCompass(graphics, client);
+            this.drawCompass(graphics, client, drawX, drawY);
             return;
         }
         if (element == INVENTORY) {
-            this.drawInventory(graphics, client, preview);
+            this.drawInventory(graphics, client, preview, drawX, drawY);
             return;
         }
         if (element == REGION) {
-            this.drawRegion(graphics, client);
+            this.drawRegion(graphics, client, drawX, drawY, elementScale);
             return;
         }
-        String text = this.getElementText(client, element);
-        float elementScale = this.scale[element];
-        int width = client.font.width(text) + 16;
+        String text = this.elementText(client, element);
+        int width = HudLayout.panelWidth(this.textWidth(client, element));
         int height = this.getElementHeight(client, element);
-
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[element], this.y[element]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
-        this.drawPlate(graphics, width, height, element, preview);
-        graphics.text(client.font, text, 8, 5, ClickGuiScreen.hudTextColor(), true);
+        this.drawPlate(graphics, width, height, element);
+        graphics.text(client.font, text, HudLayout.PAD, HudLayout.SINGLE_Y, HudLayout.textColor(), true);
         graphics.pose().popMatrix();
     }
 
-    private void drawArmorElement(GuiGraphicsExtractor graphics, Minecraft client, boolean preview) {
+    /**
+     * Claims an auto-anchored element. Returns false when the panel has not been solved yet this frame
+     * (the next frame will have a position). Placed elements always draw.
+     */
+    private boolean placeElement(int element, int panelW, int panelH, float elementScale) {
+        // Slot hinter is only drawn over containers; keep its stored/default spot.
+        if (this.placed[element] || element == SLOT) {
+            return true;
+        }
+        int claimW = Math.max(1, Math.round(panelW * elementScale));
+        int claimH = Math.max(1, Math.round(panelH * elementScale));
+        return HudLayout.claim(element, claimW, claimH);
+    }
+
+    private void drawArmorElement(GuiGraphicsExtractor graphics, Minecraft client, boolean preview, int drawX, int drawY) {
         float elementScale = this.scale[ARMOR];
         int width = this.getElementWidth(client, ARMOR);
         int height = this.getElementHeight(client, ARMOR);
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[ARMOR], this.y[ARMOR]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
-        this.drawPlate(graphics, width, height, ARMOR, preview);
+        this.drawPlate(graphics, width, height, ARMOR);
 
         for (int index = 0; index < ARMOR_SLOTS.length; index++) {
             int slotX = 5 + index * 22;
             ItemStack armor = client.player == null
                 ? ItemStack.EMPTY
                 : client.player.getItemBySlot(ARMOR_SLOTS[index]);
-            graphics.fill(slotX - 1, 2, slotX + 17, 20, ClickGuiScreen.hudTextColor() == 0xFF1D1D1D ? 0x18000000 : 0x344E6170);
+            graphics.fill(slotX - 1, 2, slotX + 17, 20, HudLayout.trackColor());
             if (!armor.isEmpty()) {
                 graphics.item(armor, slotX, 3);
                 if (armor.isDamageableItem()) {
                     float durability = Math.max(0.0F, (float) (armor.getMaxDamage() - armor.getDamageValue())
                         / armor.getMaxDamage());
                     int barColor = durability > 0.5F ? 0xFF65D99B : durability > 0.2F ? 0xFFFFC65E : 0xFFFF6574;
-                    graphics.fill(slotX, 23, slotX + 18, 27, 0xFF26313A);
+                    graphics.fill(slotX, 23, slotX + 18, 27, HudLayout.trackColor());
                     graphics.fill(slotX, 23, slotX + Math.round(18 * durability), 27, barColor);
                 } else {
                     graphics.fill(slotX, 23, slotX + 18, 27, 0xFF8998A6);
@@ -434,10 +610,10 @@ public final class HudModule extends Module {
         graphics.pose().popMatrix();
     }
 
-    private void drawKeystrokes(GuiGraphicsExtractor graphics, Minecraft client) {
+    private void drawKeystrokes(GuiGraphicsExtractor graphics, Minecraft client, int drawX, int drawY) {
         float elementScale = this.scale[KEYS_ELEMENT];
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[KEYS_ELEMENT], this.y[KEYS_ELEMENT]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
         long window = client.getWindow().handle();
         this.key(graphics, 18, 0, 16, 16, "W", this.down(window, GLFW.GLFW_KEY_W));
@@ -456,12 +632,12 @@ public final class HudModule extends Module {
     }
 
     private void key(GuiGraphicsExtractor graphics, int x, int y, int width, int height, String label, boolean pressed) {
-        ClickGuiScreen.drawStyledPlate(graphics, x, y, width, height, pressed ? 0xFF73DEC9 : 0xFF5C7183);
+        HudLayout.plate(graphics, x, y, width, height, pressed ? 0xFF73DEC9 : 0xFF5C7183);
         if (pressed) {
             graphics.fill(x, y, x + width, y + height,
                 ClickGuiScreen.isHackerStyleSelected() ? 0x663DFF78 : 0x6673DEC9);
         }
-        int text = ClickGuiScreen.hudTextColor() == 0xFF1D1D1D ? 0xFF1D1D1D : pressed ? 0xFFF7FFFC : ClickGuiScreen.hudTextColor();
+        int text = HudLayout.textColor() == 0xFF1D1D1D ? 0xFF1D1D1D : pressed ? 0xFFF7FFFC : HudLayout.textColor();
         graphics.centeredText(Minecraft.getInstance().font, label, x + width / 2, y + (height - 8) / 2, text);
     }
 
@@ -469,27 +645,26 @@ public final class HudModule extends Module {
         return GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
     }
 
-    private void drawPotions(GuiGraphicsExtractor graphics, Minecraft client, boolean preview) {
+    private void drawPotions(GuiGraphicsExtractor graphics, Minecraft client, boolean preview, int drawX, int drawY) {
         float elementScale = this.scale[POTIONS];
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[POTIONS], this.y[POTIONS]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
         int width = this.getElementWidth(client, POTIONS);
         int height = this.getElementHeight(client, POTIONS);
-        this.drawPlate(graphics, width, height, POTIONS, preview);
-        java.util.List<MobEffectInstance> effects = this.visibleEffects(client);
-        if (effects.isEmpty()) {
-            graphics.text(client.font, "NO EFFECTS", 8, 6, ClickGuiScreen.hudTextColor(), false);
+        this.drawPlate(graphics, width, height, POTIONS);
+        if (this.cachedEffects.isEmpty()) {
+            graphics.text(client.font, "NO EFFECTS", HudLayout.PAD, 6, HudLayout.textColor(), false);
         } else {
             int row = 0;
-            for (MobEffectInstance effect : effects) {
+            for (MobEffectInstance effect : this.cachedEffects) {
                 int y = 4 + row * 20;
                 graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Hud.getMobEffectSprite(effect.getEffect()), 4, y + 2, 12, 12);
                 String time = effect.isInfiniteDuration() ? "∞" : this.formatDuration(effect.getDuration());
                 String name = this.effectName(effect);
                 int timeWidth = client.font.width(time);
-                graphics.text(client.font, name, 20, y + 4, ClickGuiScreen.hudTextColor(), false);
-                graphics.text(client.font, time, width - 8 - timeWidth, y + 4,
+                graphics.text(client.font, name, 20, y + 4, HudLayout.textColor(), false);
+                graphics.text(client.font, time, width - HudLayout.PAD - timeWidth, y + 4,
                     ClickGuiScreen.isHackerStyleSelected() ? 0xFF3DFF78 : 0xFF86E2CC, false);
                 row++;
             }
@@ -497,79 +672,90 @@ public final class HudModule extends Module {
         graphics.pose().popMatrix();
     }
 
-    private void drawActiveModules(GuiGraphicsExtractor graphics, Minecraft client) {
+    private void drawActiveModules(GuiGraphicsExtractor graphics, Minecraft client, int drawX, int drawY) {
         float elementScale = this.scale[MODULES];
         int width = this.getElementWidth(client, MODULES);
         int height = this.getElementHeight(client, MODULES);
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[MODULES], this.y[MODULES]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
-        this.drawPlate(graphics, width, height, MODULES, false);
-        graphics.text(client.font, "ACTIVE", 8, 4, ClickGuiScreen.hudTextColor(), true);
-        int row = 0;
-        for (String name : this.activeModuleNames()) {
-            graphics.text(client.font, name, 8, 16 + row * 11, ClickGuiScreen.hudTextColor(), false);
-            row++;
+        HudLayout.titledPlate(graphics, client.font, 0, 0, width, height, "ACTIVE", this.colorFor(MODULES));
+        for (int row = 0; row < this.cachedModules.size(); row++) {
+            String name = cachedModules.get(row);
+            ModuleRow motion = moduleRows.get(name);
+            float shown = motion==null ? 1 : motion.shown;
+            if (shown<.025f) continue;
+            int color = (HudLayout.textColor() & 0xffffff) | (Math.round(255*shown)<<24);
+            HudLayout.line(graphics, client.font, name, Math.round(-5*(1-shown)), 0, row, color);
         }
         graphics.pose().popMatrix();
     }
 
-    private java.util.List<String> activeModuleNames() {
-        java.util.List<String> names = new java.util.ArrayList<>();
+    private void rebuildModuleNames() {
+        this.cachedModules.clear();
+        boolean animate = com.example.examplemod.client.ClientPreferences.anim("fade");
+        float dt = HudLayout.deltaSeconds();
         for (Module module : ModuleManager.MODULES) {
-            if (module != this && module.isEnabled()) {
-                names.add(module.getName());
+            if (module==this) continue;
+            String name = module.getName();
+            boolean on = module.isEnabled();
+            ModuleRow row = moduleRows.get(name);
+            if (row==null) {
+                if (!on) continue;
+                row = new ModuleRow();
+                moduleRows.put(name,row);
             }
+            float target = on ? 1 : 0;
+            row.shown = animate ? com.example.examplemod.client.GuiMotion.damp(row.shown,target,dt,.064f) : target;
+            if (!on && row.shown<.025f) moduleRows.remove(name);
+            else this.cachedModules.add(name);
         }
-        if (names.isEmpty()) {
-            names.add("NONE");
+        if (this.cachedModules.isEmpty()) {
+            this.cachedModules.add("NONE");
         }
-        return names;
     }
 
     private void drawLines(GuiGraphicsExtractor graphics, Minecraft client, int element, String title,
-                           java.util.List<String> lines, int accentRow) {
+                           List<String> lines, int accentRow, int drawX, int drawY) {
         float elementScale = this.scale[element];
         int width = this.getElementWidth(client, element);
         int height = this.getElementHeight(client, element);
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[element], this.y[element]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
-        this.drawPlate(graphics, width, height, element, false);
-        graphics.text(client.font, title, 8, 4, ClickGuiScreen.hudTextColor(), true);
+        HudLayout.titledPlate(graphics, client.font, 0, 0, width, height, title, this.colorFor(element));
         for (int row = 0; row < lines.size(); row++) {
-            int color = row == accentRow ? ClickGuiScreen.styleAccent() : ClickGuiScreen.hudTextColor();
-            graphics.text(client.font, lines.get(row), 8, 16 + row * 11, color, false);
+            int color = row == accentRow ? HudLayout.accentColor() : HudLayout.textColor();
+            HudLayout.line(graphics, client.font, lines.get(row), 0, 0, row, color);
         }
         graphics.pose().popMatrix();
     }
 
-    private int lineWidth(Minecraft client, String title, java.util.List<String> lines) {
-        int width = client.font.width(title) + 16;
-        for (String line : lines) {
-            width = Math.max(width, client.font.width(line) + 16);
+    private int lineWidth(Minecraft client, String title, List<String> lines) {
+        int width = HudLayout.panelWidth(client.font.width(title));
+        for (int index = 0; index < lines.size(); index++) {
+            width = Math.max(width, HudLayout.panelWidth(client.font.width(lines.get(index))));
         }
         return width;
     }
 
-    private java.util.List<String> macroLines() {
-        java.util.List<String> lines = new java.util.ArrayList<>();
+    private void rebuildMacroLines() {
+        this.cachedMacros.clear();
         com.example.examplemod.client.macro.SavedMacro macro = com.example.examplemod.client.macro.MacroLibrary.selected();
         if (macro == null || macro.keyCode == GLFW.GLFW_KEY_UNKNOWN) {
-            lines.add("SELECT A BOUND MACRO");
-            return lines;
+            this.cachedMacros.add("SELECT A BOUND MACRO");
+            return;
         }
         if (macro.steps.isEmpty()) {
-            lines.add("NO STEPS");
-            return lines;
+            this.cachedMacros.add("NO STEPS");
+            return;
         }
         for (int index = 0; index < macro.steps.size(); index++) {
             com.example.examplemod.client.macro.MacroStep step = macro.steps.get(index);
             com.example.examplemod.client.macro.MacroKind kind = com.example.examplemod.client.macro.MacroKind.from(step.type);
             String summary = kind == null ? step.type : kind.summary(step);
-            lines.add((index + 1) + "  " + summary);
+            this.cachedMacros.add((index + 1) + "  " + summary);
         }
-        return lines;
     }
 
     private int macroAccent() {
@@ -578,41 +764,40 @@ public final class HudModule extends Module {
         return step < 0 ? -1 : step;
     }
 
-    private java.util.List<String> hotkeyLines() {
-        java.util.List<String> lines = new java.util.ArrayList<>();
+    private void rebuildHotkeyLines() {
+        this.cachedHotkeys.clear();
         for (Module module : ModuleManager.MODULES) {
             if (module.getKeyCode() == GLFW.GLFW_KEY_UNKNOWN) {
                 continue;
             }
-            lines.add(module.getName() + "  " + module.getKeyName());
+            this.cachedHotkeys.add(module.getName() + "  " + module.getKeyName());
         }
-        if (lines.isEmpty()) {
-            lines.add("NONE");
+        if (this.cachedHotkeys.isEmpty()) {
+            this.cachedHotkeys.add("NONE");
         }
-        return lines;
     }
 
-    private int potionWidth(Minecraft client) {
-        int width = client.font.width("NO EFFECTS") + 16;
-        for (MobEffectInstance effect : this.visibleEffects(client)) {
-            String time = effect.isInfiniteDuration() ? "∞" : this.formatDuration(effect.getDuration());
-            int row = 20 + client.font.width(this.effectName(effect)) + 10 + client.font.width(time) + 8;
-            width = Math.max(width, row);
-        }
-        return width;
-    }
-
-    private java.util.List<MobEffectInstance> visibleEffects(Minecraft client) {
-        java.util.List<MobEffectInstance> effects = new java.util.ArrayList<>();
+    private void rebuildEffects(Minecraft client) {
+        this.cachedEffects.clear();
         if (client.player == null) {
-            return effects;
+            return;
         }
         for (MobEffectInstance effect : client.player.getActiveEffects()) {
             if (effect.showIcon()) {
-                effects.add(effect);
+                this.cachedEffects.add(effect);
             }
         }
-        return effects;
+    }
+
+    private int potionWidth(Minecraft client) {
+        int width = HudLayout.panelWidth(client.font.width("NO EFFECTS"));
+        for (int index = 0; index < this.cachedEffects.size(); index++) {
+            MobEffectInstance effect = this.cachedEffects.get(index);
+            String time = effect.isInfiniteDuration() ? "∞" : this.formatDuration(effect.getDuration());
+            int row = 20 + client.font.width(this.effectName(effect)) + 10 + client.font.width(time) + HudLayout.PAD;
+            width = Math.max(width, row);
+        }
+        return width;
     }
 
     private String effectName(MobEffectInstance effect) {
@@ -625,19 +810,41 @@ public final class HudModule extends Module {
 
     private String formatDuration(int ticks) {
         int seconds = Math.max(0, ticks / 20);
-        return seconds / 60 + ":" + String.format(java.util.Locale.ROOT, "%02d", seconds % 60);
+        int minutes = seconds / 60;
+        int rem = seconds % 60;
+        return minutes + ":" + (rem < 10 ? DURATION_PAD[rem] : Integer.toString(rem));
+    }
+
+    private String elementText(Minecraft client, int element) {
+        if (this.cachedText[element] != null && this.cacheFrame == HudLayout.frame()) {
+            return this.cachedText[element];
+        }
+        String text = this.getElementText(client, element);
+        this.cachedText[element] = text;
+        this.cachedTextWidth[element] = client.font.width(text);
+        return text;
+    }
+
+    private int textWidth(Minecraft client, int element) {
+        this.elementText(client, element);
+        return this.cachedTextWidth[element];
     }
 
     private void drawCrosshair(GuiGraphicsExtractor graphics, Minecraft client) {
         int centerX = client.getWindow().getGuiScaledWidth() / 2;
         int centerY = client.getWindow().getGuiScaledHeight() / 2;
+        int spread = com.example.examplemod.client.MotionHud.spread(client);
         if (this.crosshairDrawn) {
-            this.drawPaintedCrosshair(graphics, centerX, centerY);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(centerX, centerY);
+            graphics.pose().scale(1 + spread * .045f);
+            this.drawPaintedCrosshair(graphics, 0, 0);
+            graphics.pose().popMatrix();
             this.drawAttackReload(graphics, client, centerX, centerY, 7, 2);
             return;
         }
-        int size = this.crosshairSize;
-        int gap = this.crosshairGap;
+        int size = this.crosshairSize + (this.crosshairShape == 0 ? 0 : spread);
+        int gap = this.crosshairGap + spread;
         int color = this.crosshairColor;
         if (this.crosshairOutline) {
             this.drawCrosshairShape(graphics, centerX, centerY, size + 1, gap, 0xFF000000, true);
@@ -708,8 +915,8 @@ public final class HudModule extends Module {
         }
     }
 
-    private void drawPlate(GuiGraphicsExtractor graphics, int width, int height, int element, boolean preview) {
-        ClickGuiScreen.drawStyledPlate(graphics, 0, 0, width, height, this.colorFor(element));
+    private void drawPlate(GuiGraphicsExtractor graphics, int width, int height, int element) {
+        HudLayout.plate(graphics, 0, 0, width, height, this.colorFor(element));
     }
 
     public void saveSettings() {
@@ -717,9 +924,13 @@ public final class HudModule extends Module {
         Properties settings = this.readSettings();
         for (int element = 0; element < ELEMENT_COUNT; element++) {
             settings.setProperty("hud." + KEYS[element] + ".enabled", Boolean.toString(this.elementEnabled[element]));
-            settings.setProperty("hud." + KEYS[element] + ".x", Integer.toString(this.x[element]));
-            settings.setProperty("hud." + KEYS[element] + ".y", Integer.toString(this.y[element]));
+            // Unplaced elements keep the seed defaults so reloads still auto-layout.
+            int saveX = this.placed[element] ? this.x[element] : DEFAULT_X[element];
+            int saveY = this.placed[element] ? this.y[element] : DEFAULT_Y[element];
+            settings.setProperty("hud." + KEYS[element] + ".x", Integer.toString(saveX));
+            settings.setProperty("hud." + KEYS[element] + ".y", Integer.toString(saveY));
             settings.setProperty("hud." + KEYS[element] + ".scale", Float.toString(this.scale[element]));
+            settings.setProperty("hud." + KEYS[element] + ".placed", Boolean.toString(this.placed[element]));
         }
         settings.setProperty("hud.crosshair.enabled", Boolean.toString(this.crosshairEnabled));
         settings.setProperty("hud.crosshair.shape", Integer.toString(this.crosshairShape));
@@ -733,7 +944,7 @@ public final class HudModule extends Module {
         try {
             Files.createDirectories(file.getParent());
             try (OutputStream output = Files.newOutputStream(file)) {
-                settings.store(output, "Triple T Client settings");
+                settings.store(output, "Lon settings");
             }
         } catch (IOException e) {
             // Keep live HUD settings available if config files cannot be written.
@@ -743,21 +954,29 @@ public final class HudModule extends Module {
 
     private String rotationText(Minecraft client) {
         if (client.player == null) {
-            return "YAW --  PITCH --";
+            this.rotationYaw = Integer.MIN_VALUE;
+            this.rotationCache = "YAW --  PITCH --";
+            return this.rotationCache;
         }
-        float yaw = net.minecraft.util.Mth.wrapDegrees(client.player.getYRot());
-        float pitch = client.player.getXRot();
-        return String.format(java.util.Locale.ROOT, "YAW %.0f  PITCH %.0f", yaw, pitch);
+        int yaw = Math.round(net.minecraft.util.Mth.wrapDegrees(client.player.getYRot()));
+        int pitch = Math.round(client.player.getXRot());
+        if (yaw == this.rotationYaw && pitch == this.rotationPitch && !this.rotationCache.isEmpty()) {
+            return this.rotationCache;
+        }
+        this.rotationYaw = yaw;
+        this.rotationPitch = pitch;
+        this.rotationCache = "YAW " + yaw + "  PITCH " + pitch;
+        return this.rotationCache;
     }
 
-    private void drawCompass(GuiGraphicsExtractor graphics, Minecraft client) {
+    private void drawCompass(GuiGraphicsExtractor graphics, Minecraft client, int drawX, int drawY) {
         float elementScale = this.scale[COMPASS];
         int width = 148;
         int height = 28;
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[COMPASS], this.y[COMPASS]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
-        this.drawPlate(graphics, width, height, COMPASS, false);
+        this.drawPlate(graphics, width, height, COMPASS);
         float yaw = client.player == null ? 0.0F : net.minecraft.util.Mth.wrapDegrees(client.player.getYRot());
         String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
         float[] angles = {0.0F, 45.0F, 90.0F, 135.0F, 180.0F, -135.0F, -90.0F, -45.0F};
@@ -768,22 +987,21 @@ public final class HudModule extends Module {
             if (mark < 8 || mark > width - 8) {
                 continue;
             }
-            int ink = names[index].length() == 1 ? ClickGuiScreen.styleAccent() : ClickGuiScreen.hudTextColor();
+            int ink = names[index].length() == 1 ? HudLayout.accentColor() : HudLayout.textColor();
             graphics.text(client.font, names[index], mark - client.font.width(names[index]) / 2, 10, ink, false);
         }
-        graphics.fill(center, 4, center + 1, 8, ClickGuiScreen.styleAccent());
+        graphics.fill(center, 4, center + 1, 8, HudLayout.accentColor());
         graphics.pose().popMatrix();
     }
 
-    private void drawInventory(GuiGraphicsExtractor graphics, Minecraft client, boolean preview) {
+    private void drawInventory(GuiGraphicsExtractor graphics, Minecraft client, boolean preview, int drawX, int drawY) {
         float elementScale = this.scale[INVENTORY];
         int width = this.getElementWidth(client, INVENTORY);
         int height = this.getElementHeight(client, INVENTORY);
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x[INVENTORY], this.y[INVENTORY]);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
-        this.drawPlate(graphics, width, height, INVENTORY, preview);
-        graphics.text(client.font, "INVENTORY", 6, 4, ClickGuiScreen.hudTextColor(), true);
+        HudLayout.titledPlate(graphics, client.font, 0, 0, width, height, "INVENTORY", this.colorFor(INVENTORY));
 
         for (int slot = 0; slot < 27; slot++) {
             int column = slot % 9;
@@ -806,7 +1024,7 @@ public final class HudModule extends Module {
     private String getElementText(Minecraft client, int element) {
         return switch (element) {
             case PING -> LABELS[PING] + "  " + this.getPing(client);
-            case TPS -> LABELS[TPS] + "  " + String.format(java.util.Locale.ROOT, "%.1f", this.measuredTps);
+            case TPS -> this.tpsText();
             case ARMOR -> LABELS[ARMOR] + "  " + this.getArmorDurability(client);
             case FPS -> LABELS[FPS] + "  " + client.getFps();
             case FOOD -> ModuleManager.APPLE_SKIN.getHudText(client, true);
@@ -814,6 +1032,18 @@ public final class HudModule extends Module {
             case ROTATION -> this.rotationText(client);
             default -> "";
         };
+    }
+
+    private String tpsText() {
+        int bucket = (int) Math.round(this.measuredTps * 10.0);
+        if (bucket == this.tpsBucket && this.tpsCache != null) {
+            return this.tpsCache;
+        }
+        this.tpsBucket = bucket;
+        int whole = bucket / 10;
+        int frac = Math.floorMod(bucket, 10);
+        this.tpsCache = LABELS[TPS] + "  " + whole + "." + frac;
+        return this.tpsCache;
     }
 
     private String getPing(Minecraft client) {
@@ -828,20 +1058,20 @@ public final class HudModule extends Module {
         if (client.player == null) {
             return "-- / -- / -- / --";
         }
-        StringBuilder result = new StringBuilder();
+        this.armorBuilder.setLength(0);
         for (EquipmentSlot slot : ARMOR_SLOTS) {
-            if (!result.isEmpty()) {
-                result.append(" / ");
+            if (!this.armorBuilder.isEmpty()) {
+                this.armorBuilder.append(" / ");
             }
             ItemStack armor = client.player.getItemBySlot(slot);
             if (armor.isEmpty() || !armor.isDamageableItem()) {
-                result.append("--");
+                this.armorBuilder.append("--");
             } else {
                 int remaining = armor.getMaxDamage() - armor.getDamageValue();
-                result.append(Math.max(0, remaining * 100 / armor.getMaxDamage())).append('%');
+                this.armorBuilder.append(Math.max(0, remaining * 100 / armor.getMaxDamage())).append('%');
             }
         }
-        return result.toString();
+        return this.armorBuilder.toString();
     }
 
     private int colorFor(int element) {
@@ -892,10 +1122,30 @@ public final class HudModule extends Module {
         Properties settings = this.readSettings();
         for (int element = 0; element < ELEMENT_COUNT; element++) {
             String key = "hud." + KEYS[element] + ".";
-            String enabledDefault = element == REACH || element >= REGION ? "false" : "true";
+            // Lean defaults: stats + modules stay on; bulky panels stay opt-in so the HUD stays clear.
+            String enabledDefault = switch (element) {
+                case PING, TPS, FPS, ARMOR, FOOD, MODULES, ROTATION -> "true";
+                default -> "false";
+            };
             this.elementEnabled[element] = Boolean.parseBoolean(settings.getProperty(key + "enabled", enabledDefault));
-            this.x[element] = this.parseInt(settings.getProperty(key + "x"), this.defaultX(element), 0, 10000);
-            this.y[element] = this.parseInt(settings.getProperty(key + "y"), this.defaultY(element), 0, 10000);
+            boolean hadX = settings.getProperty(key + "x") != null;
+            boolean hadY = settings.getProperty(key + "y") != null;
+            this.x[element] = this.parseInt(settings.getProperty(key + "x"), DEFAULT_X[element], 0, 10000);
+            this.y[element] = this.parseInt(settings.getProperty(key + "y"), DEFAULT_Y[element], 0, 10000);
+            String placedFlag = settings.getProperty(key + "placed");
+            if (placedFlag != null) {
+                this.placed[element] = Boolean.parseBoolean(placedFlag);
+            } else if (!hadX || !hadY) {
+                this.placed[element] = false;
+            } else {
+                // Legacy save: stay auto-anchored when still on the old or new seed.
+                this.placed[element] = !(this.x[element] == DEFAULT_X[element] && this.y[element] == DEFAULT_Y[element])
+                    && !(this.x[element] == LEGACY_X[element] && this.y[element] == LEGACY_Y[element]);
+            }
+            if (!this.placed[element]) {
+                this.x[element] = DEFAULT_X[element];
+                this.y[element] = DEFAULT_Y[element];
+            }
             try {
                 this.setElementScale(element, Float.parseFloat(settings.getProperty(key + "scale", "1.0")));
             } catch (NumberFormatException ignored) {
@@ -929,48 +1179,12 @@ public final class HudModule extends Module {
         }
     }
 
-    private void drawRegion(GuiGraphicsExtractor graphics, Minecraft client) {
-        int width = graphics.guiWidth();
-        int height = graphics.guiHeight();
-        float elementScale = this.displayScale(client, REGION, width, height);
-        int drawX = Math.min(this.x[REGION], Math.max(0, width - Math.round(RegionMapHud.width(client.font) * elementScale)));
-        int drawY = Math.min(this.y[REGION], Math.max(0, height - Math.round(RegionMapHud.height(client.font) * elementScale)));
+    private void drawRegion(GuiGraphicsExtractor graphics, Minecraft client, int drawX, int drawY, float elementScale) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(elementScale, elementScale);
         RegionMapHud.draw(graphics, client.font, client, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         graphics.pose().popMatrix();
-    }
-
-    private int defaultX(int element) {
-        if (element == VITALS || element == SESSION_CLOCK) {
-            Minecraft client = Minecraft.getInstance();
-            return client.getWindow() == null ? DEFAULT_X[element]
-                : Math.max(8, client.getWindow().getGuiScaledWidth() / 2 - 54);
-        }
-        if (element == REGION) {
-            Minecraft client = Minecraft.getInstance();
-            int screen = client.getWindow() == null ? 854 : client.getWindow().getGuiScaledWidth();
-            return Math.max(8, screen - RegionMapHud.width(client.font) - 8);
-        }
-        if (element == FOOD) {
-            Minecraft client = Minecraft.getInstance();
-            return client.getWindow() == null ? DEFAULT_X[element] : client.getWindow().getGuiScaledWidth() / 2 + 93;
-        }
-        return DEFAULT_X[element];
-    }
-
-    private int defaultY(int element) {
-        if (element == VITALS) {
-            Minecraft client = Minecraft.getInstance();
-            return client.getWindow() == null ? DEFAULT_Y[element]
-                : Math.max(8, client.getWindow().getGuiScaledHeight() - 96);
-        }
-        if (element == FOOD) {
-            Minecraft client = Minecraft.getInstance();
-            return client.getWindow() == null ? DEFAULT_Y[element] : client.getWindow().getGuiScaledHeight() - 74;
-        }
-        return DEFAULT_Y[element];
     }
 
     private Properties readSettings() {
@@ -1000,13 +1214,14 @@ public final class HudModule extends Module {
     }
 
     private Path settingsFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-client.properties");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon.properties");
     }
 
     private static VisualHudWidgets.Widget widget(int element) {
         return switch (element) {
             case VITALS -> ModuleManager.VITALS;
             case SESSION_CLOCK -> ModuleManager.SESSION_CLOCK;
+            case ITEM_COUNTER -> ModuleManager.ITEM_COUNTER;
             default -> null;
         };
     }

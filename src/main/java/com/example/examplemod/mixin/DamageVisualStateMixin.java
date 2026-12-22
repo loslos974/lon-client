@@ -7,8 +7,8 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(LivingEntityRenderState.class)
 public abstract class DamageVisualStateMixin implements DamageVisualState {
-    @Unique private float tripleT$damage;
+    @Unique private float lonClient$damage;
 
-    @Override public float tripleT$damageWeight() { return this.tripleT$damage; }
-    @Override public void tripleT$damageWeight(float weight) { this.tripleT$damage = weight; }
+    @Override public float lonClient$damageWeight() { return this.lonClient$damage; }
+    @Override public void lonClient$damageWeight(float weight) { this.lonClient$damage = weight; }
 }

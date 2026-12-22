@@ -62,12 +62,11 @@ public final class MacroLibraryScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         this.layout();
-        graphics.fill(0, 0, this.width, this.height, 0x66040A14);
-        int accent = ClickGuiScreen.styleAccent();
-        ClickGuiScreen.drawStyledPlate(graphics, this.panelX, this.panelY, this.panelW, this.panelH, accent);
+        StudioUi.scrim(graphics, this.width, this.height, 0.55F);
+        StudioUi.window(graphics, this.panelX, this.panelY, this.panelW, this.panelH, 1.0F);
         List<SavedMacro> shown = this.shown();
         String title = this.view == View.SYSTEM ? "System Level Macros" : "Macro Library [" + MacroLibrary.userMacros().size() + "]";
-        graphics.text(this.font, title, this.panelX + 8, this.panelY + 6, accent, false);
+        StudioUi.title(graphics, this.font, title, this.panelX + 8, this.panelY + 6, this.panelW - 16);
         this.spots.clear();
         if (this.view == View.SET_PASSWORD || this.view == View.ENTER_PASSWORD) {
             this.drawPassword(graphics);
@@ -76,21 +75,21 @@ public final class MacroLibraryScreen extends Screen {
         }
         int y = this.panelY + 44;
         if (this.view == View.LIBRARY) {
-            ClickGuiScreen.paintMenuPlate(graphics, this.panelX + 8, y, this.panelW - 16, ROW, true);
-            graphics.text(this.font, "SYSTEM LEVEL MACROS", this.panelX + 14, y + 5, ClickGuiScreen.menuInk(true), false);
+            StudioUi.row(graphics, this.panelX + 8, y, this.panelW - 16, ROW, true, 0.0F);
+            StudioUi.label(graphics, this.font, "SYSTEM LEVEL MACROS", this.panelX + 14, y + 5, this.panelW - 28, StudioUi.titleInk());
             this.spots.add(new Spot(this.panelX + 8, y, this.panelW - 16, ROW, "folder"));
             y += ROW + 4;
         } else {
-            graphics.text(this.font, "Modules run these. Do not change them.", this.panelX + 8, y, 0xFFFFB4A8, false);
+            StudioUi.label(graphics, this.font, "Modules run these. Do not change them.", this.panelX + 8, y, this.panelW - 16, StudioUi.danger());
             y += 14;
         }
         int end = Math.min(shown.size(), this.scroll + VISIBLE);
         for (int index = this.scroll; index < end; index++) {
             SavedMacro macro = shown.get(index);
             boolean running = MacroRunner.isRunning(macro);
-            ClickGuiScreen.paintMenuPlate(graphics, this.panelX + 8, y, this.panelW - 16, ROW, running);
-            graphics.text(this.font, this.fit(macro.name, this.panelW - 150), this.panelX + 14, y + 5,
-                ClickGuiScreen.menuInk(running), false);
+            StudioUi.row(graphics, this.panelX + 8, y, this.panelW - 16, ROW, running, 0.0F);
+            StudioUi.label(graphics, this.font, macro.name, this.panelX + 14, y + 5, this.panelW - 150,
+                running ? StudioUi.titleInk() : StudioUi.bodyInk());
             int buttonX = this.panelX + this.panelW - 12;
             if (this.view != View.SYSTEM) {
                 buttonX = this.button(graphics, buttonX, y + 2, 14, "X", "del:" + index);
@@ -103,7 +102,7 @@ public final class MacroLibraryScreen extends Screen {
             y += ROW + 2;
         }
         if (shown.isEmpty()) {
-            graphics.text(this.font, "No macros match.", this.panelX + 10, this.panelY + 48, ClickGuiScreen.hudTextColor(), false);
+            StudioUi.label(graphics, this.font, "No macros match.", this.panelX + 10, this.panelY + 48, this.panelW - 20, StudioUi.muted());
         }
         if (this.view == View.LIBRARY) {
             this.button(graphics, this.panelX + this.panelW - 8, this.panelY + this.panelH - 24, 88, "CREATE", "create");
@@ -130,8 +129,7 @@ public final class MacroLibraryScreen extends Screen {
 
     private int button(GuiGraphicsExtractor graphics, int right, int y, int width, String label, String id) {
         int x = right - width;
-        ClickGuiScreen.paintMenuPlate(graphics, x, y, width, 14, false);
-        graphics.centeredText(this.font, label, x + width / 2, y + 3, ClickGuiScreen.menuInk(false));
+        StudioUi.button(graphics, this.font, x, y, width, 14, label, 0.0F, 0.0F, true);
         this.spots.add(new Spot(x, y, width, 14, id));
         return x - 3;
     }
@@ -300,20 +298,6 @@ public final class MacroLibraryScreen extends Screen {
     private void rebuild() {
         this.clearWidgets();
         this.init();
-    }
-
-    private String fit(String text, int width) {
-        if (text == null) {
-            return "";
-        }
-        if (this.font.width(text) <= width) {
-            return text;
-        }
-        String trimmed = text;
-        while (trimmed.length() > 1 && this.font.width(trimmed + "...") > width) {
-            trimmed = trimmed.substring(0, trimmed.length() - 1);
-        }
-        return trimmed + "...";
     }
 
     private record Spot(int x, int y, int w, int h, String id) {

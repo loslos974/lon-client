@@ -1,0 +1,130 @@
+plugins {
+    id 'fabric-loom' version '1.14.10'
+}
+
+version = project.mod_version + '+' + project.minecraft_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+repositories { mavenCentral() }
+
+configurations {
+    packApi { canBeConsumed = false; transitive = false }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    packApi "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+// Opening an asset folder in an IDE can leave local workspace files under resources.
+sourceSets.main.resources.exclude('**/.idea/**', '**/*.iml', '**/.vscode/**', '**/Thumbs.db')
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('verifyLon', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    classpath = files(sourceSets.test.output, sourceSets.main.output, sourceSets.test.compileClasspath)
+    mainClass = 'com.example.examplemod.client.render.ClientCheck'
+    workingDir = layout.buildDirectory.dir('lon-check').get().asFile
+    jvmArgs '-Djava.awt.headless=true'
+    doFirst { workingDir.mkdirs() }
+}
+tasks.named('test') {
+    dependsOn 'verifyLon'
+    exclude '**/*Check.class', '**/*Check$*.class'
+}
+
+jar {
+    from('LICENSE') { rename { 'LICENSE-lon' } }
+    from('THIRD_PARTY_NOTICES.md')
+}
+
+def indexPath = layout.buildDirectory.file('pack/modrinth.index.json')
+tasks.register('packIndex') {
+    inputs.properties([modVersion: project.version.toString(), mc: project.minecraft_version, loader: project.loader_version])
+    outputs.file(indexPath)
+    doLast {
+        def index = [
+            formatVersion: 1, game: 'minecraft', versionId: project.version.toString(),
+            name: 'Lon 11', summary: 'Lightweight Fabric PvP client. Right Alt opens the menu.',
+            files: [], dependencies: [minecraft: project.minecraft_version, 'fabric-loader': project.loader_version]
+        ]
+        indexPath.get().asFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(index))
+    }
+}
+tasks.register('modrinthPack', Zip) {
+    group = 'distribution'
+    dependsOn tasks.named('remapJar'), tasks.named('packIndex')
+    archiveFileName = "Lon-11-Fabric-${project.minecraft_version}.mrpack"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(indexPath)
+    into('client-overrides/mods') {
+        from(tasks.named('remapJar'))
+        from(configurations.packApi)
+    }
+}
+tasks.named('assemble') { dependsOn 'modrinthPack' }
+
+// Opt-in, separate Fabric test mod. A normal build never starts a graphical game.
+if (providers.gradleProperty('gameTest').isPresent()) {
+    fabricApi.configureTests {
+        createSourceSet = true
+        modId = 'lon11-check'
+        enableGameTests = false
+        enableClientGameTests = true
+        clearRunDirectory = false
+    }
+
+    // Launch the two jars inside the release pack in their production mappings.
+    // Keep the test runner separate so it can never end up in the player build.
+    configurations {
+        smokeApi { canBeConsumed = false; transitive = false }
+    }
+    dependencies {
+        smokeApi 'net.fabricmc.fabric-api:fabric-client-gametest-api-v1:4.3.5+bfe9fcf43e'
+    }
+    def checkJar = tasks.register('gameChecksJar', Jar) {
+        from(sourceSets.gametest.output)
+        archiveClassifier = 'gametest-dev'
+        destinationDirectory = layout.buildDirectory.dir('gamecheck')
+    }
+    def remapChecks = tasks.register('remapGameChecks', net.fabricmc.loom.task.RemapJarTask) {
+        dependsOn checkJar
+        inputFile.set(checkJar.flatMap { it.archiveFile })
+        classpath.from(sourceSets.gametest.compileClasspath)
+        addNestedDependencies = false
+        archiveClassifier = 'gametest'
+        destinationDirectory = layout.buildDirectory.dir('gamecheck')
+    }
+    def unpackModrinth = tasks.register('unpackTestPack', Copy) {
+        dependsOn 'modrinthPack'
+        from(zipTree(tasks.named('modrinthPack').flatMap { it.archiveFile }))
+        into(layout.buildDirectory.dir('gamecheck/pack'))
+    }
+    tasks.register('verifyPackagedClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+        group = 'verification'
+        dependsOn unpackModrinth, remapChecks
+        runDir.set(layout.buildDirectory.dir('run/productionTest'))
+        def folder = layout.buildDirectory.dir('gamecheck/pack/client-overrides/mods')
+        mods.setFrom(remapChecks, configurations.smokeApi,
+            folder.map { it.file("lon-11-${project.version}.jar") },
+            folder.map { it.file("fabric-api-${project.fabric_version}.jar") })
+        jvmArgs.addAll('-Dfabric.client.gametest=true', '-Dfabric.client.gametest.modid=lon11-check', '-Xmx2G')
+    }
+}

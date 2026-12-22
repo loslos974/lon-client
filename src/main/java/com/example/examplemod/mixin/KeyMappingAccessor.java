@@ -9,5 +9,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(KeyMapping.class)
 public interface KeyMappingAccessor {
     @Accessor("key")
-    InputConstants.Key tripleT$boundKey();
+    InputConstants.Key lonClient$boundKey();
+
+    @Accessor("isDown")
+    void lonClient$setHeld(boolean down);
 }

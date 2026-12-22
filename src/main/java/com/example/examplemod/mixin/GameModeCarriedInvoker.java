@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(MultiPlayerGameMode.class)
 public interface GameModeCarriedInvoker {
     @Invoker("ensureHasSentCarriedItem")
-    void tripleT$sendCarriedSlot();
+    void lonClient$sendCarriedSlot();
 }

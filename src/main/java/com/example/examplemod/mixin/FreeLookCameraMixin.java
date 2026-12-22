@@ -17,7 +17,7 @@ public abstract class FreeLookCameraMixin {
 
     @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/Camera;setRotation(FF)V", ordinal = 1, shift = At.Shift.AFTER))
-    private void tripleT$keepCameraRotation(float tickDelta, CallbackInfo ci) {
+    private void lonClient$keepCameraRotation(float tickDelta, CallbackInfo ci) {
         if (this.entity instanceof LocalPlayer && !ModuleManager.FREECAM.isFreecamActive()
             && ModuleManager.FREE_LOOK.isCameraOverrideActive()) {
             this.setRotation(ModuleManager.FREE_LOOK.getYaw(), ModuleManager.FREE_LOOK.getPitch());

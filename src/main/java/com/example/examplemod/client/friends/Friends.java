@@ -56,6 +56,11 @@ public final class Friends {
         if (!enabled() || client.player == null || client.level == null || client.getConnection() == null) {
             return;
         }
+        int ticks = client.player.tickCount;
+        // Presence is kept for HERE_MS (8s), so scanning the tab list twice a second is plenty.
+        if (ticks % 10 != 0) {
+            return;
+        }
         String self = selfName();
         long now = System.currentTimeMillis();
         for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
@@ -64,7 +69,7 @@ public final class Friends {
                 HERE.put(PlayerNames.key(name), now);
             }
         }
-        if (client.player.tickCount % 40 == 0) {
+        if (ticks % 40 == 0) {
             LanPresence.hello();
         }
     }

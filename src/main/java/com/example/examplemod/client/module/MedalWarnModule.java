@@ -1,6 +1,6 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import com.example.examplemod.client.Notice;
 import com.example.examplemod.client.WinCapture;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -34,8 +34,10 @@ public final class MedalWarnModule extends Module {
     private boolean hideVisuals = Boolean.parseBoolean(
         getSavedSetting("medal_hide_visuals") == null ? "false" : getSavedSetting("medal_hide_visuals"));
     private boolean injected;
+    private int pollWait;
     private boolean affinityApplied;
     private long joltStart = -1L;
+    private int warnWidth;
 
     public MedalWarnModule() {
         super("MEDAL WARN", -1, Category.STREAMING);
@@ -60,6 +62,15 @@ public final class MedalWarnModule extends Module {
     }
 
     public void tick(Minecraft client) {
+        // Scanning the process modules is native work; once a second is plenty (every 5 s while the module is off).
+        if (this.pollWait > 19 && this.isEnabled()) {
+            this.pollWait = 0;
+        }
+        if (this.pollWait-- > 0) {
+            this.updateAffinity(client);
+            return;
+        }
+        this.pollWait = this.isEnabled() ? 19 : 99;
         boolean now = WinCapture.medalInjected();
         if (now && !this.injected && this.isEnabled()) {
             this.joltStart = System.nanoTime();
@@ -85,10 +96,18 @@ public final class MedalWarnModule extends Module {
             return;
         }
         String text = "MEDAL CAN RECORD";
-        int width = client.font.width(text) + 16;
-        int x = Math.max(0, (client.getWindow().getGuiScaledWidth() - width) / 2);
-        ClickGuiScreen.drawStyledPlate(graphics, x, 8, width, client.font.lineHeight + 8, 0xFFFF5555);
-        graphics.text(client.font, text, x + 8, 12, 0xFFFF5555, true);
+        if (this.warnWidth == 0) {
+            this.warnWidth = client.font.width(text);
+        }
+        int width = HudLayout.panelWidth(this.warnWidth);
+        int height = HudLayout.singleHeight(client.font);
+        if (!HudLayout.claim(HudLayout.MEDAL, width, height)) {
+            return;
+        }
+        int x = HudLayout.x(HudLayout.MEDAL);
+        int y = HudLayout.y(HudLayout.MEDAL);
+        HudLayout.plate(graphics, x, y, width, height, 0xFFFF5555);
+        graphics.text(client.font, text, x + HudLayout.PAD, y + HudLayout.SINGLE_Y, 0xFFFF5555, true);
     }
 
     public void renderJolt(GuiGraphicsExtractor graphics) {

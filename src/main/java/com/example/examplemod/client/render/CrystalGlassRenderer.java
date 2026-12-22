@@ -307,7 +307,7 @@ public final class CrystalGlassRenderer {
     }
 
     private static void paintHudPlate(Canvas canvas, int width, int height, int accent) {
-        int r = clampRadius(7, width, height);
+        int r = clampRadius(9, width, height);
         canvas.slab(0, 0, width, height, r, glass(0x6A0E1A24, 3.0, r));
         if (width > r * 2) {
             canvas.gradient(r, 2, width - r, height / 2, 0x22FFFFFF, 0x00FFFFFF);

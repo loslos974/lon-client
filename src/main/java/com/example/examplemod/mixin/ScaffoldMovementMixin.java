@@ -17,7 +17,7 @@ public abstract class ScaffoldMovementMixin {
         ),
         index = 2
     )
-    private float tripleT$scaffoldMovementYaw(float vanillaYaw) {
+    private float lonClient$scaffoldMovementYaw(float vanillaYaw) {
         return ScaffoldModule.correctedMovementYaw((Entity) (Object) this, vanillaYaw);
     }
 }

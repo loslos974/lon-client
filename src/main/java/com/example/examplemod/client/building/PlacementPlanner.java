@@ -38,8 +38,7 @@ import net.minecraft.world.phys.Vec3;
 public final class PlacementPlanner {
     public static final int HOTBAR_SIZE = 9;
     private static final int MAIN_INVENTORY_SIZE = 36;
-    private static final int WALK_RADIUS = 13;
-    private static final int HIT_TEST_BUDGET = 40;
+    static final int WALK_RADIUS = 13;
     private static final Direction[] FACES = {
         Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.DOWN
     };
@@ -58,7 +57,8 @@ public final class PlacementPlanner {
     public record MissingMaterial(Item item, int count) {}
 
     /** A null hit means we have a walking goal, not permission to place. */
-    public record Plan(Target target, Shot shot, List<Vec3> route) {
+    public record Plan(Target target, Shot shot, List<Vec3> route, boolean jump) {
+        public Plan(Target target, Shot shot, List<Vec3> route) { this(target, shot, route, false); }
         public BlockHitResult hit() { return this.shot == null ? null : this.shot.hit(); }
     }
 
@@ -66,62 +66,165 @@ public final class PlacementPlanner {
 
     public static Plan find(ClientLevel level, LocalPlayer player, SchematicView source,
                             double reach, boolean autoWalk, boolean bottomUp, boolean inventorySwap,
-                            Map<BlockPos, Long> retryAt, long tick) {
+                            Map<BlockPos, Long> retryAt, long tick, Vec3 focus, boolean fromFar) {
         Map<Item, Integer> available = materials(player, inventorySwap);
         if (available.isEmpty()) return null;
 
         Vec3 eyes = player.getEyePosition();
         List<Target> targets = collect(level, player, source, available, retryAt, eyes, reach, autoWalk);
-        Comparator<Target> distance = Comparator.comparingDouble(t -> FarmPlacement.distanceScore(t, eyes));
+        Comparator<Target> distance = Comparator.comparingDouble(t -> clusterScore(t, eyes, focus, fromFar));
         targets.sort(bottomUp ? Comparator.comparingInt((Target t) -> t.pos.getY())
             .thenComparingInt(FarmPlacement::priority).thenComparing(distance) : distance);
 
-        Plan walk = null;
-        int tested = 0;
-        int paths = 0;
         double near = (reach + 0.87) * (reach + 0.87);
-        for (Target target : targets) {
-            if (bottomUp && walk != null && (target.pos.getY() > walk.target.pos.getY()
-                || FarmPlacement.priority(target) > FarmPlacement.priority(walk.target))) break;
-            boolean nearEnough = Vec3.atCenterOf(target.pos).distanceToSqr(eyes) <= near;
-            boolean attempted = nearEnough && tested < HIT_TEST_BUDGET;
-            if (attempted) {
-                tested++;
-                Shot shot = findShot(level, player, target, reach);
-                if (shot != null) return new Plan(target, shot, List.of());
-            }
-            boolean exploredWalk = autoWalk && walk == null && paths < 3 && hasSupport(level, target);
-            if (exploredWalk) {
-                paths++;
-                List<Vec3> route = findRoute(level, player, target, reach);
-                if (!route.isEmpty()) {
-                    walk = new Plan(target, null, route);
-                    continue;
+        int directCheckedUntil = 0;
+        for (int first = 0; first < targets.size();) {
+            Target lead = targets.get(first);
+            int end = first + 1;
+            while (end < targets.size() && (!bottomUp || targets.get(end).pos.getY() == lead.pos.getY()
+                    && FarmPlacement.priority(targets.get(end)) == FarmPlacement.priority(lead))) end++;
+
+            // Try placements from the current stand across the whole layer before routing.
+            if (first == directCheckedUntil) {
+                while (directCheckedUntil < targets.size()
+                    && (!bottomUp || targets.get(directCheckedUntil).pos.getY() == lead.pos.getY())) {
+                    Target target = targets.get(directCheckedUntil++);
+                    if (Vec3.atCenterOf(target.pos).distanceToSqr(eyes) <= near) {
+                        Shot shot = findShot(level, player, target, reach);
+                        if (shot != null) return new Plan(target, shot, List.of());
+                    }
                 }
             }
-            // Rotate failed probes out of the scan so a dense blocked section can't starve later cells.
-            if (attempted || exploredWalk) retryAt.put(target.pos, tick + 12);
+            if (autoWalk && player.onGround() && (!bottomUp || lead.pos.getY() >= player.getY() + 1)
+                && level.noCollision(player, player.getBoundingBox().expandTowards(0, 1.26, 0))) {
+                Vec3 raised = player.position().add(0, player.getEyeHeight(Pose.CROUCHING) + 1.15, 0);
+                for (Target target : targets.subList(first, end)) {
+                    if (target.pos.getY() < player.getY() + 1 || raised.distanceToSqr(Vec3.atCenterOf(target.pos)) > near) continue;
+                    Shot shot = findShot(level, player, target, reach, raised, player.getInventory().getItem(target.slot), true);
+                    if (shot != null) return new Plan(target, shot, List.of(), true);
+                }
+            }
+            List<Target> walk = new ArrayList<>();
+            if (autoWalk && player.onGround()) {
+                for (Target target : targets.subList(first, end)) {
+                    if (hasSupport(level, target)) walk.add(target);
+                }
+            }
+            if (!walk.isEmpty()) {
+                Plan plan = nearestPlacement(level, player, walk, reach);
+                if (plan != null) return plan;
+                for (Target target : walk) retryAt.put(target.pos, tick + 12);
+            }
+            first = end;
         }
-        return walk;
+        return null;
+    }
+
+    private static Plan nearestPlacement(ClientLevel level, LocalPlayer player, List<Target> targets, double reach) {
+        if (targets.size() == 1) {
+            Target target = targets.getFirst();
+            List<Vec3> route = findRoute(level, player, target, reach);
+            return route.isEmpty() ? null : new Plan(target, null, route);
+        }
+        double crouch = player.getDimensions(Pose.CROUCHING).eyeHeight();
+        double standing = player.getDimensions(Pose.STANDING).eyeHeight();
+        double limit = (reach + 0.87) * (reach + 0.87);
+        int[] probes = new int[targets.size()];
+        Target[] chosen = new Target[1];
+        // Stands arrive in increasing movement cost. Only raycast reachable ones.
+        List<Vec3> route = FarmPathfinder.nearest(player, (feet, avoids) -> {
+            Vec3 low = feet.add(0, crouch, 0);
+            Vec3 high = feet.add(0, standing, 0);
+            for (int i = 0; i < targets.size(); i++) {
+                Target target = targets.get(i);
+                if (probes[i] >= 110) continue;
+                BlockPos pos = target.pos;
+                double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
+                if (Math.min(low.distanceToSqr(x, y, z), high.distanceToSqr(x, y, z)) > limit
+                    || !avoids.test(pos)) continue;
+                probes[i]++;
+                ItemStack stack = player.getInventory().getItem(target.slot);
+                if (findShot(level, player, target, reach, low, stack, true) != null
+                    || FarmPlacement.doubleChest(target.placed)
+                    && findShot(level, player, target, reach, high, stack, false) != null) {
+                    chosen[0] = target;
+                    return true;
+                }
+            }
+            return false;
+        });
+        return route.isEmpty() ? null : new Plan(chosen[0], null, route);
+    }
+
+    /** A cell occupied by the player is excluded from normal placement searches.
+     * Walk clear before previewing it, since vanilla checks the live player box. */
+    public static Plan stepAside(ClientLevel level, LocalPlayer player, SchematicView source,
+                                 boolean inventorySwap, Map<BlockPos, Long> retryAt) {
+        var terrain = new FarmPathfinder.Terrain(player, null);
+        var available = materials(player, inventorySwap);
+        AABB body = player.getBoundingBox().deflate(0.001);
+        for (BlockPos cell : BlockPos.betweenClosed(BlockPos.containing(body.minX, body.minY, body.minZ),
+                BlockPos.containing(body.maxX, body.maxY, body.maxZ))) {
+            BlockPos pos = cell.immutable();
+            if (retryAt.containsKey(pos) || !level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                || !level.getBlockState(pos).canBeReplaced()) continue;
+            BlockState wanted = source.targetAt(pos);
+            if (wanted == null || wanted.isAir() || multiBlock(wanted)) continue;
+            Integer slot = available.get(wanted.getBlock().asItem());
+            if (slot == null) continue;
+            BlockState placed = FarmPlacement.expected(level, source, pos, wanted);
+            if (placed == null) continue;
+            Target target = new Target(pos, wanted, slot, placed);
+            if (!hasSupport(level, target)) continue;
+            Vec3 best = null;
+            double bestScore = Double.POSITIVE_INFINITY;
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos neighbor = pos.relative(direction);
+                Vec3 nominal = new Vec3(neighbor.getX() + 0.5, player.getY(), neighbor.getZ() + 0.5);
+                Vec3 stand = terrain.resolve(nominal, 0.5);
+                if (stand == null || stand.distanceToSqr(player.position()) > 1.75 * 1.75
+                    || terrain.edge(player.position(), stand) == FarmPathfinder.Edge.BLOCKED) continue;
+                double score = FarmPlacement.distanceScore(target, stand);
+                BlockState next = source.targetAt(BlockPos.containing(stand));
+                if (next != null && !next.isAir()) score += 4;
+                if (score < bestScore) {
+                    best = stand;
+                    bestScore = score;
+                }
+            }
+            if (best != null) return new Plan(target, null, List.of(best));
+        }
+        return null;
     }
 
     public static Plan findSupport(ClientLevel level, LocalPlayer player, SchematicView source,
                                    double reach, boolean autoWalk, boolean inventorySwap,
-                                   Map<BlockPos, Long> retryAt, Set<BlockPos> pending) {
+                                   Map<BlockPos, Long> retryAt, Set<BlockPos> pending, Vec3 focus, boolean fromFar) {
         var material = LeafSupport.material(player, inventorySwap);
         if (material == null) return null;
         Vec3 eyes = player.getEyePosition();
         List<Target> targets = collect(level, player, source, materials(player, inventorySwap), Map.of(), eyes, reach, autoWalk);
-        targets.sort(Comparator.comparingDouble(t -> Vec3.atCenterOf(t.pos).distanceToSqr(eyes)));
+        targets.sort(Comparator.comparingDouble(t -> clusterScore(t, eyes, focus, fromFar)));
         int searched = 0;
         for (Target goal : targets) {
             if (pending.contains(goal.pos) || hasSupport(level, goal)) continue;
             Plan support = LeafSupport.find(level, player, source, goal, reach, material.state(), material.slot(), autoWalk,
-                retryAt, pending);
+                false, retryAt, pending);
             if (support != null) return support;
-            if (++searched >= 5) break;
+            if (++searched >= 6) break;
         }
         return null;
+    }
+
+    private static double clusterScore(Target target, Vec3 eyes, Vec3 focus, boolean fromFar) {
+        Vec3 center = Vec3.atCenterOf(target.pos);
+        double eyesScore = FarmPlacement.distanceScore(target, eyes);
+        if (!fromFar || focus == null) {
+            return focus == null ? eyesScore : eyesScore + center.distanceToSqr(focus) * 0.45;
+        }
+        // Place the far side of the build first. Blocks against the player are last so they don't become a wall.
+        double beside = Math.hypot(center.x - eyes.x, center.z - eyes.z);
+        return center.distanceToSqr(focus) * 1.4 + (beside < 2.5 ? 500 : 0) + eyesScore * 0.08;
     }
 
     /** Look at nearby unmet work on the active render layer, not the entire schematic. */
@@ -182,7 +285,7 @@ public final class PlacementPlanner {
             && findClimbGoal(level, player, source, feet, reach, LeafClimb.MAX_STEPS, inventorySwap, false, Set.of()) != null;
     }
 
-    private static Map<Item, Integer> materials(LocalPlayer player, boolean inventorySwap) {
+    static Map<Item, Integer> materials(LocalPlayer player, boolean inventorySwap) {
         Map<Item, Integer> available = new HashMap<>();
         remember(player, available, player.getInventory().getSelectedSlot());
         for (int i = 0; i < (inventorySwap ? MAIN_INVENTORY_SIZE : HOTBAR_SIZE); i++) remember(player, available, i);
@@ -216,6 +319,14 @@ public final class PlacementPlanner {
     }
 
     /** Visits loaded cells only. A caller retaining a position must take an immutable copy. */
+    static boolean inSearchArea(LocalPlayer player, BlockPos pos, double reach) {
+        BlockPos origin = BlockPos.containing(player.getEyePosition());
+        int near = (int) Math.ceil(reach) + 1;
+        int radius = Math.max(WALK_RADIUS, near);
+        return Math.abs(pos.getX() - origin.getX()) <= radius && Math.abs(pos.getZ() - origin.getZ()) <= radius
+            && Math.abs(pos.getY() - origin.getY()) <= near + 4;
+    }
+
     static void visitNearby(ClientLevel level, SchematicView source, Vec3 eyes, double reach,
                             boolean autoWalk, Consumer<BlockPos> visit) {
         int nearRadius = (int) Math.ceil(reach) + 1;
@@ -261,7 +372,7 @@ public final class PlacementPlanner {
         return !matchesState(actual, wanted) && actual.canBeReplaced() && !new AABB(pos).intersects(player.getBoundingBox());
     }
 
-    private static boolean multiBlock(BlockState state) {
+    static boolean multiBlock(BlockState state) {
         return state.getBlock() instanceof DoorBlock || state.getBlock() instanceof BedBlock
             || state.getBlock() instanceof DoublePlantBlock;
     }
@@ -362,11 +473,15 @@ public final class PlacementPlanner {
     }
 
     public static List<Vec3> findRoute(ClientLevel level, LocalPlayer player, Target target, double reach) {
+        return findRoute(level, player, target, reach, null);
+    }
+
+    public static List<Vec3> findRoute(ClientLevel level, LocalPlayer player, Target target, double reach, Vec3 failed) {
         ItemStack stack = player.getInventory().getItem(target.slot);
         if (!suitableStack(player, target, stack)) return List.of();
         double crouchEye = player.getDimensions(Pose.CROUCHING).eyeHeight();
         double standingEye = player.getDimensions(Pose.STANDING).eyeHeight();
-        return routeTo(player, target.pos, reach, feet ->
+        return routeTo(player, target.pos, reach, failed, feet ->
             findShot(level, player, target, reach, feet.add(0, crouchEye, 0), stack, true) != null
             || FarmPlacement.doubleChest(target.placed)
             && level.noCollision(player, player.getDimensions(Pose.STANDING).makeBoundingBox(feet).deflate(0.01))
@@ -374,6 +489,10 @@ public final class PlacementPlanner {
     }
 
     static List<Vec3> routeTo(LocalPlayer player, BlockPos target, double reach, Predicate<Vec3> canAct) {
+        return routeTo(player, target, reach, null, canAct);
+    }
+
+    private static List<Vec3> routeTo(LocalPlayer player, BlockPos target, double reach, Vec3 failed, Predicate<Vec3> canAct) {
         if (!player.onGround()) return List.of();
         int baseY = Mth.floor(player.getY() + 0.11);
         Vec3 center = Vec3.atCenterOf(target);
@@ -388,7 +507,7 @@ public final class PlacementPlanner {
                     Vec3 feet = new Vec3(center.x + x, baseY + dy, center.z + z);
                     if (Math.min(feet.add(0, crouchEye, 0).distanceToSqr(center),
                         feet.add(0, standingEye, 0).distanceToSqr(center)) > limit
-                        || feet.distanceToSqr(player.position()) > 18 * 18
+                        || feet.distanceToSqr(player.position()) > FarmPathfinder.RADIUS * FarmPathfinder.RADIUS
                         || feet.distanceToSqr(player.position()) < 0.05) continue;
                     candidates.add(feet);
                 }
@@ -400,14 +519,14 @@ public final class PlacementPlanner {
         int tested = 0;
         for (Vec3 nominal : candidates) {
             Vec3 feet = FarmPathfinder.resolveStand(player, target, nominal);
-            if (feet == null) continue;
-            if (++tested > 72) break;
+            if (feet == null || feet.equals(failed)) continue;
+            if (++tested > 110) break;
             if (canAct.test(feet)) {
                 stands.add(feet);
                 if (stands.size() >= 16) break;
             }
         }
-        return stands.isEmpty() ? List.of() : FarmPathfinder.find(player, target, stands);
+        return stands.isEmpty() ? List.of() : FarmPathfinder.find(player, target, stands, failed);
     }
 
     private static BlockHitResult findHit(ClientLevel level, LocalPlayer player, Target target, double reach, Vec3 eyes) {
@@ -415,7 +534,7 @@ public final class PlacementPlanner {
         return shot == null ? null : shot.hit;
     }
 
-    private static Shot findShot(ClientLevel level, LocalPlayer player, Target target, double reach, Vec3 eyes) {
+    static Shot findShot(ClientLevel level, LocalPlayer player, Target target, double reach, Vec3 eyes) {
         ItemStack stack = player.getInventory().getItem(target.slot);
         if (!suitableStack(player, target, stack)) return null;
         Shot sneaking = findShot(level, player, target, reach, eyes, stack, true);
@@ -425,6 +544,19 @@ public final class PlacementPlanner {
 
     private static Shot findShot(ClientLevel level, LocalPlayer player, Target target, double reach, Vec3 eyes,
                                  ItemStack stack, boolean sneak) {
+        List<RotationManager.Look> locks = FarmPlacement.placementLooks(target.state, eyes, Vec3.atCenterOf(target.pos));
+        if (!locks.isEmpty()) {
+            for (RotationManager.Look look : locks) {
+                BlockHitResult hit = ray(level, player, eyes, eyes.add(look.direction().scale(reach)));
+                if (hit == null || hit.isInside() || !level.hasChunkAt(hit.getBlockPos())) continue;
+                boolean borders = hit.getBlockPos().equals(target.pos)
+                    || hit.getBlockPos().relative(hit.getDirection()).equals(target.pos);
+                if (!borders || !FarmPlacement.hitHalfOk(target.state, target.pos, hit)) continue;
+                if (wouldPlace(player, target, stack, hit, look, sneak)) return new Shot(hit, sneak);
+            }
+            // Sneaking on a chest partner can set the facing independently of yaw.
+            if (!(target.state.getBlock() instanceof ChestBlock)) return null;
+        }
         for (Direction face : FACES) {
             if (!FarmPlacement.acceptsFace(target.state, face)) continue;
             BlockPos support = target.pos.relative(face.getOpposite());
@@ -435,6 +567,7 @@ public final class PlacementPlanner {
             if (base.canBeReplaced()) continue;
             BlockHitResult hit = faceHit(level, player, eyes, reach, support, base.getShape(level, support).toAabbs(), face,
                 seen -> (seen.getBlockPos().equals(target.pos) || seen.getBlockPos().equals(support) && seen.getDirection() == face)
+                    && FarmPlacement.hitHalfOk(target.state, target.pos, seen)
                     && wouldPlace(player, target, stack, seen, RotationManager.toward(eyes, seen.getLocation()), sneak));
             if (hit != null) return new Shot(hit, sneak);
         }
@@ -471,7 +604,10 @@ public final class PlacementPlanner {
     public static BlockHitResult aimedHit(ClientLevel level, LocalPlayer player, BlockHitResult planned,
                                          RotationManager.Look current, double reach, float tolerance) {
         Vec3 eyes = player.getEyePosition();
-        if (!current.within(RotationManager.toward(eyes, planned.getLocation()), tolerance)) return null;
+        if (!current.within(RotationManager.toward(eyes, planned.getLocation()), tolerance)) {
+            // At straight down, yaw is undefined. The ray must still hit the planned face.
+            if (current.pitch() < 89 || eyes.subtract(planned.getLocation()).horizontalDistanceSqr() > 0.0004) return null;
+        }
         BlockHitResult hit = ray(level, player, eyes, eyes.add(current.direction().scale(reach)));
         return hit != null && !hit.isInside() && hit.getBlockPos().equals(planned.getBlockPos())
             && hit.getDirection() == planned.getDirection() ? hit : null;
@@ -503,7 +639,7 @@ public final class PlacementPlanner {
             if (!raw.canPlace()) return false;
             var context = item.updatePlacementContext(raw);
             if (context == null || !context.getClickedPos().equals(target.pos)) return false;
-            BlockState placed = ((SchematicBlockItemInvoker) item).tripleT$previewPlacementState(context);
+            BlockState placed = ((SchematicBlockItemInvoker) item).lonClient$previewPlacementState(context);
             return placed != null && matchesPlacementState(stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY)
                 .apply(placed), target.placed);
         });

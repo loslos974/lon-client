@@ -1,6 +1,7 @@
 package com.example.examplemod.client.module;
 
 import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -40,11 +41,15 @@ public final class TextStuffModule extends Module {
 
     private final List<Line> lines = new ArrayList<>();
     private int selected;
-    private int x = readInt("text_stuff_x", 14);
-    private int y = readInt("text_stuff_y", 14);
+    private static final int LEGACY_DEFAULT_X = 14;
+    private static final int LEGACY_DEFAULT_Y = 14;
+
+    private int x = readInt("text_stuff_x", -1);
+    private int y = readInt("text_stuff_y", -1);
     private float scale = readFloat("text_stuff_scale", 1.0F);
     private boolean shadow = readBoolean("text_stuff_shadow", true);
     private boolean plate = readBoolean("text_stuff_plate", true);
+    private boolean placed = resolvePlaced();
 
     public TextStuffModule() {
         super("TEXT&STUFF", -1, Category.STREAMING);
@@ -136,16 +141,31 @@ public final class TextStuffModule extends Module {
     }
 
     public int getX() {
-        return this.x;
+        return this.placed ? this.x : Math.max(0, this.x < 0 ? HudLayout.MARGIN : this.x);
     }
 
     public int getY() {
-        return this.y;
+        return this.placed ? this.y : Math.max(0, this.y < 0 ? HudLayout.MARGIN : this.y);
     }
 
     public void setPosition(int x, int y) {
         this.x = Math.max(0, x);
         this.y = Math.max(0, y);
+        this.placed = true;
+    }
+
+    private boolean atDefault() {
+        return !this.placed;
+    }
+
+    private boolean resolvePlaced() {
+        String flag = getSavedSetting("text_stuff_placed");
+        if (flag != null) {
+            return Boolean.parseBoolean(flag);
+        }
+        // Legacy saves that still sit on the old hard-coded corner stay auto-anchored.
+        return this.x >= 0 && this.y >= 0
+            && !(this.x == LEGACY_DEFAULT_X && this.y == LEGACY_DEFAULT_Y);
     }
 
     public void setScale(float scale) {
@@ -156,6 +176,7 @@ public final class TextStuffModule extends Module {
         saveSetting("text_stuff_x", Integer.toString(this.x));
         saveSetting("text_stuff_y", Integer.toString(this.y));
         saveSetting("text_stuff_scale", Float.toString(this.scale));
+        saveSetting("text_stuff_placed", Boolean.toString(this.placed));
     }
 
     public int getScaledWidth(Font font) {
@@ -180,8 +201,25 @@ public final class TextStuffModule extends Module {
             return;
         }
         Font font = client.font;
+        int drawX;
+        int drawY;
+        int scaledW = this.getScaledWidth(font);
+        int scaledH = this.getScaledHeight(font);
+        if (this.atDefault() && !editorPreview) {
+            if (!HudLayout.claim(HudLayout.TEXT_STUFF, scaledW, scaledH)) {
+                return;
+            }
+            drawX = HudLayout.x(HudLayout.TEXT_STUFF);
+            drawY = HudLayout.y(HudLayout.TEXT_STUFF);
+        } else {
+            drawX = this.getX();
+            drawY = this.getY();
+            if (!editorPreview && this.placed) {
+                HudLayout.obstacle(drawX, drawY, scaledW, scaledH);
+            }
+        }
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x, this.y);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(this.scale, this.scale);
         this.drawBlock(graphics, font, 0, 0);
         graphics.pose().popMatrix();
@@ -198,7 +236,7 @@ public final class TextStuffModule extends Module {
         int textX = originX + (this.plate ? 4 : 0);
         int textY = originY + (this.plate ? 3 : 0);
         if (this.plate) {
-            ClickGuiScreen.drawStyledPlate(graphics, originX, originY, width, height, this.getColor());
+            HudLayout.plate(graphics, originX, originY, width, height, this.getColor());
         }
         int cursorY = textY;
         boolean any = false;

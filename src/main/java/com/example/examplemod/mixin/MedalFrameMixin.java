@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MedalFrameMixin {
 
     @Inject(method = "render", at = @At("RETURN"))
-    private void tripleT$splitCaptureFrame(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo callback) {
+    private void lonClient$splitCaptureFrame(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo callback) {
         com.example.examplemod.client.media.GameRecorder.capture();
         CaptureFrame.finishFrame();
     }

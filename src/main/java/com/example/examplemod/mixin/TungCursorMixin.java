@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TungCursorMixin {
 
     @Inject(method = "select", at = @At("HEAD"), cancellable = true)
-    private void tripleT$useTungCursor(Window window, CallbackInfo callback) {
+    private void lonClient$useTungCursor(Window window, CallbackInfo callback) {
         if (TungCursors.replace((CursorType) (Object) this, window)) {
             callback.cancel();
         }

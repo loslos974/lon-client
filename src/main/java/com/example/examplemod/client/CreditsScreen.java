@@ -1,47 +1,40 @@
 package com.example.examplemod.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** Thanks for the projects this client builds on. */
-public final class CreditsScreen extends Screen {
+public final class CreditsScreen extends StudioScreen {
     private static final String[] LINES = {
         "OpSec",
         "ViaFabricPlus",
         "Shulker Box Tooltip"
     };
 
-    private final Screen parent;
-
     public CreditsScreen(Screen parent) {
-        super(Component.literal("Credits"));
-        this.parent = parent;
+        super(Component.literal("Credits"), parent);
     }
 
     @Override
     protected void init() {
-        this.addRenderableWidget(Button.builder(Component.literal("Back"), button -> this.onClose())
-            .bounds(this.width / 2 - 40, this.height / 2 + 72, 80, 20).build());
+        this.layoutWindow(360, 240);
+        this.buildHeader("THANKS", null, 0, index -> {
+        });
+        this.addRenderableWidget(StudioButton.themed(this.winX + (this.winW - 80) / 2,
+            this.winY + this.winH - StudioUi.PAD - StudioUi.CONTROL_H, 80, StudioUi.CONTROL_H, "BACK", true,
+            button -> this.onClose()));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0xC0101824);
-        graphics.centeredText(this.font, "THANKS", this.width / 2, this.height / 2 - 70, 0xFFF4FBFF);
-        int y = this.height / 2 - 36;
+        this.beginFrame(graphics);
+        int y = this.bodyY + 8;
         for (String line : LINES) {
-            graphics.centeredText(this.font, line, this.width / 2, y, 0xFF9ED4E4);
+            StudioUi.labelCentered(graphics, this.font, line, this.winX + this.winW / 2, y, this.bodyW, StudioUi.ACCENT);
             y += 22;
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-    }
-
-    @Override
-    public void onClose() {
-        if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.parent);
-        }
+        this.endFrame(graphics);
     }
 }

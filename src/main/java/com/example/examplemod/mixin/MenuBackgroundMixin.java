@@ -28,7 +28,7 @@ public abstract class MenuBackgroundMixin {
             target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"
         )
     )
-    private void tripleT$drawMenuBackground(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    private void lonClient$drawMenuBackground(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         if (screen instanceof LevelLoadingScreen || this.minecraft == null || this.minecraft.level == null) {
             MenuBackground.draw(graphics, screen.width, screen.height);
             return;
@@ -37,7 +37,7 @@ public abstract class MenuBackgroundMixin {
     }
 
     @Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
-    private void tripleT$skipPanorama(GuiGraphicsExtractor graphics, float delta, CallbackInfo callback) {
+    private void lonClient$skipPanorama(GuiGraphicsExtractor graphics, float delta, CallbackInfo callback) {
         if (this.minecraft == null || this.minecraft.level == null) {
             callback.cancel();
         }

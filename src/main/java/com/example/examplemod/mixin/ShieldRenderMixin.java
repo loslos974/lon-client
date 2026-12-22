@@ -28,13 +28,13 @@ public abstract class ShieldRenderMixin {
         at = @At("HEAD"),
         argsOnly = true
     )
-    private boolean tripleT$disableShieldGlint(boolean hasGlint) {
+    private boolean lonClient$disableShieldGlint(boolean hasGlint) {
         return false;
     }
 
     @Inject(method = "submit(Lnet/minecraft/core/component/DataComponentMap;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IIZI)V",
         at = @At("HEAD"), cancellable = true)
-    private void tripleT$useLocalShield(DataComponentMap components, PoseStack poseStack,
+    private void lonClient$useLocalShield(DataComponentMap components, PoseStack poseStack,
                                         SubmitNodeCollector collector, int packedLight, int packedOverlay,
                                         boolean hasGlint, int seed, CallbackInfo callback) {
         Identifier texture = CosmeticManager.getShieldTexture();

@@ -13,14 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ContainerEventHandler.class)
 public interface MenuEditDragMixin {
     @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
-    private void tripleT$menuDrag(MouseButtonEvent event, double dragX, double dragY, CallbackInfoReturnable<Boolean> callback) {
+    private void lonClient$menuDrag(MouseButtonEvent event, double dragX, double dragY, CallbackInfoReturnable<Boolean> callback) {
         if ((Object) this instanceof TitleScreen title && MenuLayout.onDrag(title, event.x(), event.y())) {
             callback.setReturnValue(true);
         }
     }
 
     @Inject(method = "mouseReleased", at = @At("HEAD"))
-    private void tripleT$menuDragRelease(MouseButtonEvent event, CallbackInfoReturnable<Boolean> callback) {
+    private void lonClient$menuDragRelease(MouseButtonEvent event, CallbackInfoReturnable<Boolean> callback) {
         if ((Object) this instanceof TitleScreen) {
             MenuLayout.onRelease();
         }

@@ -20,7 +20,7 @@ public final class MovementAssist {
     private MovementAssist() {
     }
 
-    public static void afterKeys(ClientInput input) {
+    public static void afterKeys(ClientInput input, boolean builderSneak) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;
         if (player == null || client.options == null || client.getWindow() == null) {
@@ -31,6 +31,8 @@ public final class MovementAssist {
         if (originalPresses == null) {
             return;
         }
+        // Preserve deliberate jumps and releases of sneak for chest auto-merging.
+        if (ModuleManager.SCHEMATIC_BUILDER.ownsMovement(client)) return;
         Input presses = ModuleManager.W_TAP_RECODE.apply(player, originalPresses);
         boolean forward = presses.forward();
         boolean back = presses.backward();
@@ -54,7 +56,7 @@ public final class MovementAssist {
             shift = down(client, client.options.keyShift);
             sprint = down(client, client.options.keySprint);
         }
-        shift = ModuleManager.TOGGLE_SNEAK.sneak(shift);
+        shift = ModuleManager.TOGGLE_SNEAK.sneak(shift && !builderSneak) || builderSneak;
         if (ModuleManager.SAFE_WALK.isEnabled() && !shift && player.onGround() && !player.getAbilities().flying
             && (forward || back || left || right) && edgeAhead(player)) {
             shift = true;
@@ -79,7 +81,7 @@ public final class MovementAssist {
         if (mapping == null || mapping.isUnbound()) {
             return false;
         }
-        InputConstants.Key key = ((KeyMappingAccessor) mapping).tripleT$boundKey();
+        InputConstants.Key key = ((KeyMappingAccessor) mapping).lonClient$boundKey();
         long window = client.getWindow().handle();
         if (key.getType() == InputConstants.Type.MOUSE) {
             return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;

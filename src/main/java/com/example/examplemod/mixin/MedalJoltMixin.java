@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MedalJoltMixin {
 
     @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("RETURN"))
-    private void tripleT$medalJoltOnTop(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta,
+    private void lonClient$medalJoltOnTop(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta,
                                         CallbackInfo callback) {
         ModuleManager.MEDAL_WARN.renderJolt(graphics);
     }

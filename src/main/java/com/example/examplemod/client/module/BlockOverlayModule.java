@@ -130,8 +130,8 @@ public final class BlockOverlayModule extends Module {
         AABB renderBox = this.box;
         float breaking = 0.0F;
         if (this.miningProgress && targetPos != null && client.gameMode instanceof BlockOverlayGameModeAccessor access
-            && targetPos.equals(access.tripleT$destroyBlockPos())) {
-            breaking = Math.max(0.0F, Math.min(1.0F, access.tripleT$destroyProgress()));
+            && targetPos.equals(access.lonClient$destroyBlockPos())) {
+            breaking = Math.max(0.0F, Math.min(1.0F, access.lonClient$destroyProgress()));
         }
         if (drawFill && this.fillOpacity > 0) {
             int alpha = Math.max(1, Math.round(Math.min(65.0F, this.fillOpacity + breaking * 45.0F) * 2.55F * fade));

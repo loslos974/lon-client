@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.BiPredicate;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -18,15 +20,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Bounded, read-only path search for a grounded player using vanilla movement. */
 public final class FarmPathfinder {
-    private static final int RADIUS = 18, MAX_VISITED = 1000;
+    static final int RADIUS = 22;
+    private static final int MAX_VISITED = 1600;
     // One nominal block up from a recessed surface can be more than 1.0 in world Y
     // (e.g. 1.125 chest -> full block). Leave margin below the ordinary ~1.252 jump apex.
     static final double EPS = 0.0001, MAX_STEP = 1.1875, MAX_DROP = 2.0, WALK_STEP = 0.6;
     private static final double JUMP_CLEARANCE = 1.26, NOMINAL_FLOOR_DEPTH = 0.5, VERTICAL_COST = 0.5;
     private static final int[][] CARDINAL = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    private static final int[][] DIAGONAL = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
     private FarmPathfinder() {}
 
@@ -36,8 +41,33 @@ public final class FarmPathfinder {
      * omits the current position, and is immutable.
      */
     public static List<Vec3> find(LocalPlayer player, BlockPos avoid, Collection<Vec3> stands) {
+        return find(player, avoid, stands, null);
+    }
+
+    static List<Vec3> find(LocalPlayer player, BlockPos avoid, Collection<Vec3> stands, Vec3 failed) {
         if (stands.isEmpty() || !player.onGround()) return List.of();
-        return new Search(player, avoid).find(stands);
+        return find(new Terrain(player, avoid), player.position(), stands, failed);
+    }
+
+    static List<Vec3> find(Terrain terrain, Vec3 start, Collection<Vec3> stands, Vec3 failed) {
+        Search search = new Search(terrain, start);
+        search.failed = failed;
+        return search.find(stands);
+    }
+
+    /** One uniform-cost traversal for all placement targets in a build-order group. */
+    static List<Vec3> nearest(LocalPlayer player, BiPredicate<Vec3, Predicate<BlockPos>> usable) {
+        if (!player.onGround()) return List.of();
+        Search search = new Search(new Terrain(player, null), player.position());
+        if (search.terrain.resolve(search.start, EPS) == null) return List.of();
+        return search.traverse(node -> usable.test(node.feet(), pos -> {
+            AABB cell = new AABB(pos);
+            for (Node n = node; n.previous() != null; n = n.previous()) {
+                AABB body = search.terrain.body;
+                if (body.move(n.feet()).minmax(body.move(n.previous().feet())).intersects(cell)) return false;
+            }
+            return true;
+        }));
     }
 
     /** Resolve a planner's nominal feet height to a real surface before testing placement rays. */
@@ -51,6 +81,7 @@ public final class FarmPathfinder {
     private static final class Search {
         private final Terrain terrain;
         private final Vec3 start;
+        private Vec3 failed;
         private final Set<Vec3> goals = new HashSet<>();
         private final Map<BlockPos, List<Vec3>> landings = new HashMap<>();
         private final Map<Vec3, Boolean> standable = new HashMap<>();
@@ -58,9 +89,9 @@ public final class FarmPathfinder {
         private final PriorityQueue<Node> open = new PriorityQueue<>(
             Comparator.comparingDouble(Node::estimate).thenComparingDouble(node -> -node.cost()));
 
-        private Search(LocalPlayer player, BlockPos avoid) {
-            this.terrain = new Terrain(player, avoid);
-            this.start = player.position();
+        private Search(Terrain terrain, Vec3 start) {
+            this.terrain = terrain;
+            this.start = start;
         }
 
         private List<Vec3> find(Collection<Vec3> stands) {
@@ -79,7 +110,10 @@ public final class FarmPathfinder {
                 if (highest != null && highest.distanceToSqr(this.start) > EPS * EPS) this.goals.add(highest);
             }
             if (this.goals.isEmpty()) return List.of();
+            return this.traverse(node -> this.goals.contains(node.feet()));
+        }
 
+        private List<Vec3> traverse(Predicate<Node> usable) {
             this.offer(this.start, 0.0, null);
             int visited = 0;
             while (!this.open.isEmpty() && visited < MAX_VISITED) {
@@ -87,13 +121,16 @@ public final class FarmPathfinder {
                 Vec3 feet = node.feet();
                 if (this.best.get(feet) != node) continue;
                 visited++;
-                if (this.goals.contains(feet)) return route(node);
+                if (node.previous() != null && usable.test(node)) return route(node);
 
                 int x = Mth.floor(feet.x), z = Mth.floor(feet.z);
                 // The actual starting pose need not be centered. Try both a direct exit
                 // and recentering in its own column, without allowing a same-column jump.
                 if (node.previous() == null) this.expand(node, x, z, true);
                 for (int[] direction : CARDINAL) {
+                    this.expand(node, x + direction[0], z + direction[1], false);
+                }
+                for (int[] direction : DIAGONAL) {
                     this.expand(node, x + direction[0], z + direction[1], false);
                 }
             }
@@ -103,9 +140,12 @@ public final class FarmPathfinder {
         private void expand(Node node, int x, int z, boolean sameColumn) {
             Vec3 from = node.feet();
             for (Vec3 to : this.landings(x, from.y, z)) {
+                // A failed intermediate node is unavailable. A failed final jump can
+                // still be reached from another adjacent block after a detour.
+                if (to.equals(this.failed) && (node.previous() == null || !this.goals.contains(to))) continue;
+                if (Math.hypot(to.x - from.x, to.z - from.z) > 1.75) continue;
                 double rise = to.y - from.y;
-                if (sameColumn ? Math.abs(rise) > WALK_STEP + EPS
-                    : rise > MAX_STEP + EPS || rise < -MAX_DROP - EPS) continue;
+                if (sameColumn ? Math.abs(rise) > WALK_STEP + EPS : !reachableRise(from.y, to.y)) continue;
                 double cost = node.cost() + distance(from, to) + (Math.abs(rise) > WALK_STEP + EPS ? 0.5 : 0.0);
                 Node known = this.best.get(to);
                 if ((known == null || cost < known.cost()) && this.terrain.edge(from, to) != Edge.BLOCKED) {
@@ -115,7 +155,7 @@ public final class FarmPathfinder {
         }
 
         private void offer(Vec3 feet, double cost, Node previous) {
-            double heuristic = Double.POSITIVE_INFINITY;
+            double heuristic = this.goals.isEmpty() ? 0.0 : Double.POSITIVE_INFINITY;
             for (Vec3 goal : this.goals) heuristic = Math.min(heuristic, distance(feet, goal));
             Node node = new Node(feet, cost, cost + heuristic, previous);
             this.best.put(feet, node);
@@ -146,18 +186,33 @@ public final class FarmPathfinder {
 
     enum Edge { BLOCKED, WALK, JUMP }
 
-    /** Shared live collision rules. No build plan or schematic blocks are substituted for world blocks. */
+    static boolean reachableRise(double from, double to) {
+        // Use actual sole heights. A chest at 0.875 and a step at 2.0 are one jump apart.
+        double rise = to - from;
+        return rise <= MAX_STEP + EPS && rise >= -MAX_DROP - EPS;
+    }
+
+    /** The search, step preview and steering use the same view of the collision surfaces. */
+    interface CollisionSpace {
+        boolean clear(AABB box);
+        boolean loadedWithinBorder(AABB box);
+        boolean farmland(BlockPos block);
+        Iterable<VoxelShape> collisions(AABB box);
+    }
+
     static final class Terrain {
-        private final LocalPlayer player;
-        private final Level level;
+        private final CollisionSpace space;
         private final AABB body, avoid;
 
         Terrain(LocalPlayer player, BlockPos avoid) {
-            this.player = player;
-            this.level = player.level();
             // Walking releases precision sneak; test clearance at the height the player will actually use.
-            this.body = player.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.ZERO);
-            this.avoid = new AABB(avoid);
+            this(new LiveSpace(player, player.level()), player.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.ZERO), avoid);
+        }
+
+        Terrain(CollisionSpace space, AABB body, BlockPos avoid) {
+            this.space = space;
+            this.body = body;
+            this.avoid = avoid == null ? null : new AABB(avoid);
         }
 
         Vec3 resolve(Vec3 nominal, double depth) {
@@ -172,10 +227,24 @@ public final class FarmPathfinder {
 
         private boolean fits(Vec3 feet) { return this.clear(this.body.move(feet)); }
 
+        /** Check the whole jump before spending a block. The future floor is still air. */
+        boolean canJumpToStep(Vec3 from, Vec3 to) {
+            return to.y > from.y + WALK_STEP && reachableRise(from.y, to.y)
+                && from.subtract(to).horizontalDistanceSqr() <= 1.75 * 1.75
+                && Double.isFinite(this.jumpApex(from, to));
+        }
+
+        private double jumpApex(Vec3 from, Vec3 to) {
+            double apex = from.y + JUMP_CLEARANCE;
+            if (this.clearTransfer(from, to, apex)) return apex;
+            // A low ceiling can clip the apex while leaving enough room to clear the lip.
+            double clipped = Math.max(to.y + 0.06, from.y + 1.12);
+            return this.clearTransfer(from, to, clipped) ? clipped : Double.NaN;
+        }
+
         Edge edge(Vec3 from, Vec3 to) {
             double rise = to.y - from.y;
-            if (rise > MAX_STEP + EPS || rise < -MAX_DROP - EPS
-                || Math.ceil(to.y - EPS) - Math.ceil(from.y - EPS) > 1) return Edge.BLOCKED;
+            if (!reachableRise(from.y, to.y)) return Edge.BLOCKED;
             double high = Math.max(from.y, to.y), low = Math.min(from.y, to.y);
             double transferY = high;
             Edge motion = Edge.WALK;
@@ -185,16 +254,13 @@ public final class FarmPathfinder {
                     transferY = from.y + WALK_STEP;
                 } else {
                     if (rise <= EPS) return Edge.BLOCKED;
-                    // A ceiling three blocks above the departure floor clips the jump
-                    // apex, but still leaves room to clear a full step.
-                    transferY = from.y + JUMP_CLEARANCE;
-                    if (!this.clearTransfer(from, to, transferY)
-                        && !this.clearTransfer(from, to, Math.max(to.y + 0.06, from.y + 1.12))) return Edge.BLOCKED;
+                    transferY = this.jumpApex(from, to);
+                    if (!Double.isFinite(transferY)) return Edge.BLOCKED;
                     motion = Edge.JUMP;
                 }
             }
             if (transferY - to.y > MAX_DROP + EPS || transferY - to.y > 0.5 + EPS
-                && this.level.getBlockState(BlockPos.containing(to.x, to.y - EPS, to.z)).is(Blocks.FARMLAND)) {
+                && this.space.farmland(BlockPos.containing(to.x, to.y - EPS, to.z))) {
                 return Edge.BLOCKED;
             }
             for (int i = 1; i < 4; i++) {
@@ -206,7 +272,7 @@ public final class FarmPathfinder {
 
         boolean safeSteer(Vec3 from, Vec3 projected, Vec3 to, boolean grounded) {
             AABB swept = this.body.move(from).minmax(this.body.move(projected));
-            if (this.avoid.intersects(swept) || !this.loadedWithinBorder(swept)) return false;
+            if ((this.avoid != null && this.avoid.intersects(swept)) || !this.space.loadedWithinBorder(swept)) return false;
             // While airborne the sole is supposed to be unsupported. Continue steering toward the
             // validated landing; using the current feet height as a floor probe cancels real jumps.
             return !grounded || !this.floorTops(projected.x, projected.z, Math.min(from.y, to.y) - EPS,
@@ -236,14 +302,13 @@ public final class FarmPathfinder {
         }
 
         private List<Double> floorTops(double x, double z, double low, double high) {
-            if (high < this.level.getMinY() || low > this.level.getMaxY()) return List.of();
             // Vanilla lands on anything touching the sole, not just what's below its center.
             // This matters when starting off-center on a chest edge or on the rim of a hopper.
             AABB probe = new AABB(x + this.body.minX + EPS, low - EPS, z + this.body.minZ + EPS,
                 x + this.body.maxX - EPS, high + EPS, z + this.body.maxZ - EPS);
-            if (!this.loadedWithinBorder(probe)) return List.of();
+            if (!this.space.loadedWithinBorder(probe)) return List.of();
             List<Double> tops = new ArrayList<>();
-            for (var shape : this.level.getBlockCollisions(this.player, probe)) {
+            for (var shape : this.space.collisions(probe)) {
                 for (AABB surface : shape.toAabbs()) {
                     if (surface.maxY >= low - EPS && surface.maxY <= high + EPS && surface.intersects(probe)
                         && !tops.contains(surface.maxY)) tops.add(surface.maxY);
@@ -253,9 +318,24 @@ public final class FarmPathfinder {
         }
 
         private boolean clear(AABB box) {
+            return (this.avoid == null || !this.avoid.intersects(box)) && this.space.clear(box);
+        }
+    }
+
+    private record LiveSpace(LocalPlayer player, Level level) implements CollisionSpace {
+        @Override public boolean farmland(BlockPos block) {
+            return level.getBlockState(block).is(Blocks.FARMLAND);
+        }
+
+        @Override public Iterable<VoxelShape> collisions(AABB box) {
+            if (box.maxY < level.getMinY() || box.minY > level.getMaxY()) return List.of();
+            return level.getBlockCollisions(player, box);
+        }
+
+        @Override public boolean clear(AABB box) {
             int minY = Mth.floor(box.minY), maxY = Mth.floor(Math.nextDown(box.maxY));
             if (this.level.isOutsideBuildHeight(minY) || this.level.isOutsideBuildHeight(maxY)
-                || this.avoid.intersects(box) || !this.loadedWithinBorder(box)
+                || !this.loadedWithinBorder(box)
                 || !this.level.noCollision(this.player, box.deflate(EPS))) return false;
             BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
             for (int x = Mth.floor(box.minX); x <= Mth.floor(Math.nextDown(box.maxX)); x++) {
@@ -271,7 +351,7 @@ public final class FarmPathfinder {
             return true;
         }
 
-        private boolean loadedWithinBorder(AABB box) {
+        @Override public boolean loadedWithinBorder(AABB box) {
             var border = this.level.getWorldBorder();
             if (box.minX < border.getMinX() || box.maxX > border.getMaxX()
                 || box.minZ < border.getMinZ() || box.maxZ > border.getMaxZ()) return false;
@@ -288,7 +368,7 @@ public final class FarmPathfinder {
     }
 
     private static double distance(Vec3 from, Vec3 to) {
-        return Math.abs(from.x - to.x) + Math.abs(from.z - to.z) + VERTICAL_COST * Math.abs(from.y - to.y);
+        return Math.hypot(from.x - to.x, from.z - to.z) + VERTICAL_COST * Math.abs(from.y - to.y);
     }
 
     private static List<Vec3> route(Node node) {

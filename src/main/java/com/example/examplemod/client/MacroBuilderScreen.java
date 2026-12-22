@@ -278,20 +278,18 @@ public final class MacroBuilderScreen extends Screen {
         this.measure();
         BlurManager.blurBeforeGlassLayer(graphics);
         float shown = ClientPreferences.anim("fade") ? GuiMotion.cream(this.reveal) : 1.0F;
-        int dim = Math.round(32.0F * shown);
-        graphics.fill(0, 0, this.width, this.height, (dim << 24) | 0x040A14);
-        int accent = ClickGuiScreen.styleAccent();
-        int ink = ClickGuiScreen.hudTextColor();
-        ClickGuiScreen.drawStyledPlate(graphics, this.panelX, this.panelY, this.panelW, this.panelH, accent);
-        ClickGuiScreen.drawStyledPlate(graphics, this.stepsX, this.bodyY, this.stepsW, this.stepsH, accent);
-        ClickGuiScreen.drawStyledPlate(graphics, this.rightX, this.paletteY, this.rightW, this.paletteH, accent);
-        ClickGuiScreen.drawStyledPlate(graphics, this.rightX, this.inspectY, this.rightW, this.inspectH, accent);
-        graphics.text(this.font, this.macro == null ? "MACRO" : this.macro.name, this.panelX + 14, this.panelY + 6, accent, false);
-        graphics.text(this.font, this.elseSteps == null ? "STEPS" : this.branchTitle, this.stepsX + 8, this.bodyY + 6, ink, false);
-        graphics.text(this.font, "ADD", this.rightX + 8, this.paletteY + 6, ink, false);
+        StudioUi.scrim(graphics, this.width, this.height, Math.max(0.25F, shown));
+        int ink = StudioUi.bodyInk();
+        StudioUi.window(graphics, this.panelX, this.panelY, this.panelW, this.panelH, 1.0F);
+        StudioUi.panel(graphics, this.stepsX, this.bodyY, this.stepsW, this.stepsH);
+        StudioUi.panel(graphics, this.rightX, this.paletteY, this.rightW, this.paletteH);
+        StudioUi.panel(graphics, this.rightX, this.inspectY, this.rightW, this.inspectH);
+        StudioUi.title(graphics, this.font, this.macro == null ? "MACRO" : this.macro.name, this.panelX + 14, this.panelY + 6, this.panelW - 28);
+        StudioUi.label(graphics, this.font, this.elseSteps == null ? "STEPS" : this.branchTitle, this.stepsX + 8, this.bodyY + 6, this.stepsW - 16, ink);
+        StudioUi.label(graphics, this.font, "ADD", this.rightX + 8, this.paletteY + 6, this.rightW - 16, ink);
         MacroStep selectedStep = this.selectedStep();
         MacroKind selectedKind = selectedStep == null ? null : MacroKind.from(selectedStep.type);
-        graphics.text(this.font, selectedKind == null ? "Select a step" : selectedKind.title, this.rightX + 8, this.inspectY + 6, ink, false);
+        StudioUi.label(graphics, this.font, selectedKind == null ? "Select a step" : selectedKind.title, this.rightX + 8, this.inspectY + 6, this.rightW - 16, ink);
         for (Spot spot : this.buildSpots()) {
             boolean inside = spot.id.startsWith("step:")
                 && mouseX >= spot.x && mouseX < spot.x + spot.w && mouseY >= spot.y && mouseY < spot.y + spot.h;
@@ -306,13 +304,13 @@ public final class MacroBuilderScreen extends Screen {
                 graphics.pose().translate(0.0F, slide);
             }
             boolean active = this.active(spot);
-            ClickGuiScreen.paintMenuPlate(graphics, spot.x, spot.y, spot.w, spot.h, active);
+            StudioUi.row(graphics, spot.x, spot.y, spot.w, spot.h, active, hover);
             int color = spot.id.startsWith("step:") && this.stepIndex(spot) == this.selected
-                ? ClickGuiScreen.styleAccent() : ClickGuiScreen.menuInk(active);
+                ? StudioUi.titleInk() : (active ? StudioUi.titleInk() : StudioUi.bodyInk());
             if (spot.id.startsWith("step:")) {
-                graphics.text(this.font, this.fit(spot.label, spot.w - 12), spot.x + 8, spot.y + 5, color, false);
+                StudioUi.label(graphics, this.font, spot.label, spot.x + 8, spot.y + 5, spot.w - 12, color);
             } else {
-                graphics.centeredText(this.font, spot.label, spot.x + spot.w / 2, spot.y + 5, ClickGuiScreen.menuInk(active));
+                StudioUi.labelCentered(graphics, this.font, spot.label, spot.x + spot.w / 2, spot.y + 5, spot.w - 4, color);
             }
             if (lifted || hover > 0.01F) {
                 graphics.pose().popMatrix();
@@ -327,17 +325,17 @@ public final class MacroBuilderScreen extends Screen {
         if (kind == null || step == null) {
             return;
         }
-        int ink = ClickGuiScreen.hudTextColor();
+        int ink = StudioUi.bodyInk();
         if (this.amountY >= 0) {
-            graphics.text(this.font, kind == MacroKind.AIM ? "FWD" : kind.amountLabel(step),
-                this.rightX + 8, this.amountY + 5, ink, false);
+            StudioUi.label(graphics, this.font, kind == MacroKind.AIM ? "FWD" : kind.amountLabel(step),
+                this.rightX + 8, this.amountY + 5, this.rightW - 16, ink);
         }
         if (kind == MacroKind.AIM) {
-            graphics.text(this.font, "BACK", this.rightX + 8, this.amount2Y + 5, ink, false);
-            graphics.text(this.font, "LEFT", this.rightX + 8, this.amount3Y + 5, ink, false);
-            graphics.text(this.font, "RIGHT", this.rightX + 8, this.amount4Y + 5, ink, false);
+            StudioUi.label(graphics, this.font, "BACK", this.rightX + 8, this.amount2Y + 5, this.rightW - 16, ink);
+            StudioUi.label(graphics, this.font, "LEFT", this.rightX + 8, this.amount3Y + 5, this.rightW - 16, ink);
+            StudioUi.label(graphics, this.font, "RIGHT", this.rightX + 8, this.amount4Y + 5, this.rightW - 16, ink);
         } else if (this.amount2Y >= 0) {
-            graphics.text(this.font, kind.amount2Label(), this.rightX + 8, this.amount2Y + 5, ink, false);
+            StudioUi.label(graphics, this.font, kind.amount2Label(), this.rightX + 8, this.amount2Y + 5, this.rightW - 16, ink);
         }
     }
 
@@ -921,20 +919,6 @@ public final class MacroBuilderScreen extends Screen {
             }
         }
         return options[0];
-    }
-
-    private String fit(String text, int width) {
-        if (text == null) {
-            return "";
-        }
-        if (this.font.width(text) <= width) {
-            return text;
-        }
-        String trimmed = text;
-        while (trimmed.length() > 1 && this.font.width(trimmed + "...") > width) {
-            trimmed = trimmed.substring(0, trimmed.length() - 1);
-        }
-        return trimmed + "...";
     }
 
     private static final class Spot {

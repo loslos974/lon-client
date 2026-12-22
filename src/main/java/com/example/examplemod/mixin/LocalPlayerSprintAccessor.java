@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(LocalPlayer.class)
 public interface LocalPlayerSprintAccessor {
     @Accessor("wasSprinting")
-    boolean tripleT$wasSprinting();
+    boolean lonClient$wasSprinting();
 }

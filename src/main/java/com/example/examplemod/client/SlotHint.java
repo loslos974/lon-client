@@ -21,7 +21,7 @@ public final class SlotHint {
         String slotText = "--";
         if (client != null && client.player != null && client.player.containerMenu != null
             && client.gui.screen() instanceof AbstractContainerScreen<?> handled) {
-            Slot focused = ((com.example.examplemod.mixin.HoveredSlotAccessor) handled).tripleT$hoveredSlot();
+            Slot focused = ((com.example.examplemod.mixin.HoveredSlotAccessor) handled).lonClient$hoveredSlot();
             if (focused != null) {
                 slotText = Integer.toString(toUserVisibleSlot(client, focused.index));
             }

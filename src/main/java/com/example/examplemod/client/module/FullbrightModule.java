@@ -15,7 +15,7 @@ public final class FullbrightModule extends Module {
     private int brightnessPercent = 100;
 
     public FullbrightModule() {
-        super("Fullbright");
+        super("Fullbright", -1, Category.AMBIENCE);
         this.loadSettings();
     }
 

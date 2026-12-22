@@ -29,13 +29,14 @@ public final class CrosshairEditorScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0xE0101418);
+        StudioUi.scrim(graphics, this.width, this.height, 1.0F);
         int panel = Math.min(420, this.width - 24);
         int left = (this.width - panel) / 2;
         int top = Math.max(16, (this.height - 360) / 2);
-        ClickGuiScreen.paintMenuPlate(graphics, left, top, panel, 340, true);
-        graphics.text(this.font, "CROSSHAIR", left + 16, top + 14, ClickGuiScreen.menuInk(true), true);
-        graphics.text(this.font, "Left paint  ·  right erase", left + 110, top + 14, 0xFF9FB1C2, false);
+        StudioUi.window(graphics, left, top, panel, 340, 1.0F);
+        StudioUi.title(graphics, this.font, "CROSSHAIR", left + 16, top + 14, 90);
+        StudioUi.label(graphics, this.font, "Left paint  \u00b7  right erase", left + 110, top + 14, panel - 130, StudioUi.muted());
+        StudioUi.rule(graphics, left + StudioUi.PAD, left + panel - StudioUi.PAD, top + StudioUi.TITLE_H);
 
         this.cell = Math.max(8, Math.min(16, (panel - 180) / HudModule.CROSSHAIR_GRID));
         int grid = this.cell * HudModule.CROSSHAIR_GRID;
@@ -67,11 +68,11 @@ public final class CrosshairEditorScreen extends Screen {
             }
         }
         int eraserX = left + 16 + COLORS.length * 28;
-        ClickGuiScreen.drawMenuButton(graphics, this.font, eraserX, paletteY, 54, 22, "ERASE", this.erasing);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + 16, paletteY + 34, 70, 20,
-            "PX " + this.hud.getCrosshairPixelScale(), false);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + 92, paletteY + 34, 80, 20, "CLEAR", false);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + panel - 96, paletteY + 34, 80, 20, "DONE", true);
+        StudioUi.button(graphics, this.font, eraserX, paletteY, 54, StudioUi.CONTROL_H, "ERASE", this.erasing ? 1.0F : 0.0F, 0.0F, true);
+        StudioUi.button(graphics, this.font, left + 16, paletteY + 34, 70, StudioUi.CONTROL_H,
+            "PX " + this.hud.getCrosshairPixelScale(), 0.0F, 0.0F, true);
+        StudioUi.button(graphics, this.font, left + 92, paletteY + 34, 80, StudioUi.CONTROL_H, "CLEAR", 0.0F, 0.0F, true);
+        StudioUi.button(graphics, this.font, left + panel - 96, paletteY + 34, 80, StudioUi.CONTROL_H, "DONE", 1.0F, 0.0F, true);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
@@ -92,19 +93,19 @@ public final class CrosshairEditorScreen extends Screen {
             }
         }
         int eraserX = left + 16 + COLORS.length * 28;
-        if (inside(event.x(), event.y(), eraserX, paletteY, 54, 22)) {
+        if (inside(event.x(), event.y(), eraserX, paletteY, 54, StudioUi.CONTROL_H)) {
             this.erasing = !this.erasing;
             return true;
         }
-        if (inside(event.x(), event.y(), left + 16, paletteY + 34, 70, 20)) {
+        if (inside(event.x(), event.y(), left + 16, paletteY + 34, 70, StudioUi.CONTROL_H)) {
             this.hud.setCrosshairPixelScale(this.hud.getCrosshairPixelScale() % 4 + 1);
             return true;
         }
-        if (inside(event.x(), event.y(), left + 92, paletteY + 34, 80, 20)) {
+        if (inside(event.x(), event.y(), left + 92, paletteY + 34, 80, StudioUi.CONTROL_H)) {
             this.hud.clearCrosshairDrawing();
             return true;
         }
-        if (inside(event.x(), event.y(), left + panel - 96, paletteY + 34, 80, 20)) {
+        if (inside(event.x(), event.y(), left + panel - 96, paletteY + 34, 80, StudioUi.CONTROL_H)) {
             this.onClose();
             return true;
         }

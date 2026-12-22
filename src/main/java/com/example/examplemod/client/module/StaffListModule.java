@@ -1,6 +1,6 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import com.example.examplemod.client.Notice;
 import com.example.examplemod.client.donut.StaffMatcher;
 import net.minecraft.client.Minecraft;
@@ -23,6 +23,8 @@ public final class StaffListModule extends Module {
     private final StaffMatcher matcher = new StaffMatcher();
     private final Map<UUID, Staff> staff = new HashMap<>();
     private final List<Staff> rows = new ArrayList<>();
+    private final List<String> lines = new ArrayList<>();
+    private int textWidth;
     private boolean chatAlerts = true;
 
     public StaffListModule() {
@@ -43,6 +45,7 @@ public final class StaffListModule extends Module {
         if (!this.isEnabled() || client.player == null || client.level == null || client.getConnection() == null) {
             this.staff.clear();
             this.rows.clear();
+            this.lines.clear();
             return;
         }
         for (Staff entry : this.staff.values()) {
@@ -99,6 +102,7 @@ public final class StaffListModule extends Module {
             return !keep;
         });
         this.rows.sort(Comparator.comparingInt((Staff entry) -> entry.seniority).thenComparing(entry -> entry.name));
+        this.rebuildLines(client);
     }
 
     public void renderHud(GuiGraphicsExtractor graphics) {
@@ -106,28 +110,37 @@ public final class StaffListModule extends Module {
         if (!this.isEnabled() || client.gui.screen() != null || this.rows.isEmpty() || client.font == null) {
             return;
         }
-        int width = client.font.width("STAFF");
-        List<String> lines = new ArrayList<>();
+        int count = Math.min(this.rows.size(), this.lines.size());
+        if (count == 0) {
+            return;
+        }
+        int width = HudLayout.panelWidth(Math.max(this.textWidth, client.font.width("STAFF")));
+        int height = HudLayout.titledHeight(count);
+        if (!HudLayout.claim(HudLayout.STAFF, width, height)) {
+            return;
+        }
+        int x = HudLayout.x(HudLayout.STAFF);
+        int y = HudLayout.y(HudLayout.STAFF);
+        HudLayout.titledPlate(graphics, client.font, x, y, width, height, "STAFF", 0xFFE7C07A);
+        for (int index = 0; index < count; index++) {
+            int color = this.rows.get(index).onTab ? HudLayout.textColor() : HudLayout.warnColor();
+            HudLayout.line(graphics, client.font, this.lines.get(index), x, y, index, color);
+        }
+    }
+
+    /** Text for the panel is rebuilt with the tab data (20 times a second), not for every frame. */
+    private void rebuildLines(Minecraft client) {
+        this.lines.clear();
+        this.textWidth = 0;
+        if (client.font == null) {
+            return;
+        }
         for (Staff entry : this.rows) {
             String state = entry.onTab ? (entry.spectator ? "SPEC" : (entry.distance >= 0.0F ? Math.round(entry.distance) + "m" : "TAB")) : "VANISHED";
             String line = entry.rank + "  " + entry.name + "  " + state;
-            lines.add(line);
-            width = Math.max(width, client.font.width(line));
+            this.lines.add(line);
+            this.textWidth = Math.max(this.textWidth, client.font.width(line));
         }
-        width += 16;
-        int height = 16 + lines.size() * 11;
-        int x = Math.max(4, client.getWindow().getGuiScaledWidth() - width - 6);
-        int y = 6;
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(x, y);
-        ClickGuiScreen.drawStyledPlate(graphics, 0, 0, width, height, 0xFFE7C07A);
-        graphics.text(client.font, "STAFF", 8, 4, ClickGuiScreen.hudTextColor(), true);
-        for (int index = 0; index < lines.size(); index++) {
-            Staff entry = this.rows.get(index);
-            int color = entry.onTab ? ClickGuiScreen.hudTextColor() : 0xFFFF8D8D;
-            graphics.text(client.font, lines.get(index), 8, 16 + index * 11, color, false);
-        }
-        graphics.pose().popMatrix();
     }
 
     private static String display(PlayerInfo info) {

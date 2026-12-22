@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Tints the world light to match a click-GUI style. Space and Retro also toggle their resource packs. */
-public final class AtmosphereModule extends Module {
+public final class AtmosphereModule extends Module implements VisualOptions {
     public static final int ISRAEL = 0;
     public static final int MINECRAFT = 1;
     public static final int CRYSTAL = 2;
@@ -29,42 +29,43 @@ public final class AtmosphereModule extends Module {
         "AURORA", "SUNSET", "OCEAN", "NEBULA"};
     private static final Identifier SKY_PACK = Identifier.fromNamespaceAndPath(ExampleMod.MOD_ID, "space_sky");
 
-    private int style = readStyle();
+    private final Option style = Option.choice("atmosphere_style", "Palette", CRYSTAL, NAMES);
+    private final Option intensity = Option.slider("atmosphere_intensity", "Tint strength %", 0, 100, 1, 75);
+    private final Option texturePacks = Option.choice("atmosphere_textures", "Space / Retro packs", 1, "Off", "On");
+    private final List<Option> options = List.of(style, intensity, texturePacks);
+    private boolean addedRetro;
+    private boolean addedSpace;
     private boolean oldTexturesApplied;
     private boolean spaceSkyApplied;
     private String oldTexturePackId;
     private String spaceSkyPackId;
 
     public AtmosphereModule() {
-        super("ATMOSPHERE", -1, Category.VISUAL);
+        super("ATMOSPHERE", -1, Category.AMBIENCE);
     }
 
+    @Override public List<Option> visualOptions() { return options; }
+    @Override public String panelNote() { return "Light palettes with optional textures for Space and Retro."; }
+
     public static void registerSkyPack() {
-        FabricLoader.getInstance().getModContainer(ExampleMod.MOD_ID).ifPresent(container ->
+        FabricLoader.getInstance().getModContainer(ExampleMod.MOD_ID)
+            .filter(container -> container.findPath("resourcepacks/space_sky/pack.mcmeta").isPresent())
+            .ifPresent(container ->
             ResourceLoader.registerBuiltinPack(SKY_PACK, container, Component.literal("Lon space sky"),
                 PackActivationType.NORMAL));
     }
 
     public int getStyle() {
-        return this.style;
-    }
-
-    public String getStyleName() {
-        return NAMES[this.style];
-    }
-
-    public void cycleStyle(int direction) {
-        this.style = Math.floorMod(this.style + direction, NAMES.length);
-        saveSetting("atmosphere_style", Integer.toString(this.style));
-        this.tick(Minecraft.getInstance());
+        return this.style.index();
     }
 
     public void tick(Minecraft client) {
         if (client == null || client.getResourcePackRepository() == null) {
             return;
         }
-        boolean wantRetro = this.isEnabled() && this.style == RETRO;
-        boolean wantSpace = this.isEnabled() && this.style == SPACE;
+        boolean usePacks = this.isEnabled() && texturePacks.index() == 1;
+        boolean wantRetro = usePacks && this.style.index() == RETRO;
+        boolean wantSpace = usePacks && this.style.index() == SPACE;
         if (wantRetro == this.oldTexturesApplied && wantSpace == this.spaceSkyApplied
             && this.oldTexturePackId != null && this.spaceSkyPackId != null) {
             return;
@@ -73,10 +74,12 @@ public final class AtmosphereModule extends Module {
         String retro = this.retroPack(repository);
         String space = this.spacePack(repository);
         List<String> selected = new ArrayList<>(repository.getSelectedIds());
-        boolean changed = this.apply(selected, retro, wantRetro) | this.apply(selected, space, wantSpace);
+        List<String> before = List.copyOf(selected);
+        this.addedRetro = apply(selected, retro, wantRetro, this.addedRetro);
+        this.addedSpace = apply(selected, space, wantSpace, this.addedSpace);
         this.oldTexturesApplied = wantRetro;
         this.spaceSkyApplied = wantSpace;
-        if (!changed) {
+        if (before.equals(selected)) {
             return;
         }
         repository.setSelected(selected);
@@ -85,14 +88,13 @@ public final class AtmosphereModule extends Module {
         client.reloadResourcePacks();
     }
 
-    private boolean apply(List<String> selected, String id, boolean want) {
-        if (id == null || id.isEmpty()) {
-            return false;
-        }
-        if (want) {
-            return !selected.contains(id) && selected.add(id);
-        }
-        return selected.remove(id);
+    /** Leave user-selected packs alone when switching palettes. */
+    private static boolean apply(List<String> selected, String id, boolean want, boolean added) {
+        if (id == null || id.isEmpty()) return false;
+        if (want && !selected.contains(id)) return selected.add(id);
+        if (want) return added;
+        if (added) selected.remove(id);
+        return false;
     }
 
     private String retroPack(PackRepository repository) {
@@ -119,7 +121,7 @@ public final class AtmosphereModule extends Module {
     }
 
     public Vector3fc tintSky(Vector3fc color) {
-        return this.tint(color, switch (this.style) {
+        return this.tint(color, switch (this.style.index()) {
             case ISRAEL -> new float[] {0.72F, 0.84F, 1.15F};
             case MINECRAFT -> new float[] {0.78F, 0.92F, 1.05F};
             case CRYSTAL -> new float[] {0.70F, 0.95F, 1.20F};
@@ -133,7 +135,7 @@ public final class AtmosphereModule extends Module {
     }
 
     public Vector3fc tintBlock(Vector3fc color) {
-        return this.tint(color, switch (this.style) {
+        return this.tint(color, switch (this.style.index()) {
             case ISRAEL -> new float[] {0.90F, 0.94F, 1.05F};
             case MINECRAFT -> new float[] {1.05F, 0.98F, 0.82F};
             case CRYSTAL -> new float[] {0.82F, 1.00F, 1.12F};
@@ -147,7 +149,7 @@ public final class AtmosphereModule extends Module {
     }
 
     public float brightnessScale() {
-        return switch (this.style) {
+        float scale = switch (this.style.index()) {
             case SPACE -> 0.72F;
             case CRYSTAL, AURORA -> 1.08F;
             case SUNSET -> 0.96F;
@@ -155,12 +157,15 @@ public final class AtmosphereModule extends Module {
             case NEBULA -> 0.94F;
             default -> 1.0F;
         };
+        return 1 + (scale - 1) * intensity.value() / 100;
     }
 
     private Vector3fc tint(Vector3fc color, float[] scale) {
-        float red = color == null ? scale[0] : color.x() * scale[0];
-        float green = color == null ? scale[1] : color.y() * scale[1];
-        float blue = color == null ? scale[2] : color.z() * scale[2];
+        if (color == null || intensity.value() == 0) return color;
+        float mix = intensity.value() / 100;
+        float red = color.x() * (1 + (scale[0] - 1) * mix);
+        float green = color.y() * (1 + (scale[1] - 1) * mix);
+        float blue = color.z() * (1 + (scale[2] - 1) * mix);
         return new Vector3f(clamp(red), clamp(green), clamp(blue));
     }
 
@@ -168,12 +173,4 @@ public final class AtmosphereModule extends Module {
         return Math.max(0.0F, Math.min(4.0F, value));
     }
 
-    private static int readStyle() {
-        try {
-            String value = getSavedSetting("atmosphere_style");
-            return value == null ? ISRAEL : Math.max(0, Math.min(NAMES.length - 1, Integer.parseInt(value)));
-        } catch (NumberFormatException ignored) {
-            return ISRAEL;
-        }
-    }
 }

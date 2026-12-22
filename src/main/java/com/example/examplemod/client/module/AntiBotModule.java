@@ -144,8 +144,10 @@ public final class AntiBotModule extends Module {
             return false;
         }
         String name = player.getGameProfile().name();
-        return name != null && name.matches("[A-Za-z0-9_]{1,16}");
+        return name != null && VALID_NAME.matcher(name).matches();
     }
+
+    private static final java.util.regex.Pattern VALID_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_]{1,16}");
 
     private void reset() {
         this.confirmedBots.clear();

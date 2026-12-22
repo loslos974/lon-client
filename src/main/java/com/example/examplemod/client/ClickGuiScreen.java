@@ -4,7 +4,6 @@ import com.example.examplemod.client.cosmetic.CosmeticWardrobe;
 import com.example.examplemod.client.cosmetic.TungCosmeticLibrary;
 import com.example.examplemod.client.module.AnchorAuraModule;
 import com.example.examplemod.client.module.AntiHungerModule;
-import com.example.examplemod.client.module.AtmosphereModule;
 import com.example.examplemod.client.module.HackerShaderModule;
 import com.example.examplemod.client.module.Golden3BlockModule;
 import com.example.examplemod.client.module.ElytraSwapModule;
@@ -106,10 +105,15 @@ import java.util.Map;
 public class ClickGuiScreen extends Screen {
 
     private static final Module.Category[] CATEGORIES = {
-        Module.Category.VISUAL, Module.Category.MISC, Module.Category.DONUT, Module.Category.COMBAT, Module.Category.BETA,
+        Module.Category.VISUAL, Module.Category.AMBIENCE, Module.Category.MISC, Module.Category.DONUT, Module.Category.COMBAT, Module.Category.BETA,
         Module.Category.STREAMING, Module.Category.FAVORITES, Module.Category.KEYBOARD, Module.Category.SETTINGS
     };
-    private static final String[] CATEGORY_NAMES = {"VISUAL", "MISC", "DONUT", "COMBAT", "BETA", "STREAM", "FAVS", "KEYS", "SETTINGS"};
+    private static final String[] CATEGORY_NAMES = {"VISUAL", "AMBIENCE", "MISC", "DONUT", "COMBAT", "BETA", "STREAM", "FAVS", "KEYS", "SETTINGS"};
+    private static final String[] CATEGORY_TEXTURES = {"eye", "moon", "package", "donut", "sword", "sparkles", "video", "heart", "key", "settings"};
+    private static final net.minecraft.resources.Identifier[] CATEGORY_ICONS = java.util.Arrays.stream(CATEGORY_TEXTURES)
+        .map(name -> net.minecraft.resources.Identifier.fromNamespaceAndPath("lon",
+            "textures/gui/categories/" + name + ".png"))
+        .toArray(net.minecraft.resources.Identifier[]::new);
     private int keyboardLayout;
     private int keyboardScroll;
     private float keyboardScrollVisual;
@@ -255,14 +259,14 @@ public class ClickGuiScreen extends Screen {
         this.panelX = Math.max(0, Math.min(this.width - this.panelWidth, (this.width - this.panelWidth) / 2));
         this.panelY = Math.max(0, Math.min(this.height - this.panelHeight, (this.height - this.panelHeight) / 2));
         this.invalidateCategoryModules();
-        this.categoryTop = this.panelY + 70;
+        this.categoryTop = this.panelY + Math.min(70, Math.max(54, this.panelHeight - 143));
         int categorySpace = this.panelY + this.panelHeight - 35 - this.categoryTop;
         int categoryGap = categorySpace >= CATEGORIES.length * 12 + 3 * (CATEGORIES.length - 1) ? 3 : 2;
         this.categoryButtonHeight = Math.max(9, Math.min(22,
             (categorySpace - categoryGap * (CATEGORIES.length - 1)) / CATEGORIES.length));
         this.categoryStep = this.categoryButtonHeight + categoryGap;
         this.sidebarX = this.panelX + 14;
-        this.sidebarWidth = Math.min(94, Math.max(72, this.panelWidth / 7));
+        this.sidebarWidth = Math.min(94, Math.max(86, this.panelWidth / 7));
         this.layoutCenter();
         this.closeX = this.panelX + this.panelWidth - 34;
         this.closeY = this.panelY + 9;
@@ -1060,8 +1064,7 @@ public class ClickGuiScreen extends Screen {
         for (int index = 0; index < CATEGORIES.length; index++) {
             int y = this.categoryTop + index * this.categoryStep;
             boolean selected = this.selectedCategory == CATEGORIES[index];
-            this.drawButton(graphics, this.sidebarX + 5, y, this.sidebarWidth - 10, this.categoryButtonHeight,
-                CATEGORY_NAMES[index], selected);
+            this.drawCategoryButton(graphics, y, index, selected);
         }
         if (this.selectedCategory == Module.Category.SETTINGS) {
             this.drawClientSettings(graphics);
@@ -1406,6 +1409,17 @@ public class ClickGuiScreen extends Screen {
         return uses;
     }
 
+    private DeskScreen desk;
+    private int deskX,deskY,deskW,deskH;
+
+    boolean musicVisible() {
+        return viewingSettings && ClientStudio.pages.get(getSelectedModule())==DeskScreen.Page.MUSIC;
+    }
+
+    void refreshFavorites() {
+        if (selectedCategory!=Module.Category.FAVORITES) invalidateCategoryModules();
+    }
+
     private void drawEditor(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         Module module = this.getSelectedModule();
         int headingY = this.panelY + 56;
@@ -1416,6 +1430,19 @@ public class ClickGuiScreen extends Screen {
             return;
         }
         this.drawButton(graphics, this.contentX + 12, headingY - 2, 48, 18, "BACK", 0xFFEAF5FC, 0x885C7183);
+        DeskScreen.Page page=ClientStudio.pages.get(module);
+        if (page!=null) {
+            StudioUi.label(graphics,font,module.getName(),contentX+68,headingY+1,contentWidth-170,StudioUi.TEXT);
+            drawButton(graphics,contentX+contentWidth-98,panelY+53,86,20,
+                waitingForKey?"PRESS KEY":"BIND: "+module.getKeyName(),waitingForKey);
+            int x=contentX+12,y=panelY+84,w=contentWidth-24,h=gridBottom()-y;
+            if (desk==null || desk.page!=page || x!=deskX || y!=deskY || w!=deskW || h!=deskH) {
+                desk=new DeskScreen(this,page);
+                desk.embed(deskX=x,deskY=y,deskW=w,deskH=h);
+            }
+            desk.extractRenderState(graphics,mouseX,mouseY,frameDt);
+            return;
+        }
         graphics.text(this.font, module.getName(), this.contentX + 68, headingY, 0xFFF2F7FC, true);
 
         if (module instanceof VisualsGroupModule) {
@@ -2133,18 +2160,6 @@ public class ClickGuiScreen extends Screen {
                 this.panelY + 132, 0xFF9FB1C2, false);
             graphics.text(this.font, "Matrix, amber, cyan, or glitch. Nothing about combat changes.", left,
                 this.panelY + 146, 0xFF9FB1C2, false);
-            return;
-        }
-
-        if (module instanceof AtmosphereModule atmosphere) {
-            int left = this.contentX + 12;
-            int width = this.contentWidth - 24;
-            this.drawButton(graphics, left, this.panelY + 92, width, 24,
-                "‹   LOOK · " + atmosphere.getStyleName() + "   ›", false);
-            graphics.text(this.font, "Grades world lighting; Space also changes the sky pack.", left, this.panelY + 128,
-                0xFF9FB1C2, false);
-            graphics.text(this.font, "For distance and horizon color, see Custom Fog.", left,
-                this.panelY + 142, 0xFF9FB1C2, false);
             return;
         }
 
@@ -2882,6 +2897,7 @@ public class ClickGuiScreen extends Screen {
             || module instanceof AutoTotemModule || module instanceof ScaffoldModule) {
             bodyBottom = this.panelY + 520;
         }
+        if (module instanceof CosmeticsModule) bodyBottom = this.panelY + 644;
         if (module instanceof AimAssistModule) {
             bodyBottom = this.panelY + 520;
         }
@@ -2933,12 +2949,18 @@ public class ClickGuiScreen extends Screen {
         int left = this.contentX + 12;
         int width = Math.max(1, this.contentWidth - 24);
         int half = (width - 4) / 2;
-        this.drawButton(graphics, left, this.panelY + 87, half, 22,
-            module.isEnabled() ? "ENABLED" : "DISABLED", module.isEnabled());
+        String action = module instanceof DonutModules.Action shortcut ? shortcut.button()
+            : module == ModuleManager.AH_LOOKUP ? "SEARCH NOW" : module == ModuleManager.COORD_SNAPPER ? "COPY NOW"
+            : module.isEnabled() ? "ENABLED" : "DISABLED";
+        this.drawButton(graphics, left, this.panelY + 87, half, 22, action, module.isEnabled());
         this.drawButton(graphics, left + half + 4, this.panelY + 87, half, 22,
             this.waitingForKey ? "PRESS A KEY" : "BIND: " + module.getKeyName(), this.waitingForKey);
         String note = module.panelNote();
-        if (note != null) {
+        if (module == ModuleManager.VIEWMODEL_FOV) {
+            drawButton(graphics,left,panelY+114,width,21,"EDIT IN 3D",false);
+        } else if (module == ClientStudio.FX) {
+            MotionHud.preview(graphics, left, this.panelY + 124, width);
+        } else if (note != null) {
             this.drawFittedLabel(graphics, note, left + width / 2.0F, this.panelY + 125, width, StudioUi.MUTED, false);
         }
         var options = visuals.visualOptions();
@@ -2954,10 +2976,14 @@ public class ClickGuiScreen extends Screen {
                 this.drawButton(graphics, left, y, width, 22, "‹   " + option.caption() + "   ›", false);
             }
         }
-        this.drawButton(graphics, left, this.visualRowY(options, options.size()), width, 22, "RESET DEFAULTS", false);
+        if (!options.isEmpty()) this.drawButton(graphics, left, this.visualRowY(options, options.size()), width, 22, "RESET DEFAULTS", false);
     }
 
     private boolean clickVisualOptions(MouseButtonEvent event, Module module, VisualOptions visuals) {
+        if (module==ModuleManager.VIEWMODEL_FOV && inside(event.x(),event.y(),contentX+12,panelY+114,contentWidth-24,21)) {
+            minecraft.gui.setScreen(new PoseEditor(this));
+            return true;
+        }
         int left = this.contentX + 12;
         int width = Math.max(1, this.contentWidth - 24);
         int half = (width - 4) / 2;
@@ -3351,7 +3377,7 @@ public class ClickGuiScreen extends Screen {
         int hatsY = this.panelY + 268;
         graphics.horizontalLine(left, left + width, hatsY, 0x3288D3E8);
         graphics.text(this.font, "HATS AND AURAS", left, hatsY + 8, 0xFFBDD0DE, true);
-        graphics.text(this.font, "An aura is cosmetic light around you. It does not change reach or damage.",
+        graphics.text(this.font, "Press F5 to see the models on your player.",
             left, hatsY + 22, 0xFF9FB1C2, false);
         int halfRow = (width - 6) / 2;
         this.drawButton(graphics, left, hatsY + 38, halfRow, 22,
@@ -3366,17 +3392,34 @@ public class ClickGuiScreen extends Screen {
             com.example.examplemod.client.cosmetic.WornCosmetics.hatTexture(cosmetics.getHatChoice());
         net.minecraft.resources.Identifier auraTexture =
             com.example.examplemod.client.cosmetic.WornCosmetics.auraTexture(cosmetics.getAuraChoice());
-        if (hatTexture != null) {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, hatTexture,
-                left, hatsY + 122, 0.0F, 0.0F, 32, 32, 64, 64);
-        }
-        if (auraTexture != null) {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, auraTexture,
-                left + 38, hatsY + 122, 0.0F, 0.0F, 32, 32, 64, 64);
-        }
-        graphics.text(this.font, "Press F5 to see your hat.", left + 78, hatsY + 128, StudioUi.MUTED, false);
+        this.drawWardrobeModel(graphics, left, hatsY + 121, halfRow, hatTexture, cosmetics.getHatChoiceName());
+        this.drawWardrobeModel(graphics, left + halfRow + 6, hatsY + 121, width - halfRow - 6,
+            auraTexture, cosmetics.getAuraChoiceName());
         this.drawButton(graphics, left, hatsY + 163, width, 22, cosmetics.hatTintName(), false);
         StudioUi.round(graphics, left + 7, hatsY + 170, 8, 8, 2, cosmetics.hatTint());
+        this.drawButton(graphics, left, hatsY + 191, width, 22, cosmetics.auraTintName(), false);
+        StudioUi.round(graphics, left + 7, hatsY + 198, 8, 8, 2, cosmetics.auraTint());
+        this.drawButton(graphics, left, hatsY + 219, width, 22, cosmetics.motionName(), false);
+        this.drawButton(graphics, left, hatsY + 247, width, 22, cosmetics.companionName(), false);
+        int top = hatsY + 275;
+        int visibleTop = top - scrollOffset();
+        if (minecraft.player != null && visibleTop < settingsBottom(cosmetics) && visibleTop + 90 > panelY + 84) {
+            StudioUi.round(graphics,left,top,width,90,7,0xDA121B29);
+            float turn = ClientPreferences.animationsEnabled() ? (float)Math.sin(System.nanoTime()*1.1e-9)*58 : 20;
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(
+                graphics,left,top,left+width,top+90,33,.0625f,left+width*.5f+turn,top+34,minecraft.player);
+        }
+    }
+
+    private void drawWardrobeModel(GuiGraphicsExtractor graphics, int x, int y, int width,
+                                    net.minecraft.resources.Identifier texture, String name) {
+        StudioUi.round(graphics, x, y, width, 37, 7, 0xDA121B29);
+        boolean showName = width >= this.font.width(name) + 49;
+        if (texture != null) {
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
+                x + (showName ? 4 : (width - 36) / 2), y, 0.0F, 0.0F, 36, 36, 96, 96, 96, 96);
+        }
+        if (showName) graphics.text(this.font, name, x + 43, y + 14, 0xFFD3E2F4, false);
     }
 
     private void drawChoiceRow(GuiGraphicsExtractor graphics, int x, int y, int width, String kind, int choice,
@@ -3503,6 +3546,30 @@ public class ClickGuiScreen extends Screen {
             this.toggleInk(enabled), false);
     }
 
+    private void drawCategoryButton(GuiGraphicsExtractor graphics, int y, int index, boolean active) {
+        int x = this.sidebarX + 5;
+        int width = this.sidebarWidth - 10;
+        int height = this.categoryButtonHeight;
+        boolean hud = isHudStyle();
+        Runnable draw = () -> {
+            this.markHover(x, y, width, height);
+            if (hud) {
+                StudioUi.control(graphics, x, y, width, height, active ? 1.0F : 0.0F,
+                    this.hoverAmount(x, y, width, height), false);
+            } else {
+                this.paintTogglePlate(graphics, x, y, width, height, active);
+            }
+            int size = Math.clamp(height - 2, 8, 16);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, CATEGORY_ICONS[index],
+                x + 5, y + (height - size) / 2, 0.0F, 0.0F, size, size, 16, 16, 16, 16);
+            int left = x + 8 + size, available = width - 12 - size;
+            this.drawFittedLabel(graphics, CATEGORY_NAMES[index], left + available / 2.0F, y + height / 2.0F,
+                available, this.toggleInk(active), !hud);
+        };
+        if (hud) draw.run();
+        else this.withLift(graphics, x, y, width, height, draw);
+    }
+
     private void drawButton(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
                             String label, boolean active) {
         if (isHudStyle()) {
@@ -3520,6 +3587,7 @@ public class ClickGuiScreen extends Screen {
                 width - 8, this.toggleInk(active), true);
         });
     }
+
 
     private void drawFittedLabel(GuiGraphicsExtractor graphics, String label, float centerX, float centerY,
                                  int available, int color, boolean shadow) {
@@ -3963,6 +4031,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     public static int styleAccent() {
+        if (isHudStyle()) return StudioUi.ACCENT;
         return switch (guiStyle) {
             case 2 -> 0xFFE0CD88;
             case 3 -> 0xFF7AF0FF;
@@ -3992,48 +4061,28 @@ public class ClickGuiScreen extends Screen {
     /** Draws one HUD plate in the click-GUI style that is currently selected. */
     public static void drawStyledPlate(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int accent) {
         switch (guiStyle) {
-            case 1 -> LiquidGlassRenderer.drawGlassPanel(graphics, x, y, width, height, 6, 0x66172638);
-            case 2 -> {
-                graphics.fill(x, y, x + width, y + height, 0xF0161C18);
-                graphics.outline(x, y, width, height, 0xFFE0CD88);
-                if (width > 8 && height > 6) {
-                    graphics.horizontalLine(x + 2, x + width - 3, y + 1, 0xFFB7A05B);
-                }
-            }
+            case 1 -> LiquidGlassRenderer.drawGlassPanel(graphics, x, y, width, height, 8, 0x66172638);
+            case 2 -> roundedHudPlate(graphics, x, y, width, height, 0xFFE0CD88, 0xFF161C18);
             case 3 -> {
-                LiquidGlassRenderer.drawGlassPanel(graphics, x, y, width, height, 6, 0x1848B7E5);
-                graphics.outline(x, y, width, height, 0x7FADEBFA);
+                LiquidGlassRenderer.drawGlassPanel(graphics, x, y, width, height, 8, 0x1848B7E5);
             }
             case 4 -> CrystalGlassRenderer.drawHudPlate(graphics, x, y, width, height, accent);
-            case 5 -> {
-                graphics.fill(x, y, x + width, y + height, 0xFFC6C6C6);
-                graphics.fill(x, y, x + width, y + 1, 0xFFFFFFFF);
-                graphics.fill(x, y, x + 1, y + height, 0xFFFFFFFF);
-                graphics.fill(x, y + height - 1, x + width, y + height, 0xFF373737);
-                graphics.fill(x + width - 1, y, x + width, y + height, 0xFF373737);
-                graphics.outline(x, y, width, height, 0xFF000000);
-            }
-            case 6 -> {
-                graphics.fill(x, y, x + width, y + height, 0xF0060A16);
-                graphics.outline(x, y, width, height, 0xFF6E5CFF);
-                graphics.fill(x, y, x + width, y + 1, 0xFF7AF0FF);
-            }
-            case 7 -> {
-                graphics.fill(x, y, x + width, y + height, 0xFFF8F9FB);
-                graphics.outline(x, y, width, height, 0xFF0038B8);
-                if (height >= 22) {
-                    graphics.fill(x + 2, y + 2, x + width - 2, y + 4, 0xFF0038B8);
-                    graphics.fill(x + 2, y + height - 4, x + width - 2, y + height - 2, 0xFF0038B8);
-                }
-            }
-            case 8 -> {
-                graphics.fill(x, y, x + width, y + height, 0xF03A2618);
-                graphics.outline(x, y, width, height, 0xFF1A1008);
-                graphics.fill(x, y, x + 3, y + height, 0xFFE08A3C);
-                graphics.fill(x + 3, y, x + width, y + 2, 0xFFC4A574);
-            }
-            case 9 -> drawHackerPlate(graphics, x, y, width, height);
+            case 5 -> roundedHudPlate(graphics, x, y, width, height, 0xFF373737, 0xFFC6C6C6);
+            case 6 -> roundedHudPlate(graphics, x, y, width, height, 0xFF6E5CFF, 0xFF060A16);
+            case 7 -> roundedHudPlate(graphics, x, y, width, height, 0xFF0038B8, 0xFFF8F9FB);
+            case 8 -> roundedHudPlate(graphics, x, y, width, height, 0xFFE08A3C, 0xFF3A2618);
+            case 9 -> roundedHudPlate(graphics, x, y, width, height, accent, 0xFF10151C);
             default -> StudioUi.hud(graphics, x, y, width, height, accent);
+        }
+    }
+
+    private static void roundedHudPlate(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
+                                       int border, int background) {
+        if (width <= 0 || height <= 0) return;
+        int radius = Math.min(7, Math.min(width, height) / 2);
+        StudioUi.round(graphics, x, y, width, height, radius, border);
+        if (width > 2 && height > 2) {
+            StudioUi.round(graphics, x + 1, y + 1, width - 2, height - 2, Math.max(0, radius - 1), background);
         }
     }
 
@@ -4116,6 +4165,22 @@ public class ClickGuiScreen extends Screen {
             }
         }
         return handled;
+    }
+
+    private void showModuleSettings(int index) {
+        desk=null;
+        this.selectedModule = index;
+        this.viewingSettings = true;
+        this.hudWidgetPage = null;
+        this.uiCue = 2;
+        this.settingsScroll = 0;
+        this.settingsScrollVisual = 0.0F;
+        this.settingsBlend = 0.0F;
+        this.layoutCenter();
+        this.placeColorWheel();
+        this.waitingForKey = false;
+        this.loadSelectedTypeColor();
+        this.rebuildCommandWidget();
     }
 
     private void toggleModule(Module module) {
@@ -4263,21 +4328,15 @@ public class ClickGuiScreen extends Screen {
             this.minecraft.gui.setScreen(new MacroLibraryScreen(this));
             return true;
         }
+        if (viewingSettings && desk!=null && desk.page==ClientStudio.pages.get(getSelectedModule())
+            && inside(event.x(),event.y(),deskX,deskY,deskW,deskH)) {
+            desk.mouseClicked(event,doubleClick);
+            return true;
+        }
         if (!this.viewingSettings && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             int index = this.moduleIndexAt(event.x(), event.y());
             if (index >= 0) {
-                this.selectedModule = index;
-                this.viewingSettings = true;
-                this.hudWidgetPage = null;
-                this.uiCue = 2;
-                this.settingsScroll = 0;
-                this.settingsScrollVisual = 0.0F;
-                this.settingsBlend = 0.0F;
-                this.layoutCenter();
-                this.placeColorWheel();
-                this.waitingForKey = false;
-                this.loadSelectedTypeColor();
-                this.rebuildCommandWidget();
+                showModuleSettings(index);
                 return true;
             }
         }
@@ -4359,12 +4418,20 @@ public class ClickGuiScreen extends Screen {
                     return true;
                 }
                 this.selectedModule = index;
-                this.toggleModule(picked);
+                if (picked==ModuleManager.DISPLAY_STUDIO) ModuleManager.DISPLAY_STUDIO.openFromGui(this);
+                else if (ClientStudio.pages.containsKey(picked)) showModuleSettings(index);
+                else this.toggleModule(picked);
                 return true;
             }
             return super.mouseClicked(event, doubleClick);
         }
 
+        if (ClientStudio.pages.containsKey(getSelectedModule()) && inside(event.x(),event.y(),contentX+contentWidth-98,panelY+53,86,20)) {
+            bindingModule=getSelectedModule();
+            waitingForKey=true;
+            recorderBind=0;
+            return true;
+        }
         if (inside(event.x(), event.y(), this.contentX + 12, this.panelY + 54, 48, 18)) {
             this.backFromSettings();
             this.uiCue = 2;
@@ -4985,15 +5052,6 @@ public class ClickGuiScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        if (module instanceof AtmosphereModule atmosphere) {
-            if (inside(event.x(), event.y(), this.contentX + 12, this.panelY + 92, this.contentWidth - 24, 24)) {
-                atmosphere.cycleStyle(event.x() < this.contentX + this.contentWidth / 2.0 ? -1 : 1);
-                this.uiCue = 3;
-                return true;
-            }
-            return super.mouseClicked(event, doubleClick);
-        }
-
         if (module instanceof EntityEspModule esp) {
             int left = this.contentX + 12;
             int width = this.contentWidth - 24;
@@ -5393,6 +5451,18 @@ public class ClickGuiScreen extends Screen {
             }
             if (inside(event.x(), event.y(), left, hatsY + 163, width, 22)) {
                 cosmetics.cycleHatTint();
+                return true;
+            }
+            if (inside(event.x(), event.y(), left, hatsY + 191, width, 22)) {
+                cosmetics.cycleAuraTint();
+                return true;
+            }
+            if (inside(event.x(), event.y(), left, hatsY + 219, width, 22)) {
+                cosmetics.cycleMotion();
+                return true;
+            }
+            if (inside(event.x(), event.y(), left, hatsY + 247, width, 22)) {
+                cosmetics.cycleCompanion();
                 return true;
             }
             return super.mouseClicked(event, doubleClick);
@@ -5930,6 +6000,8 @@ public class ClickGuiScreen extends Screen {
         }
         mouseX = this.layoutX(mouseX);
         mouseY = this.layoutY(mouseY);
+        if (viewingSettings && desk!=null && desk.page==ClientStudio.pages.get(getSelectedModule()) && inside(mouseX,mouseY,deskX,deskY,deskW,deskH))
+            return desk.mouseScrolled(mouseX,mouseY,scrollX,scrollY);
         if (this.selectedCategory == Module.Category.KEYBOARD
             && mouseX >= this.moduleX && mouseX < this.moduleX + this.moduleWidth
             && mouseY >= this.panelY + 82 && mouseY < this.panelY + this.panelHeight - 42) {

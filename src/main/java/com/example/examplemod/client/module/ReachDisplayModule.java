@@ -1,6 +1,6 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
@@ -56,9 +56,9 @@ public final class ReachDisplayModule {
         graphics.pose().pushMatrix();
         graphics.pose().translate(ModuleManager.HUD.getElementX(HudModule.REACH), ModuleManager.HUD.getElementY(HudModule.REACH));
         graphics.pose().scale(ModuleManager.HUD.getElementScale(HudModule.REACH), ModuleManager.HUD.getElementScale(HudModule.REACH));
-        ClickGuiScreen.drawStyledPlate(graphics, 0, 0, plateWidth, HEIGHT, this.accent);
-        graphics.text(client.font, this.title, 8, 5, ClickGuiScreen.hudTextColor(), true);
-        graphics.text(client.font, this.detail, 8, 17, this.accent, false);
+        HudLayout.plate(graphics, 0, 0, plateWidth, HEIGHT, this.accent);
+        graphics.text(client.font, this.title, HudLayout.PAD, HudLayout.SINGLE_Y, HudLayout.textColor(), true);
+        graphics.text(client.font, this.detail, HudLayout.PAD, HudLayout.ROW_Y, this.accent, false);
         graphics.pose().popMatrix();
     }
 

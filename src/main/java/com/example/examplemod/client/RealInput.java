@@ -34,6 +34,6 @@ public final class RealInput {
         if (mapping == null || mapping.isUnbound()) {
             return;
         }
-        KeyMapping.click(((KeyMappingAccessor) mapping).tripleT$boundKey());
+        KeyMapping.click(((KeyMappingAccessor) mapping).lonClient$boundKey());
     }
 }

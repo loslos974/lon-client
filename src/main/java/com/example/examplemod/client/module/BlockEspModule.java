@@ -2,7 +2,11 @@ package com.example.examplemod.client.module;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -18,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /** Outlines chosen block types. One entry per block, not per block state. */
 public final class BlockEspModule extends Module {
@@ -31,6 +36,9 @@ public final class BlockEspModule extends Module {
     private final List<Marked> found = new ArrayList<>();
     private int scanWait;
     private Object scannedLevel;
+    private Map<Block, String> lookup;
+    private final Predicate<BlockState> wantedState =
+        state -> this.lookup != null && this.lookup.containsKey(state.getBlock());
 
     public BlockEspModule() {
         super("BLOCK ESP", org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN, Category.VISUAL);
@@ -127,6 +135,7 @@ public final class BlockEspModule extends Module {
         this.colors.putIfAbsent(id, defaultColor(id));
         this.thickness.putIfAbsent(id, 2.0F);
         this.save();
+        this.lookup = null;
         this.found.clear();
     }
 
@@ -160,6 +169,7 @@ public final class BlockEspModule extends Module {
             this.colors.putIfAbsent(id, defaultColor(id));
         }
         this.save();
+        this.lookup = null;
         this.found.clear();
     }
 
@@ -195,18 +205,71 @@ public final class BlockEspModule extends Module {
         }
         this.scanWait = PerformanceModule.blockScanGap();
         this.found.clear();
+        Map<Block, String> wanted = this.lookup();
+        if (wanted.isEmpty()) {
+            return;
+        }
+        ClientLevel level = client.level;
         BlockPos origin = client.player.blockPosition();
+        int originX = origin.getX();
+        int originY = origin.getY();
+        int originZ = origin.getZ();
+        int minChunkX = (originX - RADIUS) >> 4;
+        int minChunkZ = (originZ - RADIUS) >> 4;
+        int columns = ((originX + RADIUS) >> 4) - minChunkX + 1;
+        int rows = ((originZ + RADIUS) >> 4) - minChunkZ + 1;
+        // One palette check per 16x16x16 section lets us skip every section that cannot hold a wanted block.
+        ChunkAccess[] chunks = new ChunkAccess[columns * rows];
+        boolean[][] masks = new boolean[columns * rows][];
+        int sectionCount = level.getSectionsCount();
+        for (int cx = 0; cx < columns; cx++) {
+            for (int cz = 0; cz < rows; cz++) {
+                ChunkAccess chunk = level.getChunkSource().getChunk(minChunkX + cx, minChunkZ + cz, ChunkStatus.FULL, false);
+                if (chunk == null) {
+                    continue;
+                }
+                boolean[] mask = new boolean[sectionCount];
+                boolean any = false;
+                for (int section = 0; section < sectionCount; section++) {
+                    LevelChunkSection data = chunk.getSection(section);
+                    if (!data.hasOnlyAir() && data.maybeHas(this.wantedState)) {
+                        mask[section] = true;
+                        any = true;
+                    }
+                }
+                if (any) {
+                    chunks[cx * rows + cz] = chunk;
+                    masks[cx * rows + cz] = mask;
+                }
+            }
+        }
+        int minY = level.getMinY();
+        int maxY = level.getMaxY();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int x = -RADIUS; x <= RADIUS; x++) {
+            int blockX = originX + x;
+            int columnX = ((blockX >> 4) - minChunkX) * rows;
             for (int y = -HEIGHT; y <= HEIGHT; y++) {
+                int blockY = originY + y;
+                if (blockY < minY || blockY > maxY) {
+                    continue;
+                }
+                int section = level.getSectionIndex(blockY);
                 for (int z = -RADIUS; z <= RADIUS; z++) {
-                    BlockPos pos = origin.offset(x, y, z);
-                    BlockState state = client.level.getBlockState(pos);
+                    int blockZ = originZ + z;
+                    int column = columnX + ((blockZ >> 4) - minChunkZ);
+                    boolean[] mask = masks[column];
+                    if (mask == null || !mask[section]) {
+                        continue;
+                    }
+                    cursor.set(blockX, blockY, blockZ);
+                    BlockState state = chunks[column].getBlockState(cursor);
                     if (state.isAir()) {
                         continue;
                     }
-                    String id = idOf(state.getBlock());
-                    if (this.selected.contains(id)) {
-                        this.found.add(new Marked(pos.immutable(), id, this.colors.getOrDefault(id, defaultColor(id))));
+                    String id = wanted.get(state.getBlock());
+                    if (id != null) {
+                        this.found.add(new Marked(cursor.immutable(), id, this.colors.getOrDefault(id, defaultColor(id))));
                         if (this.found.size() >= 500) {
                             return;
                         }
@@ -214,6 +277,22 @@ public final class BlockEspModule extends Module {
                 }
             }
         }
+    }
+
+    /** Block objects to look for, resolved once per selection change instead of one registry lookup per scanned block. */
+    private Map<Block, String> lookup() {
+        Map<Block, String> map = this.lookup;
+        if (map == null) {
+            map = new HashMap<>();
+            for (Block block : BuiltInRegistries.BLOCK) {
+                String id = idOf(block);
+                if (this.selected.contains(id)) {
+                    map.put(block, id);
+                }
+            }
+            this.lookup = map;
+        }
+        return map;
     }
 
     @Override

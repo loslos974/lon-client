@@ -5,6 +5,8 @@ plugins {
 
 version = project.mod_version
 group = project.maven_group
+def lite = providers.gradleProperty("lite").isPresent()
+def viaPlus = "com.viaversion:viafabricplus:5.0.3"
 
 base {
 	archivesName = project.archives_base_name
@@ -14,18 +16,33 @@ repositories {
 	maven { url "https://maven.terraformersmc.com/" }
 	maven { url "https://maven.bawnorton.com/releases" }
 	maven { url "https://repo.viaversion.com" }
+	maven {
+		url "https://api.modrinth.com/maven"
+		content { includeGroup "maven.modrinth" }
+	}
+}
+
+// Unobfuscated Loom builds do not need a mod-remapping configuration.
+if (configurations.findByName("modCompileOnly") == null) {
+	configurations.compileOnly.extendsFrom(configurations.create("modCompileOnly") {
+		canBeConsumed = false
+		canBeResolved = false
+	})
 }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+	// Fabric 26.2 releases: Litematica 0.28.9 and MaLiLib 0.29.7.
+	modCompileOnly("maven.modrinth:litematica:6SxL1vUL") { transitive = false }
+	modCompileOnly("maven.modrinth:malilib:BnTeF91q") { transitive = false }
 	compileOnly("com.terraformersmc:modmenu:19.0.0-alpha.1") {
 		exclude group: "eu.pb4", module: "placeholder-api"
 	}
 	include(implementation(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7-beta.1")))
-	implementation("com.viaversion:viafabricplus:5.0.3") { transitive = false }
-	include("com.viaversion:viafabricplus:5.0.3") { transitive = false }
+	implementation(viaPlus) { transitive = false }
+	include(viaPlus) { transitive = false }
 }
 
 processResources {
@@ -44,15 +61,61 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
+tasks.register("verifySchematicStates", JavaExec) {
+	group = "verification"
+	description = "Checks farm placement and completion rules without starting Minecraft."
+	dependsOn testClasses
+	// This fixture bootstraps vanilla registries only, not Loom's game launcher.
+	classpath = files(sourceSets.test.output, sourceSets.main.output, sourceSets.test.compileClasspath)
+	mainClass = "com.example.examplemod.client.building.FarmStatesCheck"
+	workingDir = layout.buildDirectory.dir("schematic-check").get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+tasks.register("verifyCosmetics", JavaExec) {
+	group = "verification"
+	description = "Checks each wardrobe preview and animated mesh without a game window."
+	dependsOn testClasses
+	classpath = files(sourceSets.test.output, sourceSets.main.output, sourceSets.test.compileClasspath)
+	mainClass = "com.example.examplemod.client.cosmetic.CosmeticModelsCheck"
+	workingDir = layout.buildDirectory.dir("cosmetic-check").get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+tasks.register("verifyDonutTools", JavaExec) {
+	group = "verification"
+	description = "Checks sale selections, protected items, chest contents and auction totals offline."
+	dependsOn testClasses
+	classpath = files(sourceSets.test.output, sourceSets.main.output, sourceSets.test.compileClasspath)
+	mainClass = "com.example.examplemod.client.DonutToolsCheck"
+	workingDir = layout.buildDirectory.dir("donut-check").get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+
+tasks.named("test") {
+	// The *Check fixtures run as standalone JVMs with their own game bootstrap and working directory.
+	dependsOn "verifySchematicStates", "verifyCosmetics", "verifyDonutTools"
+	exclude '**/*Check.class', '**/*Check$*.class'
+}
+
 jar {
+	if (lite) {
+		archiveClassifier = "lite"
+		exclude("resourcepacks/space_sky/**")
+	}
 	from("LICENSE") {
 		rename { "${it}_${project.base.archivesName.get()}" }
 	}
 }
 
+// Only the Space sky textures are separate in the lightweight client.
+tasks.register("spaceSkyPack", Zip) {
+	from("src/main/resources/resourcepacks/space_sky")
+	archiveFileName = "lon_space_sky.zip"
+	destinationDirectory = layout.buildDirectory.dir("distributions/optional/resourcepacks")
+}
+
 tasks.register("assembleClientPack", Zip) {
 	group = "distribution"
-	description = "Packages Triple T Client with its Minecraft 26.2 Fabric dependencies."
+	description = "Packages Lon with its Minecraft 26.2 Fabric dependencies."
 	dependsOn(tasks.named("jar"))
 	from(tasks.named("jar")) {
 		into("mods")
@@ -68,8 +131,8 @@ tasks.register("assembleClientPack", Zip) {
 	from("run/config/MouseTweaks.cfg") {
 		into("config")
 	}
-	from("THIRD_PARTY_NOTICES.md")
-	archiveFileName = "triple-t-client-mc26.2.zip"
+	from("THIRD_PARTY_NOTICES.md", "DONUT-MODULES.md")
+	archiveFileName = lite ? "lon-mc26.2-lite.zip" : "lon-mc26.2.zip"
 	destinationDirectory = layout.buildDirectory.dir("distributions")
 }
 

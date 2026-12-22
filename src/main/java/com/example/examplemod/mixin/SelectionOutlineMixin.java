@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 public abstract class SelectionOutlineMixin {
     @Inject(method = "submitBlockOutline", at = @At("HEAD"), cancellable = true)
-    private void tripleT$replaceVanillaOutline(PoseStack pose, SubmitNodeCollector collector,
+    private void lonClient$replaceVanillaOutline(PoseStack pose, SubmitNodeCollector collector,
                                               LevelRenderState state, CallbackInfo callback) {
         if (ModuleManager.BLOCK_OVERLAY.replacesVanillaOutline(Minecraft.getInstance())) callback.cancel();
     }

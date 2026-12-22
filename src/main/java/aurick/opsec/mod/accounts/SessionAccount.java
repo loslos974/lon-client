@@ -89,6 +89,45 @@ public class SessionAccount implements Account {
     public boolean fetchInfo() {
         return fetchInfoWithResult() == ValidationResult.VALID;
     }
+
+    /**
+     * Turns a Microsoft account token from the device-code sign-in into a Minecraft session.
+     * The refresh token is kept so later validation can renew it.
+     */
+    public static SessionAccount fromMicrosoftAccess(String msAccessToken, String refreshToken) {
+        SessionAccount account = new SessionAccount("", refreshToken);
+        if (msAccessToken == null || msAccessToken.isBlank()) {
+            account.valid = false;
+            account.lastError = "Microsoft did not return a token";
+            return account;
+        }
+        TokenResult xbox = account.authenticateXboxLiveWithRetry(msAccessToken);
+        if (xbox.token == null) {
+            account.valid = false;
+            account.lastError = "Microsoft sign-in did not reach Xbox Live";
+            return account;
+        }
+        XSTSResult xsts = account.authenticateXSTSWithRetry(xbox.token);
+        if (xsts.result == null) {
+            account.valid = false;
+            account.lastError = "Xbox rejected this Microsoft account";
+            return account;
+        }
+        TokenResult minecraft = account.authenticateMinecraftWithRetry(xsts.result[0], xsts.result[1]);
+        if (minecraft.token == null) {
+            account.valid = false;
+            account.lastError = "This Microsoft account does not own Minecraft";
+            return account;
+        }
+        account.accessToken = minecraft.token;
+        if (!account.fetchInfo()) {
+            account.valid = false;
+            if (account.lastError == null || account.lastError.isBlank()) {
+                account.lastError = "Could not read the Minecraft profile";
+            }
+        }
+        return account;
+    }
     
     /**
      * Validates with automatic retry for transient errors (rate limiting, connection issues).

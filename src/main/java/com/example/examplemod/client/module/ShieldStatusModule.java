@@ -1,6 +1,6 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
@@ -53,13 +53,21 @@ public final class ShieldStatusModule extends Module {
 
     public int getX(Minecraft client) {
         this.ensureLayout(client);
+        if (this.atDefault()) {
+            return Math.max(0, client.getWindow().getGuiScaledWidth() / 2 - this.getScaledWidth() / 2);
+        }
         return this.x;
     }
 
     public int getY(Minecraft client) {
         this.ensureLayout(client);
+        if (this.atDefault()) {
+            return Math.max(0, client.getWindow().getGuiScaledHeight() - BOTTOM_CENTER_BASE - this.getScaledHeight());
+        }
         return this.y;
     }
+
+    private static final int BOTTOM_CENTER_BASE = 64;
 
     public int getScaledWidth() {
         return Math.max(1, Math.round(WIDTH * this.scale));
@@ -137,11 +145,38 @@ public final class ShieldStatusModule extends Module {
         this.ensureLayout(client);
         ItemStack shield = findShield(player);
         State state = this.getState(player);
+        boolean showStatus = editorPreview || state != State.NONE || !this.hideWithoutShield;
+        int panelHeight = showStatus ? HEIGHT : 0;
+        if (!editorPreview && this.showTarget && this.targetVisible(client)) {
+            panelHeight += (panelHeight == 0 ? 0 : 3) + 16;
+        }
+        if (panelHeight == 0) {
+            return;
+        }
+        int drawX;
+        int drawY;
+        if (this.atDefault() && !editorPreview) {
+            int claimW = Math.max(1, Math.round(WIDTH * this.scale));
+            int claimH = Math.max(1, Math.round(panelHeight * this.scale));
+            if (!HudLayout.claim(HudLayout.SHIELD, claimW, claimH)) {
+                return;
+            }
+            drawX = HudLayout.x(HudLayout.SHIELD);
+            drawY = HudLayout.y(HudLayout.SHIELD);
+        } else {
+            drawX = this.getX(client);
+            drawY = this.getY(client);
+            if (!editorPreview && !this.atDefault()) {
+                HudLayout.obstacle(drawX, drawY,
+                    Math.max(1, Math.round(WIDTH * this.scale)),
+                    Math.max(1, Math.round(panelHeight * this.scale)));
+            }
+        }
         graphics.pose().pushMatrix();
-        graphics.pose().translate(this.x, this.y);
+        graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(this.scale, this.scale);
         int localY = 0;
-        if (editorPreview || state != State.NONE || !this.hideWithoutShield) {
+        if (showStatus) {
             this.drawStatus(graphics, client, 0, localY, shield, editorPreview && state == State.NONE ? State.READY : state);
             localY += HEIGHT + 3;
         }
@@ -151,14 +186,24 @@ public final class ShieldStatusModule extends Module {
         graphics.pose().popMatrix();
     }
 
+    private boolean targetVisible(Minecraft client) {
+        if (!(client.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity target)) {
+            return false;
+        }
+        return !findShield(target).isEmpty();
+    }
+
     private void ensureLayout(Minecraft client) {
         if (this.x >= 0 && this.y >= 0) {
             return;
         }
-        int screenWidth = client.getWindow().getGuiScaledWidth();
-        int screenHeight = client.getWindow().getGuiScaledHeight();
-        this.x = Math.max(0, screenWidth / 2 - WIDTH / 2);
-        this.y = Math.max(0, screenHeight - 81);
+        // Sentinel until HudLayout places the panel.
+        this.x = -1;
+        this.y = -1;
+    }
+
+    private boolean atDefault() {
+        return this.x < 0 || this.y < 0;
     }
 
     private void drawStatus(GuiGraphicsExtractor graphics, Minecraft client, int x, int y, ItemStack shield,
@@ -176,19 +221,21 @@ public final class ShieldStatusModule extends Module {
         int barX = x + 29;
         int barWidth = WIDTH - 37;
         int barY = y + 16;
-        graphics.fill(barX, barY, barX + barWidth, barY + 3, 0xFF26313A);
+        graphics.fill(barX, barY, barX + barWidth, barY + 3, HudLayout.trackColor());
         if (state == State.DISABLED) {
             float remaining = client.player.getCooldowns().getCooldownPercent(shield, 0.0F);
             graphics.fill(barX, barY, barX + Math.round(barWidth * remaining), barY + 3, state.getColor());
             String percent = Math.round(remaining * 100.0F) + "%";
-            graphics.text(client.font, percent, x + WIDTH - 8 - client.font.width(percent), y + 4, 0xFFB3C2CF, false);
+            graphics.text(client.font, percent, x + WIDTH - HudLayout.PAD - client.font.width(percent), y + HudLayout.TITLE_Y,
+                HudLayout.mutedColor(), false);
         } else if (!shield.isEmpty() && shield.isDamageableItem()) {
             float durability = Math.max(0.0F, (float) (shield.getMaxDamage() - shield.getDamageValue())
                 / shield.getMaxDamage());
             int barColor = durability > 0.5F ? 0xFF65D99B : durability > 0.2F ? 0xFFFFC65E : 0xFFFF6574;
             graphics.fill(barX, barY, barX + Math.round(barWidth * durability), barY + 3, barColor);
             String percent = Math.round(durability * 100.0F) + "%";
-            graphics.text(client.font, percent, x + WIDTH - 8 - client.font.width(percent), y + 4, 0xFFB3C2CF, false);
+            graphics.text(client.font, percent, x + WIDTH - HudLayout.PAD - client.font.width(percent), y + HudLayout.TITLE_Y,
+                HudLayout.mutedColor(), false);
         }
     }
 
@@ -209,8 +256,7 @@ public final class ShieldStatusModule extends Module {
     }
 
     private void drawPlate(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int accent) {
-        graphics.fill(x, y, x + width, y + height, 0xC0141C24);
-        graphics.outline(x, y, width, height, 0xFF5C7183);
+        HudLayout.plate(graphics, x, y, width, height, accent);
     }
 
     private static boolean readBoolean(String key, boolean fallback) {

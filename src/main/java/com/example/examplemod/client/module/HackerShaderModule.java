@@ -15,7 +15,7 @@ public final class HackerShaderModule extends Module {
     private int style = readStyle();
 
     public HackerShaderModule() {
-        super("HACKER SHADERS", -1, Category.VISUAL);
+        super("HACKER SHADERS", -1, Category.AMBIENCE);
     }
 
     public String getStyleName() {

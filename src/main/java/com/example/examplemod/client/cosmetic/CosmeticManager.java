@@ -41,7 +41,7 @@ public final class CosmeticManager {
     private static final int MAX_GIF_FRAMES = 200;
     private static final long MAX_GIF_DECODED_PIXELS = 16_777_216L;
     private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "Triple-T-cosmetic-loader");
+        Thread thread = new Thread(task, "Lon-Client-cosmetic-loader");
         thread.setDaemon(true);
         return thread;
     });
@@ -82,17 +82,22 @@ public final class CosmeticManager {
             return;
         }
         long now = System.currentTimeMillis();
-        for (AnimatedTexture texture : CAPES.values()) {
-            texture.advance(now);
+        // Only advance (and re-upload) textures that can actually be drawn right now.
+        boolean capesOn = ModuleManager.COSMETICS.areCapesEnabled();
+        boolean shieldsOn = ModuleManager.COSMETICS.areShieldsEnabled();
+        AnimatedTexture libraryCape = capesOn ? selected(LIBRARY_CAPES, ModuleManager.COSMETICS.getCapeChoice()) : null;
+        if (capesOn && libraryCape == null) {
+            for (AnimatedTexture texture : CAPES.values()) {
+                texture.advance(now);
+            }
         }
-        if (shield != null) {
+        AnimatedTexture libraryShield = shieldsOn ? selected(LIBRARY_SHIELDS, ModuleManager.COSMETICS.getShieldChoice()) : null;
+        if (shieldsOn && libraryShield == null && shield != null) {
             shield.advance(now);
         }
-        AnimatedTexture libraryCape = selected(LIBRARY_CAPES, ModuleManager.COSMETICS.getCapeChoice());
         if (libraryCape != null) {
             libraryCape.advance(now);
         }
-        AnimatedTexture libraryShield = selected(LIBRARY_SHIELDS, ModuleManager.COSMETICS.getShieldChoice());
         if (libraryShield != null) {
             libraryShield.advance(now);
         }
@@ -386,7 +391,7 @@ public final class CosmeticManager {
         NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, image.width, image.height, false);
         writePixels(nativeImage, firstFrame, image.width, image.height);
         Identifier id = Identifier.fromNamespaceAndPath(com.example.examplemod.ExampleMod.MOD_ID, path);
-        DynamicTexture texture = new DynamicTexture(() -> "Triple T local cosmetic " + path, nativeImage);
+        DynamicTexture texture = new DynamicTexture(() -> "Lon local cosmetic " + path, nativeImage);
         client.getTextureManager().register(id, texture);
         texture.upload();
         return new AnimatedTexture(id, texture, image.frames, image.delaysMillis);

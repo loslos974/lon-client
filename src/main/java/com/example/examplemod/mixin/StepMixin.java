@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public abstract class StepMixin {
     @Inject(method = "maxUpStep", at = @At("RETURN"), cancellable = true)
-    private void tripleT$stepHeight(CallbackInfoReturnable<Float> callback) {
+    private void lonClient$stepHeight(CallbackInfoReturnable<Float> callback) {
         if ((Object) this instanceof LocalPlayer && ModuleManager.STEP.isEnabled()) {
             callback.setReturnValue(Math.max(callback.getReturnValue(), ModuleManager.STEP.getHeight()));
         }

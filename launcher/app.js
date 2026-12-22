@@ -26,7 +26,7 @@
   function instanceCard(instance, featuredCard) {
     const card = document.createElement('article');
     card.className = `instance-card selected-instance${featuredCard ? '' : ' instance-row'}`;
-    card.innerHTML = `<div class="instance-thumb"><img src="/assets/triple-t-icon.png" alt=""></div>
+    card.innerHTML = `<div class="instance-thumb"><img src="/assets/lon-icon.png" alt=""></div>
       <div class="instance-info"><div class="instance-name-line"><h3></h3><span class="tag selected-tag">LON CLIENT</span></div>
       <p></p><div class="instance-details"><span><i class="mini-icon version-mini">L</i></span><span><i class="mini-icon fabric-mini">F</i>Fabric</span></div></div>
       <button class="play-button"><span class="play-triangle"></span><span>Play</span></button>`;

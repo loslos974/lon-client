@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LightmapRenderStateExtractorMixin {
 
     @Inject(method = "extract", at = @At("TAIL"))
-    private void tripleT$applyFullbright(LightmapRenderState state, float tickDelta, CallbackInfo callbackInfo) {
+    private void lonClient$applyFullbright(LightmapRenderState state, float tickDelta, CallbackInfo callbackInfo) {
         if (ModuleManager.FULLBRIGHT.isEnabled()) {
             state.brightness = ModuleManager.FULLBRIGHT.getBrightnessPercent() / 100.0F;
         } else {
@@ -30,6 +30,7 @@ public abstract class LightmapRenderStateExtractorMixin {
         }
         ModuleManager.AMBIENCE_GLOOM.applyLight(state);
         ModuleManager.LANTERN_GLOW.applyLight(state);
+        ModuleManager.LIGHTING.apply(state);
         if (ModuleManager.HACKER_SHADERS.isEnabled()) {
             var hacker = ModuleManager.HACKER_SHADERS;
             state.skyLightColor = hacker.tint(state.skyLightColor);

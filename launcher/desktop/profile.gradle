@@ -1,0 +1,7 @@
+allprojects {
+    tasks.matching { it.name == 'runClient' }.configureEach {
+        def playerName = providers.environmentVariable('LON_LOCAL_PLAYER').get()
+        if (!(playerName ==~ /[A-Za-z0-9_]{3,16}/)) throw new GradleException("Invalid Lon profile")
+        args '--username', playerName
+    }
+}

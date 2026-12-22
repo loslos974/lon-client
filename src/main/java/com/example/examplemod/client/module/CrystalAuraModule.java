@@ -131,7 +131,7 @@ public final class CrystalAuraModule extends Module {
         if (client == null || client.options == null || client.getWindow() == null) {
             return false;
         }
-        InputConstants.Key bound = ((KeyMappingAccessor) client.options.keyUse).tripleT$boundKey();
+        InputConstants.Key bound = ((KeyMappingAccessor) client.options.keyUse).lonClient$boundKey();
         if (bound == null || bound == InputConstants.UNKNOWN) {
             return client.options.keyUse.isDown();
         }

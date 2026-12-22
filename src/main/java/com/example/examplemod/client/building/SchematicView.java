@@ -2,7 +2,6 @@ package com.example.examplemod.client.building;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.schematic.placement.PlacementManagerDaemonHandler;
@@ -15,7 +14,6 @@ import fi.dy.masa.litematica.world.ChunkSchematicState;
 import fi.dy.masa.litematica.world.SchematicWorldHandler;
 import fi.dy.masa.litematica.world.WorldSchematic;
 import fi.dy.masa.malilib.util.LayerMode;
-import fi.dy.masa.malilib.util.position.IntBoundingBox;
 import fi.dy.masa.malilib.util.position.LayerRange;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
@@ -50,6 +48,34 @@ public interface SchematicView {
 
     record SingleLayer(Axis axis, int coordinate) {}
 
+    /** Inclusive render range. A null range means the entire enabled placement. */
+    record Window(Axis axis, int low, int high) {
+        BoundingBox clip(BoundingBox box) {
+            int first = Math.max(low, axis.choose(box.minX(), box.minY(), box.minZ()));
+            int last = Math.min(high, axis.choose(box.maxX(), box.maxY(), box.maxZ()));
+            if (first > last) return null;
+            return new BoundingBox(
+                axis == Axis.X ? first : box.minX(), axis == Axis.Y ? first : box.minY(), axis == Axis.Z ? first : box.minZ(),
+                axis == Axis.X ? last : box.maxX(), axis == Axis.Y ? last : box.maxY(), axis == Axis.Z ? last : box.maxZ());
+        }
+    }
+
+    default Window window() {
+        var layer = fixedSingleLayer();
+        return layer == null ? null : new Window(layer.axis(), layer.coordinate(), layer.coordinate());
+    }
+
+    default List<BoundingBox> visibleRegions() {
+        Window range = window();
+        if (range == null) return regions();
+        var visible = new ArrayList<BoundingBox>();
+        for (BoundingBox box : regions()) {
+            BoundingBox part = range.clip(box);
+            if (part != null) visible.add(part);
+        }
+        return visible;
+    }
+
     interface CompletionChunk {
         /** Null means the target is unknown or ambiguous, not schematic air. */
         BlockState stateAt(BlockPos pos);
@@ -74,10 +100,11 @@ public interface SchematicView {
             this.layers.getMinLayerBoundary(), this.layers.getMaxLayerBoundary(), this.followsPlayer);
         private final List<BoundingBox> regions = new ArrayList<>();
         private final List<Object> revision = new ArrayList<>();
-        private List<CompletionPart> completionParts;
+        private final List<PlacementCoverage.Region> selected = new ArrayList<>();
+        private PlacementCoverage coverage;
         private long cachedChunk = Long.MIN_VALUE;
         private boolean chunkReady;
-        private List<SchematicPlacementManager.PlacementPart> parts = List.of();
+        private PlacementCoverage chunkCoverage;
 
         private LitematicaView(SchematicPlacementManager manager, SchematicPlacement placement, WorldSchematic world) {
             this.manager = manager;
@@ -87,11 +114,18 @@ public interface SchematicView {
                 placement.getOrigin(), placement.getRotation(), placement.getMirror()));
             var boxes = placement.getSubRegionBoxes(SubRegionPlacement.RequiredEnabled.PLACEMENT_ENABLED);
             boxes.forEach((name, box) -> {
-                var part = placement.getRelativeSubRegionPlacement(name);
-                this.revision.addAll(List.of(name, box.getPos1().immutable(), box.getPos2().immutable(),
-                    part.getRotation(), part.getMirror()));
-                this.regions.add(box.toVanilla());
+                var region = regionOf(placement, name, box.toVanilla());
+                this.selected.add(region);
+                this.revision.add(region);
+                this.regions.add(region.box());
             });
+        }
+
+        private static PlacementCoverage.Region regionOf(SchematicPlacement placement, String name, BoundingBox box) {
+            var part = placement.getRelativeSubRegionPlacement(name);
+            return new PlacementCoverage.Region(placement.getSchematic(), name, placement.getOrigin().immutable(),
+                placement.getRotation(), placement.getMirror(), part.getPos().immutable(),
+                part.getRotation(), part.getMirror(), box);
         }
 
         static SchematicView open() {
@@ -113,6 +147,11 @@ public interface SchematicView {
         @Override public Object layerRevision() { return this.layerRevision; }
         @Override public boolean inLayer(BlockPos pos) { return this.layers.isPositionWithinRange(pos); }
 
+        @Override public Window window() {
+            return this.layers.getLayerMode() == LayerMode.ALL ? null
+                : new Window(this.layers.getAxis(), this.layers.getMinLayerBoundary(), this.layers.getMaxLayerBoundary());
+        }
+
         @Override
         public SingleLayer fixedSingleLayer() {
             return this.layers.getLayerMode() == LayerMode.SINGLE_LAYER && !this.followsPlayer
@@ -130,30 +169,20 @@ public interface SchematicView {
 
             // The public setter redraws both the old and new slices on the live render range.
             this.liveLayers.setLayerSingle(coordinate);
-            return true;
+            return this.liveLayers.getLayerSingle() == coordinate;
         }
 
         @Override
         public CompletionChunk completionChunk(int x, int z) {
             ChunkSchematic chunk = this.readyCompletionChunk(x, z);
             if (chunk == null) return null;
-            int minX = x << 4, minZ = z << 4;
-            var snapshot = this.completionParts().stream().filter(part ->
-                part.box().maxX() >= minX && part.box().minX() <= minX + 15
-                && part.box().maxZ() >= minZ && part.box().minZ() <= minZ + 15).toList();
-            if (snapshot.isEmpty()) return null;
+            var snapshot = this.coverage().inChunk(x, z);
+            if (snapshot.selected().isEmpty()) return null;
             return new CompletionChunk() {
                 @Override
                 public BlockState stateAt(BlockPos pos) {
                     if (LitematicaView.this.world.isOutsideBuildHeight(pos)) return null;
-                    boolean owned = false;
-                    for (var part : snapshot) {
-                        if (!part.box().contains(pos)) continue;
-                        // Multiple subregions, even within the same placement, have merged states.
-                        if (owned || part.owner() != LitematicaView.this.placement) return null;
-                        owned = true;
-                    }
-                    return owned ? chunk.getBlockState(pos) : null;
+                    return snapshot.selectedAt(pos) != null ? chunk.getBlockState(pos) : null;
                 }
 
                 @Override
@@ -163,22 +192,18 @@ public interface SchematicView {
             };
         }
 
-        private record CompletionPart(SchematicPlacement owner, String name, IntBoundingBox box) {}
+        @Override public Object completionRevision() { return this.coverage(); }
 
-        @Override public Object completionRevision() { return this.completionParts(); }
-
-        private List<CompletionPart> completionParts() {
-            if (this.completionParts != null) return this.completionParts;
+        private PlacementCoverage coverage() {
+            if (this.coverage != null) return this.coverage;
             // The fake world's rebuild uses all enabled placements, even when their rendering is disabled.
-            List<CompletionPart> result = new ArrayList<>();
+            var other = new ArrayList<PlacementCoverage.Region>();
             for (var candidate : this.manager.getAllSchematicsPlacements()) {
-                if (!candidate.isEnabled()) continue;
+                if (candidate == this.placement || !candidate.isEnabled()) continue;
                 candidate.getSubRegionBoxes(SubRegionPlacement.RequiredEnabled.PLACEMENT_ENABLED).forEach((name, box) ->
-                    result.add(new CompletionPart(candidate, name,
-                        IntBoundingBox.fromVanillaBox(box.toVanilla()))));
+                    other.add(regionOf(candidate, name, box.toVanilla())));
             }
-            this.completionParts = List.copyOf(result);
-            return this.completionParts;
+            return this.coverage = PlacementCoverage.of(this.selected, other);
         }
 
         private ChunkSchematic readyCompletionChunk(int x, int z) {
@@ -192,12 +217,7 @@ public interface SchematicView {
             if (!this.inLayer(pos) || this.world.isOutsideBuildHeight(pos)) return -1;
             var chunk = this.readyCompletionChunk(pos.getX() >> 4, pos.getZ() >> 4);
             if (chunk == null || !chunk.getBlockState(pos).is(Blocks.CRAFTER)) return -1;
-            String name = null;
-            for (var part : this.completionParts()) {
-                if (!part.box().contains(pos)) continue;
-                if (name != null || part.owner() != this.placement) return -1;
-                name = part.name();
-            }
+            String name = this.coverage().selectedAt(pos);
             if (name == null) return -1;
 
             // A generated BE in the schematic world defaults to nine enabled slots even when the
@@ -228,7 +248,7 @@ public interface SchematicView {
                 this.cachedChunk = key;
                 this.chunkReady = this.world.getChunkSource().getChunkState(x, z).atLeast(ChunkSchematicState.FILLED)
                     && !PlacementManagerDaemonHandler.INSTANCE.hasAnyRebuildTasksFor(x, z);
-                this.parts = this.chunkReady ? this.manager.getAllPlacementsTouchingChunk(new BlockPos(x << 4, 0, z << 4)) : List.of();
+                this.chunkCoverage = this.chunkReady ? this.coverage().inChunk(x, z) : null;
             }
             return this.chunkReady;
         }
@@ -236,34 +256,16 @@ public interface SchematicView {
         @Override
         public BlockState schematicAt(BlockPos pos) {
             if (!this.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) return null;
-            // The schematic world merges placements. Never use an ambiguous overlapping cell.
-            boolean owned = false;
-            for (var part : this.parts) {
-                if (!part.getBox().contains(pos) || !part.getPlacement().isEnabled()) continue;
-                if (!Objects.equals(part.getPlacement(), this.placement)) return null;
-                owned = true;
-            }
-            return owned ? this.world.getBlockState(pos) : null;
+            return this.chunkCoverage.selectedAt(pos) != null ? this.world.getBlockState(pos) : null;
         }
 
         @Override
         public boolean canScaffoldAt(BlockPos pos) {
             // Temporary supports may be outside the visible layer, but must not occupy a schematic block.
-            boolean inSelected = this.regions.stream().anyMatch(box -> box.isInside(pos));
             boolean ready = this.hasChunk(pos.getX() >> 4, pos.getZ() >> 4);
-            if (!ready) {
-                if (inSelected) return false;
-                return this.manager.getAllPlacementsTouchingChunk(pos).stream()
-                    .noneMatch(part -> part.getPlacement().isEnabled() && part.getBox().contains(pos));
-            }
-            boolean owned = false;
-            for (var part : this.parts) {
-                if (part.getBox().contains(pos) && part.getPlacement().isEnabled()) {
-                    if (!Objects.equals(part.getPlacement(), this.placement)) return false;
-                    owned = true;
-                }
-            }
-            return owned ? this.world.getBlockState(pos).isAir() : !inSelected;
+            if (!ready) return !this.coverage().occupied(pos);
+            if (!this.chunkCoverage.occupied(pos)) return true;
+            return this.chunkCoverage.selectedAt(pos) != null && this.world.getBlockState(pos).isAir();
         }
     }
 }

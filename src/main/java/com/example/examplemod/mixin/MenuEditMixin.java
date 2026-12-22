@@ -16,21 +16,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(TitleScreen.class)
 public abstract class MenuEditMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void tripleT$menuDragClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> callback) {
+    private void lonClient$menuDragClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> callback) {
         if ((Object) this instanceof TitleScreen && MenuLayout.onClick((Screen) (Object) this, event)) {
             callback.setReturnValue(true);
         }
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void tripleT$menuApply(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo callback) {
+    private void lonClient$menuApply(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo callback) {
         if ((Object) this instanceof TitleScreen) {
             MenuLayout.apply((Screen) (Object) this);
         }
     }
 
     @Inject(method = "extractRenderState", at = @At("RETURN"))
-    private void tripleT$menuOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo callback) {
+    private void lonClient$menuOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo callback) {
         if ((Object) this instanceof TitleScreen) {
             MenuLayout.draw(graphics, (Screen) (Object) this, Minecraft.getInstance().font);
         }

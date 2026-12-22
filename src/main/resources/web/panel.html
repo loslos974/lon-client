@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Triple T Client</title>
+<title>Lon Client</title>
 <style>
   :root {
     --bg: #0c1218;
@@ -73,7 +73,7 @@
 <body>
 <header>
   <div>
-    <h1>TRIPLE T <span>CLIENT</span></h1>
+    <h1>LON <span>CLIENT</span></h1>
     <div class="meta"><span id="live" class="dot"></span><span id="where">Waiting for the game</span></div>
     <div class="meta" id="who"></div>
   </div>
@@ -151,7 +151,7 @@ function paint() {
   document.getElementById("where").textContent = state.inGame
     ? `${state.server} · ${state.fps} fps`
     : "Minecraft is open, not in a world";
-  document.getElementById("who").textContent = state.player ? state.player : "Triple T Client · Minecraft 26.2";
+  document.getElementById("who").textContent = state.player ? state.player : "Lon Client · Minecraft 26.2";
   document.getElementById("about").textContent = "Modules on: " + (state.modules || []).filter(m => m.enabled).length + ".";
   drawCats();
   if (!binding) drawTiles();

@@ -253,7 +253,7 @@ public final class AuctionRestock {
     }
 
     private Review dialogReview(DialogScreen<?> screen, String title) {
-        var dialog = ((AuctionDialogAccessor) screen).tripleT$auctionDialog();
+        var dialog = ((AuctionDialogAccessor) screen).lonClient$auctionDialog();
         if (!dialog.common().inputs().isEmpty()) return null;
         List<String> text = new ArrayList<>();
         text.add(title);

@@ -1,6 +1,6 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -14,11 +14,18 @@ public final class PerformanceModule extends Module {
     private boolean showStats = true;
     private boolean distanceCull = true;
     private float scanBudgetMs = 2.0F;
+    private String statText;
+    private int statWidth;
+    private int statFps = -1;
+    private boolean statOptimized;
 
     public PerformanceModule() {
         super("PERFORMANCE", -1, Category.MISC);
         this.optimize = !"false".equals(getSavedSetting("perf_optimize"));
-        this.showStats = !"false".equals(getSavedSetting("perf_stats"));
+        // On by default so distant mobs are skipped without the user having to find this module.
+        // The FPS plate stays opt-in unless it was saved on.
+        this.setEnabled(true);
+        this.showStats = "true".equals(getSavedSetting("perf_stats"));
         this.distanceCull = !"false".equals(getSavedSetting("perf_cull"));
         try {
             String saved = getSavedSetting("perf_budget");
@@ -99,15 +106,20 @@ public final class PerformanceModule extends Module {
         if (!this.isEnabled() || !this.showStats || client.gui.screen() != null || client.font == null) {
             return;
         }
-        String text = (optimizationsEnabled() ? "Optimized" : "Standard")
-            + "  ·  " + client.getFps() + " FPS";
-        int width = client.font.width(text) + 12;
-        int x = Math.max(4, client.getWindow().getGuiScaledWidth() - width - 6);
-        int y = Math.max(4, client.getWindow().getGuiScaledHeight() - 18);
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(x, y);
-        ClickGuiScreen.drawStyledPlate(graphics, 0, 0, width, client.font.lineHeight + 6, 0xFFB7A0FF);
-        graphics.text(client.font, text, 6, 3, ClickGuiScreen.hudTextColor(), false);
-        graphics.pose().popMatrix();
+        boolean optimized = optimizationsEnabled();
+        int fps = client.getFps();
+        if (this.statText == null || fps != this.statFps || optimized != this.statOptimized) {
+            this.statFps = fps;
+            this.statOptimized = optimized;
+            this.statText = (optimized ? "Optimized" : "Standard") + "  ·  " + fps + " FPS";
+            this.statWidth = client.font.width(this.statText);
+        }
+        int width = HudLayout.panelWidth(this.statWidth);
+        int height = HudLayout.singleHeight(client.font);
+        if (!HudLayout.claim(HudLayout.PERFORMANCE, width, height)) {
+            return;
+        }
+        HudLayout.singleLine(graphics, client.font, this.statText, HudLayout.x(HudLayout.PERFORMANCE),
+            HudLayout.y(HudLayout.PERFORMANCE), width, 0xFFB7A0FF);
     }
 }

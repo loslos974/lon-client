@@ -63,20 +63,23 @@ public final class MediaLibraryScreen extends Screen {
             super.extractRenderState(graphics, mouseX, mouseY, delta);
             return;
         }
-        graphics.fill(0, 0, this.width, this.height, 0xE0101418);
+        StudioUi.scrim(graphics, this.width, this.height, 1.0F);
         int x = 16;
         int y = 16;
         int listWidth = Math.min(280, this.width / 2);
-        ClickGuiScreen.paintMenuPlate(graphics, x, y, listWidth, this.height - 32, true);
-        graphics.text(this.font, "LIBRARY", x + 12, y + 10, ClickGuiScreen.menuInk(true), true);
+        int panelH = this.height - 32;
+        StudioUi.window(graphics, x, y, listWidth, panelH, 1.0F);
+        StudioUi.title(graphics, this.font, "LIBRARY", x + 12, y + 10, listWidth - 24);
+        StudioUi.rule(graphics, x + StudioUi.PAD, x + listWidth - StudioUi.PAD, y + StudioUi.TITLE_H);
         String[] filters = {"ALL", "SHOTS", "CLIPS"};
         for (int index = 0; index < filters.length; index++) {
-            ClickGuiScreen.drawMenuButton(graphics, this.font, x + 12 + index * 58, y + 26, 54, 16,
-                filters[index], this.filter == index);
+            StudioUi.button(graphics, this.font, x + 12 + index * 58, y + 30, 54, StudioUi.CONTROL_H,
+                filters[index], this.filter == index ? 1.0F : 0.0F, 0.0F, true);
         }
-        int rowY = y + 50;
+        int rowY = y + 56;
         int shownIndex = 0;
         int skipped = 0;
+        StudioUi.clip(graphics, x + 8, rowY, listWidth - 16, Math.max(0, this.height - 28 - rowY));
         for (int index = 0; index < this.files.size(); index++) {
             Path path = this.files.get(index);
             if (!this.passes(path)) {
@@ -88,45 +91,46 @@ public final class MediaLibraryScreen extends Screen {
             if (rowY > this.height - 28) {
                 break;
             }
-            ClickGuiScreen.paintMenuPlate(graphics, x + 8, rowY, listWidth - 16, 20, index == this.selected);
+            StudioUi.row(graphics, x + 8, rowY, listWidth - 16, StudioUi.CONTROL_H, index == this.selected, 0.0F);
             String kind = MediaLibrary.isClip(path) ? "CLIP  " : "SHOT  ";
-            graphics.text(this.font, this.trim(kind + path.getFileName(), listWidth - 28), x + 14, rowY + 6,
-                ClickGuiScreen.menuInk(index == this.selected), false);
-            rowY += 24;
+            StudioUi.label(graphics, this.font, kind + path.getFileName(), x + 14, rowY + 6, listWidth - 28,
+                index == this.selected ? StudioUi.titleInk() : StudioUi.bodyInk());
+            rowY += StudioUi.CONTROL_H + StudioUi.GAP;
             shownIndex++;
         }
+        StudioUi.unclip(graphics);
         if (shownIndex == 0) {
-            graphics.text(this.font, "Nothing saved yet.", x + 14, y + 56, ClickGuiScreen.menuInk(false), false);
+            StudioUi.label(graphics, this.font, "Nothing saved yet.", x + 14, y + 60, listWidth - 28, StudioUi.muted());
         }
 
         int viewX = x + listWidth + 12;
         int viewWidth = this.width - viewX - 16;
-        ClickGuiScreen.paintMenuPlate(graphics, viewX, y, viewWidth, this.height - 32, true);
+        StudioUi.window(graphics, viewX, y, viewWidth, panelH, 1.0F);
         Path current = this.current();
         if (current == null) {
-            graphics.text(this.font, "Pick a file.", viewX + 14, y + 16, ClickGuiScreen.menuInk(false), false);
+            StudioUi.label(graphics, this.font, "Pick a file.", viewX + 14, y + 16, viewWidth - 28, StudioUi.muted());
         } else if (MediaLibrary.isClip(current)) {
-            graphics.text(this.font, current.getFileName().toString(), viewX + 14, y + 16, ClickGuiScreen.menuInk(true), false);
+            StudioUi.label(graphics, this.font, current.getFileName().toString(), viewX + 14, y + 16, viewWidth - 28, StudioUi.titleInk());
             if (ClipPlayer.isOpen(current) && !ClipPlayer.ready()) {
-                graphics.text(this.font, "Loading the clip.", viewX + 14, y + 34, 0xFF9FB1C2, false);
+                StudioUi.label(graphics, this.font, "Loading the clip.", viewX + 14, y + 34, viewWidth - 28, StudioUi.muted());
             } else if (ClipPlayer.isOpen(current) && ClipPlayer.hasFrame()) {
                 this.drawFitted(graphics, ClipPlayer.FRAME, viewX + 14, y + 36, viewWidth - 28, this.height - 150,
                     ClipPlayer.width(), ClipPlayer.height());
             } else {
-                graphics.text(this.font, "PLAY watches it here.", viewX + 14, y + 34, 0xFF9FB1C2, false);
+                StudioUi.label(graphics, this.font, "PLAY watches it here.", viewX + 14, y + 34, viewWidth - 28, StudioUi.muted());
             }
-            ClickGuiScreen.drawMenuButton(graphics, this.font, viewX + 14, this.height - 58, 80, 20, "PLAY", true);
-            ClickGuiScreen.drawMenuButton(graphics, this.font, viewX + 100, this.height - 58, 80, 20, "FULL", false);
+            StudioUi.button(graphics, this.font, viewX + 14, this.height - 58, 80, StudioUi.CONTROL_H, "PLAY", 1.0F, 0.0F, true);
+            StudioUi.button(graphics, this.font, viewX + 100, this.height - 58, 80, StudioUi.CONTROL_H, "FULL", 0.0F, 0.0F, true);
         } else if (this.previewReady && this.previewWidth > 0) {
             this.drawFitted(graphics, PREVIEW, viewX + 14, y + 14, viewWidth - 28, this.height - 140,
                 this.previewWidth, this.previewHeight);
-            ClickGuiScreen.drawMenuButton(graphics, this.font, viewX + 14, this.height - 58, 70, 20, "FULL", true);
-            ClickGuiScreen.drawMenuButton(graphics, this.font, viewX + 90, this.height - 58, 70, 20, "COPY", false);
-            ClickGuiScreen.drawMenuButton(graphics, this.font, viewX + 166, this.height - 58, 70, 20, "OPEN", false);
+            StudioUi.button(graphics, this.font, viewX + 14, this.height - 58, 70, StudioUi.CONTROL_H, "FULL", 1.0F, 0.0F, true);
+            StudioUi.button(graphics, this.font, viewX + 90, this.height - 58, 70, StudioUi.CONTROL_H, "COPY", 0.0F, 0.0F, true);
+            StudioUi.button(graphics, this.font, viewX + 166, this.height - 58, 70, StudioUi.CONTROL_H, "OPEN", 0.0F, 0.0F, true);
         } else {
-            graphics.text(this.font, "Couldn't open that picture.", viewX + 14, y + 16, 0xFFFF8A98, false);
+            StudioUi.label(graphics, this.font, "Couldn't open that picture.", viewX + 14, y + 16, viewWidth - 28, StudioUi.danger());
         }
-        ClickGuiScreen.drawMenuButton(graphics, this.font, this.width - 92, 20, 70, 18, "CLOSE", false);
+        StudioUi.button(graphics, this.font, this.width - 92, 20, 70, StudioUi.CONTROL_H, "CLOSE", 0.0F, 0.0F, true);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
@@ -136,12 +140,12 @@ public final class MediaLibraryScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
         if (this.fullView) {
-            if (inside(event.x(), event.y(), 16, this.height - 36, 80, 22)) {
+            if (inside(event.x(), event.y(), 16, this.height - 36, 80, StudioUi.CONTROL_H)) {
                 this.fullView = false;
                 return true;
             }
             Path current = this.current();
-            if (current != null && inside(event.x(), event.y(), 104, this.height - 36, 80, 22) && !MediaLibrary.isClip(current)) {
+            if (current != null && inside(event.x(), event.y(), 104, this.height - 36, 80, StudioUi.CONTROL_H) && !MediaLibrary.isClip(current)) {
                 MediaLibrary.copyFile(current);
                 return true;
             }
@@ -150,18 +154,18 @@ public final class MediaLibraryScreen extends Screen {
         int x = 16;
         int y = 16;
         int listWidth = Math.min(280, this.width / 2);
-        if (inside(event.x(), event.y(), this.width - 92, 20, 70, 18)) {
+        if (inside(event.x(), event.y(), this.width - 92, 20, 70, StudioUi.CONTROL_H)) {
             this.onClose();
             return true;
         }
         for (int index = 0; index < 3; index++) {
-            if (inside(event.x(), event.y(), x + 12 + index * 58, y + 26, 54, 16)) {
+            if (inside(event.x(), event.y(), x + 12 + index * 58, y + 30, 54, StudioUi.CONTROL_H)) {
                 this.filter = index;
                 this.scroll = 0;
                 return true;
             }
         }
-        int rowY = y + 50;
+        int rowY = y + 56;
         int skipped = 0;
         for (int index = 0; index < this.files.size(); index++) {
             Path path = this.files.get(index);
@@ -174,7 +178,7 @@ public final class MediaLibraryScreen extends Screen {
             if (rowY > this.height - 28) {
                 break;
             }
-            if (inside(event.x(), event.y(), x + 8, rowY, listWidth - 16, 20)) {
+            if (inside(event.x(), event.y(), x + 8, rowY, listWidth - 16, StudioUi.CONTROL_H)) {
                 this.selected = index;
                 this.fullView = false;
                 if (!ClipPlayer.isOpen(path)) {
@@ -186,16 +190,16 @@ public final class MediaLibraryScreen extends Screen {
                 }
                 return true;
             }
-            rowY += 24;
+            rowY += StudioUi.CONTROL_H + StudioUi.GAP;
         }
         int viewX = x + listWidth + 12;
         Path current = this.current();
         if (current != null && MediaLibrary.isClip(current)) {
-            if (inside(event.x(), event.y(), viewX + 14, this.height - 58, 80, 20)) {
+            if (inside(event.x(), event.y(), viewX + 14, this.height - 58, 80, StudioUi.CONTROL_H)) {
                 ClipPlayer.open(current);
                 return true;
             }
-            if (inside(event.x(), event.y(), viewX + 100, this.height - 58, 80, 20)) {
+            if (inside(event.x(), event.y(), viewX + 100, this.height - 58, 80, StudioUi.CONTROL_H)) {
                 if (!ClipPlayer.isOpen(current)) {
                     ClipPlayer.open(current);
                 }
@@ -208,15 +212,15 @@ public final class MediaLibraryScreen extends Screen {
                 this.fullView = true;
                 return true;
             }
-            if (inside(event.x(), event.y(), viewX + 14, this.height - 58, 70, 20)) {
+            if (inside(event.x(), event.y(), viewX + 14, this.height - 58, 70, StudioUi.CONTROL_H)) {
                 this.fullView = true;
                 return true;
             }
-            if (inside(event.x(), event.y(), viewX + 90, this.height - 58, 70, 20)) {
+            if (inside(event.x(), event.y(), viewX + 90, this.height - 58, 70, StudioUi.CONTROL_H)) {
                 MediaLibrary.copyFile(current);
                 return true;
             }
-            if (inside(event.x(), event.y(), viewX + 166, this.height - 58, 70, 20)) {
+            if (inside(event.x(), event.y(), viewX + 166, this.height - 58, 70, StudioUi.CONTROL_H)) {
                 MediaLibrary.open(current);
                 return true;
             }
@@ -275,9 +279,9 @@ public final class MediaLibraryScreen extends Screen {
         } else if (clip) {
             graphics.text(this.font, "Press PLAY.", 16, 16, 0xFFF4F7FB, false);
         }
-        ClickGuiScreen.drawMenuButton(graphics, this.font, 16, this.height - 36, 80, 22, "BACK", false);
+        StudioUi.button(graphics, this.font, 16, this.height - 36, 80, StudioUi.CONTROL_H, "BACK", 0.0F, 0.0F, true);
         if (!clip) {
-            ClickGuiScreen.drawMenuButton(graphics, this.font, 104, this.height - 36, 80, 22, "COPY", true);
+            StudioUi.button(graphics, this.font, 104, this.height - 36, 80, StudioUi.CONTROL_H, "COPY", 1.0F, 0.0F, true);
         }
     }
 
@@ -332,17 +336,7 @@ public final class MediaLibraryScreen extends Screen {
         return this.filter == 0 || (this.filter == 1 && !clip) || (this.filter == 2 && clip);
     }
 
-    private String trim(String text, int width) {
-        if (this.font.width(text) <= width) {
-            return text;
-        }
-        while (text.length() > 4 && this.font.width(text + "...") > width) {
-            text = text.substring(0, text.length() - 1);
-        }
-        return text + "...";
-    }
-
     private static boolean inside(double x, double y, int left, int top, int width, int height) {
-        return x >= left && x < left + width && y >= top && y < top + height;
+        return StudioUi.inside(x, y, left, top, width, height);
     }
 }

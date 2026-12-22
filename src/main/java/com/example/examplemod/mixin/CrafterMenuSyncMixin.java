@@ -16,22 +16,22 @@ public abstract class CrafterMenuSyncMixin {
     // After vanilla's packet thread check, immediately before the current screen is replaced.
     @Inject(method = "handleOpenScreen", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/gui/screens/MenuScreens;create(Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/Minecraft;ILnet/minecraft/network/chat/Component;)V"))
-    private void tripleT$beforeCrafterOpen(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
+    private void lonClient$beforeCrafterOpen(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
         CrafterSetup.beforeOpen(Minecraft.getInstance());
     }
 
     @Inject(method = "handleOpenScreen", at = @At("RETURN"))
-    private void tripleT$afterCrafterOpen(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
+    private void lonClient$afterCrafterOpen(ClientboundOpenScreenPacket packet, CallbackInfo ci) {
         CrafterSetup.afterOpen(Minecraft.getInstance(), packet.getType(), packet.getContainerId());
     }
 
     @Inject(method = "handleContainerSetData", at = @At("RETURN"))
-    private void tripleT$crafterData(ClientboundContainerSetDataPacket packet, CallbackInfo ci) {
+    private void lonClient$crafterData(ClientboundContainerSetDataPacket packet, CallbackInfo ci) {
         CrafterSetup.afterMenuData(Minecraft.getInstance(), packet.getContainerId(), packet.getId(), packet.getValue());
     }
 
     @Inject(method = "handleBlockUpdate", at = @At("RETURN"))
-    private void tripleT$crafterTarget(ClientboundBlockUpdatePacket packet, CallbackInfo ci) {
+    private void lonClient$crafterTarget(ClientboundBlockUpdatePacket packet, CallbackInfo ci) {
         CrafterSetup.afterBlockUpdate(Minecraft.getInstance(), packet.getPos(), packet.getBlockState());
     }
 }

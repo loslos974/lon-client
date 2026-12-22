@@ -37,58 +37,65 @@ public final class WaypointScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0xE0101418);
+        StudioUi.scrim(graphics, this.width, this.height, 1.0F);
         int left = 16;
         int listWidth = Math.max(220, this.width / 2 - 24);
-        ClickGuiScreen.paintMenuPlate(graphics, left, 16, listWidth, this.height - 32, true);
-        graphics.text(this.font, "WAYPOINTS", left + 12, 26, ClickGuiScreen.menuInk(true), true);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + listWidth - 78, 22, 64, 18, "ADD", true);
+        int panelH = this.height - 32;
+        StudioUi.window(graphics, left, 16, listWidth, panelH, 1.0F);
+        StudioUi.title(graphics, this.font, "WAYPOINTS", left + 12, 26, listWidth - 100);
+        StudioUi.rule(graphics, left + StudioUi.PAD, left + listWidth - StudioUi.PAD, 40);
+        StudioUi.button(graphics, this.font, left + listWidth - 78, 22, 64, StudioUi.CONTROL_H, "ADD", 1.0F, 0.0F, true);
         List<WaypointModule.Marker> markers = WaypointModule.markers();
-        int rowY = 52;
+        int listTop = 52;
+        int listBottom = this.height - 40;
+        StudioUi.clip(graphics, left + 8, listTop, listWidth - 16, Math.max(0, listBottom - listTop));
+        int rowY = listTop;
         for (int index = this.scroll; index < markers.size(); index++) {
-            if (rowY > this.height - 40) {
+            if (rowY > listBottom) {
                 break;
             }
             WaypointModule.Marker marker = markers.get(index);
-            ClickGuiScreen.paintMenuPlate(graphics, left + 8, rowY, listWidth - 16, 22, index == this.selected);
+            StudioUi.row(graphics, left + 8, rowY, listWidth - 16, StudioUi.CONTROL_H, index == this.selected, 0.0F);
             String line = marker.initials + "  " + marker.name + "  " + marker.x + " " + marker.y + " " + marker.z;
-            graphics.text(this.font, this.trim(line, listWidth - 28), left + 14, rowY + 7, marker.color, false);
-            rowY += 26;
+            StudioUi.label(graphics, this.font, line, left + 14, rowY + 6, listWidth - 28, marker.color);
+            rowY += StudioUi.CONTROL_H + StudioUi.GAP;
         }
+        StudioUi.unclip(graphics);
         if (markers.isEmpty()) {
-            graphics.text(this.font, "ADD drops one where you are standing.", left + 14, 60, 0xFF9FB1C2, false);
+            StudioUi.label(graphics, this.font, "ADD drops one where you are standing.", left + 14, 60, listWidth - 28, StudioUi.muted());
         }
 
         int right = this.right();
         int editorWidth = this.width - right - 16;
-        ClickGuiScreen.paintMenuPlate(graphics, right, 16, editorWidth, this.height - 32, true);
-        graphics.text(this.font, "EDIT", right + 14, 26, ClickGuiScreen.menuInk(true), true);
+        StudioUi.window(graphics, right, 16, editorWidth, panelH, 1.0F);
+        StudioUi.title(graphics, this.font, "EDIT", right + 14, 26, editorWidth - 28);
+        StudioUi.rule(graphics, right + StudioUi.PAD, right + editorWidth - StudioUi.PAD, 40);
         WaypointModule.Marker marker = this.selected();
         if (marker == null) {
-            graphics.text(this.font, "Select a waypoint.", right + 14, 90, 0xFF9FB1C2, false);
+            StudioUi.label(graphics, this.font, "Select a waypoint.", right + 14, 90, editorWidth - 28, StudioUi.muted());
         } else {
-            graphics.text(this.font, "NAME", right + 14, 62, 0xFF9FB1C2, false);
-            graphics.text(this.font, marker.x + "  " + marker.y + "  " + marker.z, right + 14, 108, marker.color, false);
-            graphics.text(this.font, marker.global ? "GLOBAL" : "LOCAL", right + 14, 124, 0xFF9FB1C2, false);
-            graphics.text(this.font, marker.visible ? "SHOWN" : "HIDDEN", right + 14, 138, 0xFF9FB1C2, false);
-            this.editorButton(graphics, right + 14, 160, 48, 18, "X-");
-            this.editorButton(graphics, right + 66, 160, 48, 18, "X+");
-            this.editorButton(graphics, right + 118, 160, 48, 18, "Y-");
-            this.editorButton(graphics, right + 170, 160, 48, 18, "Y+");
-            this.editorButton(graphics, right + 14, 182, 48, 18, "Z-");
-            this.editorButton(graphics, right + 66, 182, 48, 18, "Z+");
-            this.editorButton(graphics, right + 118, 182, 100, 18, "COLOR");
-            this.editorButton(graphics, right + 14, 210, 100, 18, marker.global ? "MAKE LOCAL" : "MAKE GLOBAL");
-            this.editorButton(graphics, right + 118, 210, 100, 18, marker.visible ? "HIDE" : "SHOW");
-            this.editorButton(graphics, right + 14, 238, 100, 18, "TELEPORT");
-            this.editorButton(graphics, right + 118, 238, 100, 18, "DELETE");
+            StudioUi.section(graphics, this.font, "NAME", right + 14, 62, editorWidth - 28);
+            StudioUi.label(graphics, this.font, marker.x + "  " + marker.y + "  " + marker.z, right + 14, 108, editorWidth - 28, marker.color);
+            StudioUi.label(graphics, this.font, marker.global ? "GLOBAL" : "LOCAL", right + 14, 124, editorWidth - 28, StudioUi.muted());
+            StudioUi.label(graphics, this.font, marker.visible ? "SHOWN" : "HIDDEN", right + 14, 138, editorWidth - 28, StudioUi.muted());
+            this.editorButton(graphics, right + 14, 160, 48, StudioUi.CONTROL_H, "X-");
+            this.editorButton(graphics, right + 66, 160, 48, StudioUi.CONTROL_H, "X+");
+            this.editorButton(graphics, right + 118, 160, 48, StudioUi.CONTROL_H, "Y-");
+            this.editorButton(graphics, right + 170, 160, 48, StudioUi.CONTROL_H, "Y+");
+            this.editorButton(graphics, right + 14, 182, 48, StudioUi.CONTROL_H, "Z-");
+            this.editorButton(graphics, right + 66, 182, 48, StudioUi.CONTROL_H, "Z+");
+            this.editorButton(graphics, right + 118, 182, 100, StudioUi.CONTROL_H, "COLOR");
+            this.editorButton(graphics, right + 14, 210, 100, StudioUi.CONTROL_H, marker.global ? "MAKE LOCAL" : "MAKE GLOBAL");
+            this.editorButton(graphics, right + 118, 210, 100, StudioUi.CONTROL_H, marker.visible ? "HIDE" : "SHOW");
+            this.editorButton(graphics, right + 14, 238, 100, StudioUi.CONTROL_H, "TELEPORT");
+            this.editorButton(graphics, right + 118, 238, 100, StudioUi.CONTROL_H, "DELETE");
         }
-        ClickGuiScreen.drawMenuButton(graphics, this.font, this.width - 86, 22, 60, 18, "CLOSE", false);
+        StudioUi.button(graphics, this.font, this.width - 86, 22, 60, StudioUi.CONTROL_H, "CLOSE", 0.0F, 0.0F, true);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     private void editorButton(GuiGraphicsExtractor graphics, int x, int y, int width, int height, String label) {
-        ClickGuiScreen.drawMenuButton(graphics, this.font, x, y, width, height, label, false);
+        StudioUi.button(graphics, this.font, x, y, width, height, label, 0.0F, 0.0F, true);
     }
 
     @Override
@@ -98,11 +105,11 @@ public final class WaypointScreen extends Screen {
         }
         int left = 16;
         int listWidth = Math.max(220, this.width / 2 - 24);
-        if (inside(event.x(), event.y(), this.width - 86, 22, 60, 18)) {
+        if (inside(event.x(), event.y(), this.width - 86, 22, 60, StudioUi.CONTROL_H)) {
             this.onClose();
             return true;
         }
-        if (inside(event.x(), event.y(), left + listWidth - 78, 22, 64, 18)) {
+        if (inside(event.x(), event.y(), left + listWidth - 78, 22, 64, StudioUi.CONTROL_H)) {
             WaypointModule.openCreator(this);
             return true;
         }
@@ -111,31 +118,31 @@ public final class WaypointScreen extends Screen {
             if (rowY > this.height - 40) {
                 break;
             }
-            if (inside(event.x(), event.y(), left + 8, rowY, listWidth - 16, 22)) {
+            if (inside(event.x(), event.y(), left + 8, rowY, listWidth - 16, StudioUi.CONTROL_H)) {
                 this.selected = index;
                 this.syncName();
                 return true;
             }
-            rowY += 26;
+            rowY += StudioUi.CONTROL_H + StudioUi.GAP;
         }
         WaypointModule.Marker marker = this.selected();
         if (marker == null) {
             return super.mouseClicked(event, doubleClick);
         }
         int right = this.right();
-        if (this.hit(event, right + 14, 160, 48, 18)) {
+        if (this.hit(event, right + 14, 160, 48, StudioUi.CONTROL_H)) {
             marker.x--;
-        } else if (this.hit(event, right + 66, 160, 48, 18)) {
+        } else if (this.hit(event, right + 66, 160, 48, StudioUi.CONTROL_H)) {
             marker.x++;
-        } else if (this.hit(event, right + 118, 160, 48, 18)) {
+        } else if (this.hit(event, right + 118, 160, 48, StudioUi.CONTROL_H)) {
             marker.y--;
-        } else if (this.hit(event, right + 170, 160, 48, 18)) {
+        } else if (this.hit(event, right + 170, 160, 48, StudioUi.CONTROL_H)) {
             marker.y++;
-        } else if (this.hit(event, right + 14, 182, 48, 18)) {
+        } else if (this.hit(event, right + 14, 182, 48, StudioUi.CONTROL_H)) {
             marker.z--;
-        } else if (this.hit(event, right + 66, 182, 48, 18)) {
+        } else if (this.hit(event, right + 66, 182, 48, StudioUi.CONTROL_H)) {
             marker.z++;
-        } else if (this.hit(event, right + 118, 182, 100, 18)) {
+        } else if (this.hit(event, right + 118, 182, 100, StudioUi.CONTROL_H)) {
             int[] colors = WaypointModule.colors();
             int next = 0;
             for (int index = 0; index < colors.length; index++) {
@@ -144,15 +151,15 @@ public final class WaypointScreen extends Screen {
                 }
             }
             marker.color = colors[next];
-        } else if (this.hit(event, right + 14, 210, 100, 18)) {
+        } else if (this.hit(event, right + 14, 210, 100, StudioUi.CONTROL_H)) {
             marker.global = !marker.global;
-        } else if (this.hit(event, right + 118, 210, 100, 18)) {
+        } else if (this.hit(event, right + 118, 210, 100, StudioUi.CONTROL_H)) {
             marker.visible = !marker.visible;
-        } else if (this.hit(event, right + 14, 238, 100, 18)) {
+        } else if (this.hit(event, right + 14, 238, 100, StudioUi.CONTROL_H)) {
             WaypointModule.teleport(marker);
             this.minecraft.gui.setScreen(null);
             return true;
-        } else if (this.hit(event, right + 118, 238, 100, 18)) {
+        } else if (this.hit(event, right + 118, 238, 100, StudioUi.CONTROL_H)) {
             WaypointModule.markers().remove(marker);
             this.selected = Math.min(this.selected, WaypointModule.markers().size() - 1);
             this.syncName();
@@ -210,17 +217,7 @@ public final class WaypointScreen extends Screen {
         return inside(event.x(), event.y(), x, y, width, height);
     }
 
-    private String trim(String text, int width) {
-        if (this.font.width(text) <= width) {
-            return text;
-        }
-        while (text.length() > 4 && this.font.width(text + "...") > width) {
-            text = text.substring(0, text.length() - 1);
-        }
-        return text + "...";
-    }
-
     private static boolean inside(double x, double y, int left, int top, int width, int height) {
-        return x >= left && x < left + width && y >= top && y < top + height;
+        return StudioUi.inside(x, y, left, top, width, height);
     }
 }

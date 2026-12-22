@@ -277,7 +277,7 @@ public final class MenuLayout {
             return false;
         }
         String text = button.getMessage().getString().trim();
-        return text.equals("EDIT UI") || text.equals("DONE") || text.equals("RESET");
+        return text.equals("EDIT UI") || text.equals("DONE") || text.equals("RESET") || text.equals("ACCOUNTS");
     }
 
     private static void load() {

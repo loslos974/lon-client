@@ -13,11 +13,11 @@ public abstract class SchematicMiningMixin {
     // the explicit builder-owned dig; the builder rechecks aim and footing every tick.
     @Inject(method = "continueAttack", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;stopDestroyBlock()V"), cancellable = true)
-    private void tripleT$keepLeafDig(boolean held, CallbackInfo ci) {
+    private void lonClient$keepLeafDig(boolean held, CallbackInfo ci) {
         if (held) return;
         Minecraft client = (Minecraft) (Object) this;
         if (client.gameMode != null && client.gameMode.isDestroying()
             && ModuleManager.SCHEMATIC_BUILDER.ownsLeafDig(client,
-                ((BlockOverlayGameModeAccessor) client.gameMode).tripleT$destroyBlockPos())) ci.cancel();
+                ((BlockOverlayGameModeAccessor) client.gameMode).lonClient$destroyBlockPos())) ci.cancel();
     }
 }

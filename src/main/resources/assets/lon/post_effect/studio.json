@@ -1,0 +1,25 @@
+{
+  "targets": {"studio_swap": {}},
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "lon:post/studio",
+      "inputs": [
+        {"sampler_name":"In","target":"minecraft:main","bilinear":true},
+        {"sampler_name":"Depth","target":"minecraft:main","use_depth_buffer":true}
+      ],
+      "output": "studio_swap",
+      "uniforms": {"LonStudioConfig":[
+        {"name":"Motion","type":"vec4","value":[0,0,0,0]},
+        {"name":"Focus","type":"vec4","value":[0,0,0,0]}
+      ]}
+    },
+    {
+      "vertex_shader":"minecraft:core/screenquad",
+      "fragment_shader":"minecraft:post/blit",
+      "inputs":[{"sampler_name":"In","target":"studio_swap"}],
+      "output":"minecraft:main",
+      "uniforms":{"BlitConfig":[{"name":"ColorModulate","type":"vec4","value":[1,1,1,1]}]}
+    }
+  ]
+}

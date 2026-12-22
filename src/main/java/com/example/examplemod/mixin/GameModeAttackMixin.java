@@ -17,8 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Remembers living things you hit so a later death can play a kill effect. */
 @Mixin(MultiPlayerGameMode.class)
 public abstract class GameModeAttackMixin {
+    @Inject(method = "releaseUsingItem", at = @At("HEAD"))
+    private void lonClient$releaseMotion(Player player, CallbackInfo callback) {
+        com.example.examplemod.client.ActionMotion.release(player);
+    }
+
     @Inject(method = "attack", at = @At("HEAD"))
-    private void tripleT$noteAttack(Player player, Entity target, CallbackInfo callback) {
+    private void lonClient$noteAttack(Player player, Entity target, CallbackInfo callback) {
         ModuleManager.W_TAP_RECODE.beforeAttack(
             player == Minecraft.getInstance().player ? Minecraft.getInstance().player : null, target);
         if (player == Minecraft.getInstance().player) {
@@ -34,7 +39,7 @@ public abstract class GameModeAttackMixin {
     }
 
     @Inject(method = "attack", at = @At("RETURN"))
-    private void tripleT$finishWTap(Player player, Entity target, CallbackInfo callback) {
+    private void lonClient$finishWTap(Player player, Entity target, CallbackInfo callback) {
         if (player == Minecraft.getInstance().player) {
             ModuleManager.W_TAP_RECODE.afterAttack();
             if (target instanceof EndCrystal crystal) {

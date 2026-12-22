@@ -43,6 +43,7 @@ public final class MacroRunner {
 
     private static final ArrayDeque<Frame> STACK = new ArrayDeque<>();
     private static final Set<SavedMacro> HELD_KEYS = new HashSet<>();
+    private static final Set<SavedMacro> POLL_SCRATCH = new HashSet<>();
     private static Hold held = Hold.NONE;
     private static int activatedSlot = -1;
 
@@ -146,7 +147,8 @@ public final class MacroRunner {
             return;
         }
         long window = client.getWindow().handle();
-        Set<SavedMacro> down = new HashSet<>();
+        Set<SavedMacro> down = POLL_SCRATCH;
+        down.clear();
         for (SavedMacro macro : MacroLibrary.all()) {
             if (macro.system) {
                 continue;
@@ -518,7 +520,7 @@ public final class MacroRunner {
             return;
         }
         for (int count = 0; count < times; count++) {
-            KeyMapping.click(((KeyMappingAccessor) mapping).tripleT$boundKey());
+            KeyMapping.click(((KeyMappingAccessor) mapping).lonClient$boundKey());
         }
     }
 

@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -44,6 +45,8 @@ public final class StorageMemoryModule extends Module {
     private int learnTicks;
     private String activeKey;
     private boolean watching;
+    private String cachedKey;
+    private final List<ItemStack> lastStacks = new ArrayList<>();
 
     public StorageMemoryModule() {
         super("STORAGE MEMORY", -1, Category.MISC);
@@ -155,6 +158,7 @@ public final class StorageMemoryModule extends Module {
             }
             this.watching = false;
             this.activeKey = null;
+            this.cachedKey = null;
             return;
         }
         if (this.activeKey == null) {
@@ -164,19 +168,44 @@ public final class StorageMemoryModule extends Module {
             this.activeKey = this.keyFor(client, this.learnPos);
             Memory memory = this.memories.computeIfAbsent(this.activeKey, ignored -> new Memory());
             memory.title = screen.getTitle().getString();
+            memory.lastSeenMs = System.currentTimeMillis();
             this.linkPartner(client, this.learnPos, memory);
         }
         Memory memory = this.memories.get(this.activeKey);
         if (memory == null) {
             return;
         }
+        // Encoding every slot to JSON is expensive, so only do it when a slot actually changed.
+        if (memory.items != null && this.activeKey.equals(this.cachedKey)) {
+            boolean unchanged = true;
+            int index = 0;
+            for (var slot : screen.getMenu().slots) {
+                if (slot == null || SlotHint.isInventorySlot(client, slot)) {
+                    continue;
+                }
+                if (index >= this.lastStacks.size() || !ItemStack.matches(this.lastStacks.get(index), slot.getItem())) {
+                    unchanged = false;
+                    break;
+                }
+                index++;
+            }
+            if (unchanged && index == this.lastStacks.size()) {
+                memory.lastSeenMs = System.currentTimeMillis();
+                this.watching = true;
+                return;
+            }
+        }
         List<String> items = new ArrayList<>();
+        this.lastStacks.clear();
         for (var slot : screen.getMenu().slots) {
             if (slot == null || SlotHint.isInventorySlot(client, slot)) {
                 continue;
             }
             items.add(encode(slot.getItem(), client.level.registryAccess()));
+            this.lastStacks.add(slot.getItem().copy());
         }
+        this.cachedKey = this.activeKey;
+        memory.lastSeenMs = System.currentTimeMillis();
         if (!items.equals(memory.items)) {
             memory.items = items;
             this.watching = true;
@@ -184,6 +213,51 @@ public final class StorageMemoryModule extends Module {
         } else {
             this.watching = true;
         }
+    }
+
+    /** Search remembered containers for item name substrings. */
+    public List<SearchHit> search(String query) {
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        List<SearchHit> hits = new ArrayList<>();
+        List<Memory> seen = new ArrayList<>();
+        Minecraft client = Minecraft.getInstance();
+        HolderLookup.Provider registries = client.level == null ? null : client.level.registryAccess();
+        for (Map.Entry<String, Memory> entry : this.memories.entrySet()) {
+            Memory memory = entry.getValue();
+            if (memory == null || seen.contains(memory)) {
+                continue;
+            }
+            seen.add(memory);
+            if (memory.items == null) {
+                continue;
+            }
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            for (String saved : memory.items) {
+                ItemStack stack = registries == null ? ItemStack.EMPTY : decode(saved, registries);
+                if (stack.isEmpty()) {
+                    continue;
+                }
+                String name = stack.getHoverName().getString();
+                if (!needle.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(needle)
+                    && !BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().contains(needle)) {
+                    continue;
+                }
+                counts.merge(name, stack.getCount(), Integer::sum);
+            }
+            for (Map.Entry<String, Integer> count : counts.entrySet()) {
+                hits.add(new SearchHit(
+                    memory.title == null || memory.title.isBlank() ? entry.getKey() : memory.title,
+                    entry.getKey(),
+                    count.getKey(),
+                    count.getValue(),
+                    memory.lastSeenMs
+                ));
+            }
+        }
+        return hits;
+    }
+
+    public record SearchHit(String containerTitle, String key, String itemName, int count, long lastSeenMs) {
     }
 
     private Memory find(Minecraft client, BlockPos pos) {
@@ -281,6 +355,7 @@ public final class StorageMemoryModule extends Module {
                 Memory memory = new Memory();
                 memory.title = entry.title;
                 memory.items = entry.items == null ? new ArrayList<>() : new ArrayList<>(entry.items);
+                memory.lastSeenMs = entry.lastSeenMs;
                 this.memories.put(entry.key, memory);
                 if (entry.partner != null) {
                     this.memories.put(entry.partner, memory);
@@ -304,6 +379,7 @@ public final class StorageMemoryModule extends Module {
             stored.key = entry.getKey();
             stored.title = memory.title;
             stored.items = memory.items == null ? List.of() : memory.items;
+            stored.lastSeenMs = memory.lastSeenMs;
             for (Map.Entry<String, Memory> other : this.memories.entrySet()) {
                 if (other.getValue() == memory && !other.getKey().equals(entry.getKey())) {
                     stored.partner = other.getKey();
@@ -324,7 +400,7 @@ public final class StorageMemoryModule extends Module {
     }
 
     private static Path path() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-storage-memory.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon-storage-memory.json");
     }
 
     @Override
@@ -347,6 +423,7 @@ public final class StorageMemoryModule extends Module {
     private static final class Memory {
         private String title = "";
         private List<String> items = new ArrayList<>();
+        private long lastSeenMs;
     }
 
     private static final class FileData {
@@ -357,6 +434,7 @@ public final class StorageMemoryModule extends Module {
         private String key;
         private String partner;
         private String title;
+        private long lastSeenMs;
         private List<String> items = new ArrayList<>();
     }
 }

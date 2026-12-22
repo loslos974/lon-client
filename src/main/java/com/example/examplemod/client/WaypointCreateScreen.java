@@ -42,26 +42,27 @@ public final class WaypointCreateScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0xC0101418);
+        StudioUi.scrim(graphics, this.width, this.height, 1.0F);
         int left = this.panelX();
         int top = this.panelY();
-        ClickGuiScreen.paintMenuPlate(graphics, left, top, 320, 228, true);
-        graphics.text(this.font, "NEW WAYPOINT", left + 16, top + 14, ClickGuiScreen.menuInk(true), true);
-        graphics.text(this.font, this.blockX + "  " + this.blockY + "  " + this.blockZ, left + 16, top + 28, 0xFF9FB1C2, false);
-        graphics.text(this.font, "NAME", left + 16, top + 48, 0xFF9FB1C2, false);
+        StudioUi.window(graphics, left, top, 320, 228, 1.0F);
+        StudioUi.title(graphics, this.font, "NEW WAYPOINT", left + 16, top + 14, 288);
+        StudioUi.rule(graphics, left + StudioUi.PAD, left + 320 - StudioUi.PAD, top + StudioUi.TITLE_H);
+        StudioUi.label(graphics, this.font, this.blockX + "  " + this.blockY + "  " + this.blockZ, left + 16, top + 32, 288, StudioUi.muted());
+        StudioUi.section(graphics, this.font, "NAME", left + 16, top + 48, 288);
         int[] colors = WaypointModule.colors();
         for (int index = 0; index < colors.length; index++) {
             int x = left + 16 + index * 36;
-            graphics.fill(x, top + 92, x + 28, top + 112, colors[index]);
+            StudioUi.round(graphics, x, top + 92, 28, 20, 3, colors[index]);
             if (index == this.colorIndex) {
-                graphics.outline(x - 2, top + 90, 32, 24, 0xFFF4F7FB);
+                graphics.outline(x - 2, top + 90, 32, 24, StudioUi.TEXT);
             }
         }
-        graphics.text(this.font, "SIZE  " + this.size, left + 16, top + 132, ClickGuiScreen.menuInk(true), false);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + 16, top + 150, 36, 18, "-", false);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + 56, top + 150, 36, 18, "+", false);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + 16, top + 184, 130, 22, "PLACE", true);
-        ClickGuiScreen.drawMenuButton(graphics, this.font, left + 154, top + 184, 130, 22, "CANCEL", false);
+        StudioUi.label(graphics, this.font, "SIZE  " + this.size, left + 16, top + 132, 288, StudioUi.bodyInk());
+        StudioUi.button(graphics, this.font, left + 16, top + 150, 36, StudioUi.CONTROL_H, "-", 0.0F, 0.0F, true);
+        StudioUi.button(graphics, this.font, left + 56, top + 150, 36, StudioUi.CONTROL_H, "+", 0.0F, 0.0F, true);
+        StudioUi.button(graphics, this.font, left + 16, top + 184, 130, StudioUi.CONTROL_H, "PLACE", 1.0F, 0.0F, true);
+        StudioUi.button(graphics, this.font, left + 154, top + 184, 130, StudioUi.CONTROL_H, "CANCEL", 0.0F, 0.0F, true);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
@@ -79,19 +80,19 @@ public final class WaypointCreateScreen extends Screen {
                 return true;
             }
         }
-        if (inside(event.x(), event.y(), left + 16, top + 150, 36, 18)) {
+        if (inside(event.x(), event.y(), left + 16, top + 150, 36, StudioUi.CONTROL_H)) {
             this.size = Math.max(1, this.size - 1);
             return true;
         }
-        if (inside(event.x(), event.y(), left + 56, top + 150, 36, 18)) {
+        if (inside(event.x(), event.y(), left + 56, top + 150, 36, StudioUi.CONTROL_H)) {
             this.size = Math.min(4, this.size + 1);
             return true;
         }
-        if (inside(event.x(), event.y(), left + 16, top + 184, 130, 22)) {
+        if (inside(event.x(), event.y(), left + 16, top + 184, 130, StudioUi.CONTROL_H)) {
             this.place();
             return true;
         }
-        if (inside(event.x(), event.y(), left + 154, top + 184, 130, 22)) {
+        if (inside(event.x(), event.y(), left + 154, top + 184, 130, StudioUi.CONTROL_H)) {
             this.onClose();
             return true;
         }

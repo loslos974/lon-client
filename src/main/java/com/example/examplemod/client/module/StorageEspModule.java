@@ -39,6 +39,9 @@ public class StorageEspModule extends Module {
     private long lastScanNanos;
     private boolean hasScanned;
     private ClientLevel scannedLevel;
+    private GizmoStyle[] styles;
+    private float stylesWidth = -1.0F;
+    private int[] stylesColors;
 
     public StorageEspModule() {
         super("Storage ESP");
@@ -84,7 +87,7 @@ public class StorageEspModule extends Module {
         try {
             Files.createDirectories(settingsFile.getParent());
             try (OutputStream output = Files.newOutputStream(settingsFile)) {
-                settings.store(output, "Triple T Client settings");
+                settings.store(output, "Lon settings");
             }
         } catch (IOException e) {
             // Keep the live settings usable if the config directory is unavailable.
@@ -118,7 +121,7 @@ public class StorageEspModule extends Module {
     }
 
     private Path settingsFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-client.properties");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon.properties");
     }
 
     @Override
@@ -142,9 +145,16 @@ public class StorageEspModule extends Module {
             this.hasScanned = true;
         }
 
-        GizmoStyle[] styles = new GizmoStyle[this.colors.length];
-        for (int index = 0; index < styles.length; index++) {
-            styles[index] = GizmoStyle.stroke(this.colors[index], this.outlineWidth);
+        GizmoStyle[] styles = this.styles;
+        if (styles == null || this.stylesWidth != this.outlineWidth
+            || !java.util.Arrays.equals(this.stylesColors, this.colors)) {
+            styles = new GizmoStyle[this.colors.length];
+            for (int index = 0; index < styles.length; index++) {
+                styles[index] = GizmoStyle.stroke(this.colors[index], this.outlineWidth);
+            }
+            this.styles = styles;
+            this.stylesWidth = this.outlineWidth;
+            this.stylesColors = this.colors.clone();
         }
         for (StorageBox box : this.storageBoxes) {
             Gizmos.cuboid(box.pos(), styles[box.colorIndex()]).setAlwaysOnTop();

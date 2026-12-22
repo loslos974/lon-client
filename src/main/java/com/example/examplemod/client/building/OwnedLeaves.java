@@ -190,7 +190,7 @@ public final class OwnedLeaves {
 
     private boolean eligible(ClientLevel level, SchematicView source, Entry entry) {
         if (this.entries.get(entry.pos) != entry || !level.hasChunkAt(entry.pos) || !level.hasChunkAt(entry.goal)
-            || !level.getWorldBorder().isWithinBounds(entry.pos) || !source.canScaffoldAt(entry.pos)) return false;
+            || !level.getWorldBorder().isWithinBounds(entry.pos) || !supportCanGo(level, source, entry)) return false;
         BlockState actual = level.getBlockState(entry.pos);
         if (!entry.matches(actual) || !actual.getFluidState().isEmpty()) return false;
         BlockState wanted = source.schematicAt(entry.goal); // Deliberately independent of the render slice.
@@ -199,13 +199,25 @@ public final class OwnedLeaves {
         return independent(level, entry.pos);
     }
 
+    /** A support sitting in the next hopper's cell can be broken once the hopper it held is placed. */
+    private static boolean supportCanGo(ClientLevel level, SchematicView source, Entry entry) {
+        if (source.canScaffoldAt(entry.pos)) return true;
+        BlockState wanted = source.schematicAt(entry.goal);
+        return wanted != null && !wanted.isAir()
+            && PlacementPlanner.matchesState(level.getBlockState(entry.goal), wanted);
+    }
+
     private static boolean independent(ClientLevel level, BlockPos pos) {
         if (!level.hasChunksAt(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) return false;
         for (Direction side : Direction.values()) {
             BlockPos near = pos.relative(side);
             BlockState state = level.getBlockState(near);
             if (state.isAir()) continue;
-            if (state.getBlock() instanceof RedStoneWireBlock || state.getBlock() instanceof DiodeBlock) {
+            if (state.getBlock() instanceof RedStoneWireBlock || state.getBlock() instanceof DiodeBlock
+                || state.getBlock() instanceof net.minecraft.world.level.block.TorchBlock
+                || state.getBlock() instanceof net.minecraft.world.level.block.CarpetBlock
+                || state.getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock) {
+                // The floor under dust, a repeater, a torch, carpet, or a rail has to stay.
                 if (side == Direction.UP) return false;
                 continue;
             }
@@ -325,7 +337,7 @@ public final class OwnedLeaves {
 
     public boolean ownsBreak(Minecraft client) {
         return this.mining && this.actor == client.player && client.gameMode instanceof BlockOverlayGameModeAccessor access
-            && client.gameMode.isDestroying() && this.job != null && this.job.pos.equals(access.tripleT$destroyBlockPos());
+            && client.gameMode.isDestroying() && this.job != null && this.job.pos.equals(access.lonClient$destroyBlockPos());
     }
 
     private void releaseMining(Minecraft client) {

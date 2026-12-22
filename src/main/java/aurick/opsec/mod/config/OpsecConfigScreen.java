@@ -130,8 +130,7 @@ public class OpsecConfigScreen extends Screen {
         this.tabs = List.of(
             createProtectionTab(settings),
             createWhitelistTab(settings),
-            createMiscTab(settings),
-            createAccountsTab()
+            createMiscTab(settings)
         );
         
         //? if >=26.2 {
@@ -144,9 +143,6 @@ public class OpsecConfigScreen extends Screen {
         this.addRenderableWidget(this.tabWidget);
         this.tabWidget.selectTab(this.currentTab, false);
         
-        // Create footer buttons
-        // Accounts tab is index 3 - reset button doesn't apply to accounts
-        boolean isAccountsTab = this.currentTab == 3;
         this.resetButton = Button.builder(Component.translatable("controls.reset"), button -> {
             SpoofSettings defaults = new SpoofSettings();
             settings.copyFrom(defaults);
@@ -155,13 +151,8 @@ public class OpsecConfigScreen extends Screen {
             JarIntegrityChecker.resetShown();
             refreshScreen();
         }).width(150)
-          .tooltip(Tooltip.create(OpsecLang.component(isAccountsTab
-                  ? OpsecStrings.BUTTON_RESET_DISABLED_TOOLTIP
-                  : OpsecStrings.BUTTON_RESET_TOOLTIP)))
+          .tooltip(Tooltip.create(OpsecLang.component(OpsecStrings.BUTTON_RESET_TOOLTIP)))
           .build();
-        
-        // Disable reset button on Accounts tab
-        this.resetButton.active = !isAccountsTab;
         
         this.doneButton = Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
                 .width(150)
@@ -1284,14 +1275,6 @@ public class OpsecConfigScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        // Update reset button state based on current tab (Accounts tab = index 3)
-        if (this.resetButton != null) {
-            int currentTabIndex = getCurrentTabIndex();
-            boolean isAccountsTab = currentTabIndex == 3;
-            this.resetButton.active = !isAccountsTab;
-        }
-        
-        // Animate login/logout loading text
         if (loggingInAccountUuid != null || isLoggingOut) {
             animationTicks++;
             // Refresh every 5 ticks to update the animated dots

@@ -24,6 +24,27 @@ public final class HudEditorScreen extends Screen {
     private int dragOffsetY;
     private boolean resizing;
     private boolean dragging;
+    private int guideX = -1, guideY = -1;
+
+    private int snap(int value, int size, boolean horizontal) {
+        int axis = horizontal ? width : height;
+        int result = Math.round(value / 4f) * 4, guide = -1, best = 5;
+        for (int i = -1; i < HudModule.ELEMENT_COUNT; i++) {
+            if (i >= 0 && (i == selectedElement || !includes(i) || !hud.isElementEnabled(i))) continue;
+            int start = i < 0 ? 0 : horizontal ? hud.getElementX(i) : hud.getElementY(i);
+            int length = i < 0 ? axis : horizontal ? elementWidth(i) : elementHeight(i);
+            for (int target : new int[]{start,start+(length-size)/2,start+length-size,start-size-6,start+length+6}) {
+                int distance = Math.abs(target-value);
+                if (distance < best && target>=0 && target+size<=axis) {
+                    best = distance;
+                    result = target;
+                    guide = target == start+(length-size)/2 ? target+size/2 : target == start+length-size || target<start ? target+size : target;
+                }
+            }
+        }
+        if (horizontal) guideX = guide; else guideY = guide;
+        return result;
+    }
     private int doneX;
     private int doneY;
 
@@ -42,14 +63,16 @@ public final class HudEditorScreen extends Screen {
     protected void init() {
         this.doneX = this.regionOnly ? 12 : this.width - 78;
         this.doneY = 12;
+        this.hud.seedEditorLayout(this.width, this.height);
         for (int element = 0; element < HudModule.ELEMENT_COUNT; element++) {
-            if (!this.includes(element)) {
+            if (!this.includes(element) || !this.hud.isElementPlaced(element)) {
                 continue;
             }
             int maxX = Math.max(0, this.width - this.elementWidth(element));
             int maxY = Math.max(0, this.height - this.elementHeight(element));
             this.hud.setElementPosition(element,
-                Math.min(this.hud.getElementX(element), maxX), Math.min(this.hud.getElementY(element), maxY));
+                Math.min(this.hud.getElementX(element), maxX),
+                Math.min(this.hud.getElementY(element), maxY));
         }
     }
 
@@ -57,6 +80,8 @@ public final class HudEditorScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0x8A0B111B);
         if (this.dragging) {
+            if (!resizing && guideX >= 0) graphics.fill(guideX,0,guideX+1,height,0xff77deff);
+            if (!resizing && guideY >= 0) graphics.fill(0,guideY,width,guideY+1,0xff77deff);
             graphics.fill(this.width / 2, 0, this.width / 2 + 1, this.height, 0x3A8CDBEC);
             graphics.fill(0, this.height / 2, this.width, this.height / 2 + 1, 0x3A8CDBEC);
         }
@@ -99,7 +124,8 @@ public final class HudEditorScreen extends Screen {
         }
 
         String title = this.regionOnly ? "Region Map Layout" : "HUD Layout";
-        String hint = this.font.plainSubstrByWidth("Drag to move · Drag a corner to resize",
+        String hint = this.font.plainSubstrByWidth(
+            "Drag to place · 4 px grid · 6 px spacing · Corner resizes",
             Math.max(0, this.width - 44));
         int helpWidth = Math.max(this.font.width(title), this.font.width(hint)) + 20;
         int helpY = Math.max(0, this.height - 40);
@@ -123,6 +149,7 @@ public final class HudEditorScreen extends Screen {
             this.finishEditing();
             return true;
         }
+        guideX = guideY = -1;
         this.dragging = true;
         if (!this.regionOnly && this.pickExtra(event)) {
             return true;
@@ -209,8 +236,8 @@ public final class HudEditorScreen extends Screen {
                 int x = (int) event.x() - this.dragOffsetX;
                 int y = (int) event.y() - this.dragOffsetY;
                 shield.setPosition(
-                    Math.min(Math.max(0, x), Math.max(0, this.width - shield.getScaledWidth())),
-                    Math.min(Math.max(0, y), Math.max(0, this.height - shield.getScaledHeight())));
+                    Math.min(Math.max(0, snap(x, shield.getScaledWidth(), true)), Math.max(0, this.width - shield.getScaledWidth())),
+                    Math.min(Math.max(0, snap(y, shield.getScaledHeight(), false)), Math.max(0, this.height - shield.getScaledHeight())));
             }
             return true;
         }
@@ -224,8 +251,8 @@ public final class HudEditorScreen extends Screen {
                 int x = (int) event.x() - this.dragOffsetX;
                 int y = (int) event.y() - this.dragOffsetY;
                 text.setPosition(
-                    Math.min(Math.max(0, x), Math.max(0, this.width - text.getScaledWidth(this.font))),
-                    Math.min(Math.max(0, y), Math.max(0, this.height - text.getScaledHeight(this.font))));
+                    Math.min(Math.max(0, snap(x, text.getScaledWidth(this.font), true)), Math.max(0, this.width - text.getScaledWidth(this.font))),
+                    Math.min(Math.max(0, snap(y, text.getScaledHeight(this.font), false)), Math.max(0, this.height - text.getScaledHeight(this.font))));
             }
             return true;
         }
@@ -246,8 +273,8 @@ public final class HudEditorScreen extends Screen {
             int x = (int) event.x() - this.dragOffsetX;
             int y = (int) event.y() - this.dragOffsetY;
             this.hud.setElementPosition(element,
-                Math.min(Math.max(0, x), Math.max(0, this.width - this.elementWidth(element))),
-                Math.min(Math.max(0, y), Math.max(0, this.height - this.elementHeight(element))));
+                Math.min(Math.max(0, snap(x, this.elementWidth(element), true)), Math.max(0, this.width - this.elementWidth(element))),
+                Math.min(Math.max(0, snap(y, this.elementHeight(element), false)), Math.max(0, this.height - this.elementHeight(element))));
         }
         return true;
     }

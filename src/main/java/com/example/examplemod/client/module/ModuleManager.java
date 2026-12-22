@@ -12,6 +12,12 @@ public final class ModuleManager {
     public static final EntityEspModule ENTITY_ESP = new EntityEspModule();
     public static final ItemEspModule ITEM_ESP = new ItemEspModule();
     public static final AtmosphereModule ATMOSPHERE = new AtmosphereModule();
+    public static final AmbientLight.Sky SKY_STUDIO = new AmbientLight.Sky();
+    public static final AmbientLight.Lighting LIGHTING = new AmbientLight.Lighting();
+    public static final JumpCirclesModule JUMP_CIRCLES = new JumpCirclesModule();
+    public static final ExplorationTools.CoordSnapper COORD_SNAPPER = new ExplorationTools.CoordSnapper();
+    public static final ExplorationTools.LowHealth LOW_HEALTH = new ExplorationTools.LowHealth();
+    public static final ExplorationTools.WeatherNotifier WEATHER_NOTIFIER = new ExplorationTools.WeatherNotifier();
     public static final Golden3BlockModule GOLDEN_3 = new Golden3BlockModule();
     public static final SpawnerEspModule SPAWNER_ESP = new SpawnerEspModule();
     public static final FullbrightModule FULLBRIGHT = new FullbrightModule();
@@ -26,6 +32,10 @@ public final class ModuleManager {
     public static final CinematicVisuals.SelfShade SELF_SHADER = new CinematicVisuals.SelfShade();
     public static final RegionMapModule REGION_MAP = new RegionMapModule();
     public static final VisualHudWidgets.Vitals VITALS = new VisualHudWidgets.Vitals();
+    public static final VisualHudWidgets.ItemCounter ITEM_COUNTER = new VisualHudWidgets.ItemCounter();
+    public static final DonutTools.Arrival ARRIVAL = new DonutTools.Arrival();
+    public static final DonutTools.Border BORDER = new DonutTools.Border();
+    public static final DonutTools.Lookup AH_LOOKUP = new DonutTools.Lookup();
     public static final VisualHudWidgets.SessionClock SESSION_CLOCK = new VisualHudWidgets.SessionClock();
     public static final ReachDisplayModule REACH = new ReachDisplayModule();
     public static final HackerShaderModule HACKER_SHADERS = new HackerShaderModule();
@@ -82,6 +92,9 @@ public final class ModuleManager {
     public static final RecorderModule RECORDER = new RecorderModule();
     public static final LibraryModule LIBRARY = new LibraryModule();
     public static final ViewmodelFovModule VIEWMODEL_FOV = new ViewmodelFovModule();
+    public static final DropGuardModule DROP_GUARD = new DropGuardModule();
+    public static final BetterTooltipsModule BETTER_TOOLTIPS = new BetterTooltipsModule();
+    public static final CsKnivesModule CS_KNIVES = new CsKnivesModule();
     public static final MaceSwapModule MACE_SWAP = new MaceSwapModule();
     public static final ElytraSwapModule ELYTRA_SWAP = new ElytraSwapModule();
     public static final PotRefillModule POT_REFILL = new PotRefillModule();
@@ -124,7 +137,7 @@ public final class ModuleManager {
     public static final ConnectionTimelineModule NET_TIMELINE = new ConnectionTimelineModule();
 
     /** HUD-only modules retain their keybinds and settings but have no standalone menu tile. */
-    public static final List<Module> HUD_COMPONENTS = List.of(VITALS, SESSION_CLOCK, SHIELD_STATUS, TEXT_STUFF, COMBO_COUNTER, ENTITY_ARROWS);
+    public static final List<Module> HUD_COMPONENTS = List.of(VITALS, SESSION_CLOCK, SHIELD_STATUS, TEXT_STUFF, COMBO_COUNTER, ENTITY_ARROWS, ITEM_COUNTER);
 
     static {
         MODULES.add(STORAGE_ESP);
@@ -133,12 +146,21 @@ public final class ModuleManager {
         MODULES.add(ENTITY_ESP);
         MODULES.add(ITEM_ESP);
         MODULES.add(ATMOSPHERE);
+        MODULES.add(SKY_STUDIO);
+        MODULES.add(LIGHTING);
+        MODULES.add(JUMP_CIRCLES);
+        MODULES.add(COORD_SNAPPER);
+        MODULES.add(LOW_HEALTH);
+        MODULES.add(WEATHER_NOTIFIER);
         MODULES.add(GOLDEN_3);
         MODULES.add(SPAWNER_ESP);
         MODULES.add(FULLBRIGHT);
         MODULES.add(HUD);
         MODULES.add(VITALS);
         MODULES.add(SESSION_CLOCK);
+        MODULES.add(ARRIVAL);
+        MODULES.add(BORDER);
+        MODULES.add(AH_LOOKUP);
         MODULES.add(AMBIENCE_GLOOM);
         MODULES.add(LANTERN_GLOW);
         MODULES.add(CUSTOM_FOG);
@@ -201,6 +223,9 @@ public final class ModuleManager {
         MODULES.add(RECORDER);
         MODULES.add(LIBRARY);
         MODULES.add(VIEWMODEL_FOV);
+        MODULES.add(DROP_GUARD);
+        MODULES.add(BETTER_TOOLTIPS);
+        MODULES.add(CS_KNIVES);
         MODULES.add(MACE_SWAP);
         MODULES.add(ELYTRA_SWAP);
         MODULES.add(POT_REFILL);
@@ -241,6 +266,8 @@ public final class ModuleManager {
         MODULES.add(WORLD_JOURNAL);
         MODULES.add(SESSION_REPLAY);
         MODULES.add(NET_TIMELINE);
+        com.example.examplemod.client.ClientStudio.register(MODULES);
+        com.example.examplemod.client.DonutModules.register(MODULES);
 
     }
 

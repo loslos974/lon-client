@@ -1,6 +1,6 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import com.example.examplemod.client.Notice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +22,8 @@ public final class AntiVanishModule extends Module {
 
     private final Map<UUID, Tracked> tracked = new HashMap<>();
     private final List<Tracked> rows = new ArrayList<>();
+    private final List<String> lines = new ArrayList<>();
+    private int textWidth;
     private boolean chatAlerts = true;
 
     public AntiVanishModule() {
@@ -42,6 +44,7 @@ public final class AntiVanishModule extends Module {
         if (!this.isEnabled() || client.player == null || client.level == null || client.getConnection() == null) {
             this.tracked.clear();
             this.rows.clear();
+            this.lines.clear();
             return;
         }
         for (Tracked entry : this.tracked.values()) {
@@ -95,6 +98,7 @@ public final class AntiVanishModule extends Module {
             this.rows.add(entry);
             return false;
         });
+        this.rebuildLines(client);
     }
 
     public void renderHud(GuiGraphicsExtractor graphics) {
@@ -102,25 +106,35 @@ public final class AntiVanishModule extends Module {
         if (!this.isEnabled() || client.gui.screen() != null || this.rows.isEmpty() || client.font == null) {
             return;
         }
-        int width = client.font.width("VANISH");
-        List<String> lines = new ArrayList<>();
+        int count = this.lines.size();
+        if (count == 0) {
+            return;
+        }
+        int width = HudLayout.panelWidth(Math.max(this.textWidth, client.font.width("VANISH")));
+        int height = HudLayout.titledHeight(count);
+        if (!HudLayout.claim(HudLayout.VANISH, width, height)) {
+            return;
+        }
+        int x = HudLayout.x(HudLayout.VANISH);
+        int y = HudLayout.y(HudLayout.VANISH);
+        HudLayout.titledPlate(graphics, client.font, x, y, width, height, "VANISH", 0xFFFF8D8D);
+        for (int index = 0; index < count; index++) {
+            HudLayout.line(graphics, client.font, this.lines.get(index), x, y, index, HudLayout.textColor());
+        }
+    }
+
+    /** Panel text follows the 20 Hz tab scan instead of being rebuilt for every frame. */
+    private void rebuildLines(Minecraft client) {
+        this.lines.clear();
+        this.textWidth = 0;
+        if (client.font == null) {
+            return;
+        }
         for (Tracked entry : this.rows) {
             String line = entry.name + "  " + entry.reason;
-            lines.add(line);
-            width = Math.max(width, client.font.width(line));
+            this.lines.add(line);
+            this.textWidth = Math.max(this.textWidth, client.font.width(line));
         }
-        width += 16;
-        int height = 16 + lines.size() * 11;
-        int x = 6;
-        int y = 28;
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(x, y);
-        ClickGuiScreen.drawStyledPlate(graphics, 0, 0, width, height, 0xFFFF8D8D);
-        graphics.text(client.font, "VANISH", 8, 4, 0xFFFFB4B4, true);
-        for (int index = 0; index < lines.size(); index++) {
-            graphics.text(client.font, lines.get(index), 8, 16 + index * 11, ClickGuiScreen.hudTextColor(), false);
-        }
-        graphics.pose().popMatrix();
     }
 
     private static String reason(Tracked entry) {

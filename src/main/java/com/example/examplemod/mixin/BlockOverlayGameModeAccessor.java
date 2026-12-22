@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(MultiPlayerGameMode.class)
 public interface BlockOverlayGameModeAccessor {
     @Accessor("destroyBlockPos")
-    BlockPos tripleT$destroyBlockPos();
+    BlockPos lonClient$destroyBlockPos();
 
     @Accessor("destroyProgress")
-    float tripleT$destroyProgress();
+    float lonClient$destroyProgress();
 }

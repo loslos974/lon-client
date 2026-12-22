@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(SectionOcclusionGraph.class)
 public abstract class FreecamChunkOcclusionMixin {
     @ModifyVariable(method = "runUpdates", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private boolean tripleT$disableChunkOcclusionWhileFreecam(boolean smartCull) {
+    private boolean lonClient$disableChunkOcclusionWhileFreecam(boolean smartCull) {
         return ModuleManager.FREECAM.isFreecamActive() ? false : smartCull;
     }
 }

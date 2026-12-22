@@ -98,7 +98,7 @@ public final class SpawnerEspModule extends Module {
         try {
             Files.createDirectories(file.getParent());
             try (OutputStream output = Files.newOutputStream(file)) {
-                settings.store(output, "Triple T Client settings");
+                settings.store(output, "Lon settings");
             }
         } catch (IOException e) {
             // Keep live settings available if the config directory cannot be written.
@@ -134,7 +134,7 @@ public final class SpawnerEspModule extends Module {
     }
 
     private Path settingsFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve("triple-t-client.properties");
+        return FabricLoader.getInstance().getConfigDir().resolve("lon.properties");
     }
 
     @Override
@@ -151,7 +151,7 @@ public final class SpawnerEspModule extends Module {
         }
 
         long now = System.nanoTime();
-        if (!this.hasScanned || now - this.lastScanNanos >= SCAN_INTERVAL_NANOS) {
+        if (!this.hasScanned || now - this.lastScanNanos >= PerformanceModule.scanIntervalNanos(SCAN_INTERVAL_NANOS)) {
             this.scanLoadedChunks(client);
             this.lastScanNanos = now;
             this.hasScanned = true;

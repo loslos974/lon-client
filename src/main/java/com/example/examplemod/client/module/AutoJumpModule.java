@@ -17,7 +17,8 @@ public final class AutoJumpModule extends Module {
     }
 
     public void tick(Minecraft client) {
-        if (!isEnabled() || client.player == null || client.level == null || client.gui.screen() != null) return;
+        if (!isEnabled() || client.player == null || client.level == null || client.gui.screen() != null
+            || ModuleManager.SCHEMATIC_BUILDER.ownsMovement(client)) return;
         var player = client.player;
         if (!player.onGround() || player.isCrouching() || player.isInWater() || player.isPassenger()
             || player.isFallFlying() || !shouldJump(client)) return;

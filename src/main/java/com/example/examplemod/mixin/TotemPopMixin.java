@@ -19,16 +19,18 @@ public abstract class TotemPopMixin {
     private ItemStack itemActivationItem;
 
     @Inject(method = "displayItemActivation", at = @At("HEAD"), cancellable = true, require = 0)
-    private void tripleT$hideTotemPop(ItemStack stack, RandomSource random, CallbackInfo callback) {
+    private void lonClient$hideTotemPop(ItemStack stack, RandomSource random, CallbackInfo callback) {
         if (ModuleManager.AUTO_TOTEM.hidesTotemAnimation()
             || ModuleManager.NO_RENDER.hides(com.example.examplemod.client.module.NoRenderModule.Feature.TOTEM_ANIMATION)) {
             callback.cancel();
+        } else if (stack.is(Items.TOTEM_OF_UNDYING)) {
+            com.example.examplemod.client.ActionMotion.totem();
         }
     }
 
     @Inject(method = "renderItemActivationAnimation", at = @At(value = "INVOKE",
         target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V", ordinal = 0, shift = At.Shift.AFTER), require = 0)
-    private void tripleT$shrinkTotemPop(PoseStack poseStack, float partialTick, SubmitNodeCollector collector,
+    private void lonClient$shrinkTotemPop(PoseStack poseStack, float partialTick, SubmitNodeCollector collector,
                                         CallbackInfo callback) {
         if (this.itemActivationItem != null && this.itemActivationItem.is(Items.TOTEM_OF_UNDYING)) {
             poseStack.scale(0.5F, 0.5F, 0.5F);

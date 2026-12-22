@@ -23,10 +23,34 @@ public final class LeafClimb {
     public static final int MAX_STEPS = 6;
 
     public record Step(PlacementPlanner.Target goal, BlockPos pos, BlockHitResult hit, Vec3 stand, BlockState leaf, int slot) {
+        public boolean permanent() { return this.goal.pos().equals(this.pos); }
         public Step withSlot(int replacement) { return new Step(this.goal, this.pos, this.hit, this.stand, this.leaf, replacement); }
     }
 
     private LeafClimb() {}
+
+    /** Jump clear of a schematic cube occupying the player's current cell. */
+    public static Step permanentStep(ClientLevel level, LocalPlayer player, SchematicView source,
+                                     double reach, boolean inventorySwap, Map<BlockPos, Long> retryAt) {
+        BlockPos pos = feet(player);
+        if (retryAt.containsKey(pos) || !player.onGround() || Math.abs(player.getY() - pos.getY()) > 0.06
+            || !level.getBlockState(pos).isAir() || !level.getWorldBorder().isWithinBounds(pos)) return null;
+        BlockState state = source.targetAt(pos);
+        if (state == null || state.isAir() || !state.isCollisionShapeFullBlock(level, pos)
+            || PlacementPlanner.multiBlock(state) || !FarmPlacement.acceptsFace(state, Direction.UP)
+            || FarmPlacement.expected(level, source, pos, state) != state) return null;
+        Integer slot = PlacementPlanner.materials(player, inventorySwap).get(state.getBlock().asItem());
+        if (slot == null) return null;
+        Vec3 stand = Vec3.atBottomCenterOf(pos);
+        var body = player.getBoundingBox().move(stand.subtract(player.position()));
+        if (!level.noCollision(player, body.expandTowards(0, 1.26, 0))) return null;
+        Vec3 eyes = stand.add(0, player.getEyeHeight(net.minecraft.world.entity.Pose.CROUCHING) + 1.1, 0);
+        var hit = PlacementPlanner.ray(level, player, eyes, stand.add(0, -0.25, 0));
+        if (hit == null || hit.getDirection() != Direction.UP || !hit.getBlockPos().equals(pos.below())
+            || eyes.distanceToSqr(hit.getLocation()) > reach * reach) return null;
+        var target = new PlacementPlanner.Target(pos, state, slot);
+        return new Step(target, pos, hit, stand, state, slot);
+    }
 
     public static Step find(ClientLevel level, LocalPlayer player, SchematicView source, BlockPos feet,
                             double reach, int remaining, boolean inventorySwap, boolean allowSupports, Map<BlockPos, Long> retryAt,

@@ -16,7 +16,14 @@ public abstract class FreecamCameraMixin {
     @Shadow protected abstract void setRotation(float yaw, float pitch);
 
     @Inject(method = "alignWithEntity(F)V", at = @At("TAIL"))
-    private void tripleT$detachFreecam(float tickDelta, CallbackInfo ci) {
+    private void lonClient$detachFreecam(float tickDelta, CallbackInfo ci) {
+        var replay=com.example.examplemod.client.SessionToolsScreen.cameraView();
+        if (replay!=null) {
+            this.detached=true;
+            this.setPosition(replay.x(),replay.y(),replay.z());
+            this.setRotation(replay.yaw(),replay.pitch());
+            return;
+        }
         var freecam = ModuleManager.FREECAM;
         if (freecam.isFreecamActive()) {
             this.detached = true;
@@ -26,7 +33,7 @@ public abstract class FreecamCameraMixin {
     }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/client/renderer/state/level/CameraRenderState;F)V", at = @At("TAIL"))
-    private void tripleT$disableFreecamSmartCulling(CameraRenderState state, float partialTick, CallbackInfo ci) {
+    private void lonClient$disableFreecamSmartCulling(CameraRenderState state, float partialTick, CallbackInfo ci) {
         if (ModuleManager.FREECAM.isFreecamActive()) {
             state.smartCull = false;
         }

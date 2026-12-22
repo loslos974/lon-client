@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ZoomCameraMixin {
 
     @Inject(method = "calculateFov", at = @At("RETURN"), cancellable = true)
-    private void tripleT$applyZoom(float tickDelta, CallbackInfoReturnable<Float> callback) {
+    private void lonClient$applyZoom(float tickDelta, CallbackInfoReturnable<Float> callback) {
         float zoomScale = ModuleManager.ZOOM.getCurrentScale();
         callback.setReturnValue(callback.getReturnValue() / Math.max(1.0F, zoomScale));
     }

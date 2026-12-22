@@ -4,8 +4,6 @@ import com.example.examplemod.client.friends.Friends;
 import com.example.examplemod.client.friends.FriendStore;
 import com.example.examplemod.client.friends.PlayerNames;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -14,158 +12,146 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /** Friends are Minecraft usernames. Offline-mode names work the same way. */
-public final class FriendsScreen extends Screen {
+public final class FriendsScreen extends StudioScreen {
 
-    private final Screen parent;
-    private EditBox usernameField;
-    private EditBox nicknameField;
-    private EditBox messageField;
+    private StudioField usernameField;
+    private StudioField nicknameField;
+    private StudioField messageField;
     private int selected = -1;
-    private String note = "";
-    private int listTop;
+    private final StudioList list = new StudioList();
 
     public FriendsScreen(Screen parent) {
-        super(Component.literal("Friends"));
-        this.parent = parent;
+        super(Component.literal("Friends"), parent);
     }
 
     @Override
     protected void init() {
-        int left = this.width / 2 - 180;
-        this.usernameField = new EditBox(this.font, left, 52, 140, 18, Component.literal("username"));
+        this.layoutWindow(420, Math.min(420, this.height - 24));
+        this.buildHeader("FRIENDS", null, 0, index -> {
+        });
+        this.usernameField = this.addRenderableWidget(new StudioField(this.font, this.bodyX, this.bodyY, 140, "username"));
         this.usernameField.setHint(Component.literal("username"));
         this.usernameField.setMaxLength(16);
-        this.nicknameField = new EditBox(this.font, left + 146, 52, 120, 18, Component.literal("nickname"));
+        this.nicknameField = this.addRenderableWidget(new StudioField(this.font, this.bodyX + 148, this.bodyY, 120, "nickname"));
         this.nicknameField.setHint(Component.literal("nickname"));
         this.nicknameField.setMaxLength(32);
-        this.messageField = new EditBox(this.font, left, this.height - 46, 250, 18, Component.literal("message"));
+        this.addRenderableWidget(StudioButton.themed(this.bodyX + 276, this.bodyY, 88, StudioUi.CONTROL_H, "Add", true,
+            button -> this.addFriend()));
+        int footY = this.winY + this.winH - StudioUi.PAD - StudioUi.CONTROL_H - 22;
+        this.messageField = this.addRenderableWidget(new StudioField(this.font, this.bodyX, footY, 250, "message"));
         this.messageField.setHint(Component.literal("message a friend who is online"));
         this.messageField.setMaxLength(160);
-        this.addRenderableWidget(this.usernameField);
-        this.addRenderableWidget(this.nicknameField);
-        this.addRenderableWidget(this.messageField);
-        this.addRenderableWidget(Button.builder(Component.literal("Add"), button -> this.addFriend())
-            .bounds(left + 272, 51, 88, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Send"), button -> this.send())
-            .bounds(left + 256, this.height - 47, 50, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Remove"), button -> this.remove())
-            .bounds(left + 310, this.height - 47, 60, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Close"), button -> this.onClose())
-            .bounds(this.width - 78, 8, 64, 18).build());
-        this.listTop = 84;
+        this.addRenderableWidget(StudioButton.themed(this.bodyX + 256, footY, 50, StudioUi.CONTROL_H, "Send", false,
+            button -> this.send()));
+        this.addRenderableWidget(StudioButton.themed(this.bodyX + 310, footY, 60, StudioUi.CONTROL_H, "Remove", false,
+            button -> this.remove()).setTone(StudioUi.DANGER));
+        this.layoutList();
+    }
+
+    private void layoutList() {
+        int top = this.bodyY + StudioUi.CONTROL_H + StudioUi.PAD + 20;
+        int bottom = this.winY + this.winH - StudioUi.PAD - StudioUi.CONTROL_H - 30;
+        this.list.bounds(this.bodyX, top, this.bodyW, Math.max(40, bottom - top));
+        this.list.rows(FriendStore.friends().size(), 24, StudioUi.GAP);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0xC0101824);
-        int left = this.width / 2 - 180;
-        graphics.text(this.font, "FRIENDS", left, 12, 0xFFF4FBFF, true);
-        graphics.text(this.font, "You are  " + Friends.selfName(), left, 30, 0xFF9ED4E4, false);
-        graphics.text(this.font, "Add someone by the name they join with. Offline names work. Chat is peer to peer.",
-            left, 72, 0xFF8AA0B0, false);
+        this.beginFrame(graphics);
+        this.layoutList();
+        StudioUi.label(graphics, this.font, "You are  " + Friends.selfName(), this.bodyX, this.bodyY + StudioUi.CONTROL_H + 4,
+            this.bodyW, StudioUi.ACCENT);
+        this.list.tick(this.dt, mouseX, mouseY);
+        this.list.begin(graphics);
         List<FriendStore.Friend> friends = FriendStore.friends();
-        int y = this.listTop;
         if (friends.isEmpty()) {
-            graphics.text(this.font, "No friends yet.", left, y + 8, 0xFFB7C6D4, false);
+            StudioUi.label(graphics, this.font, "No friends yet.", this.list.x(), this.list.y() + 8, this.list.width(), StudioUi.muted());
         }
-        for (int index = 0; index < friends.size() && y < this.height - 70; index++) {
+        for (int index = this.list.first(); index <= this.list.last() && index < friends.size(); index++) {
             FriendStore.Friend friend = friends.get(index);
+            int y = this.list.rowY(index);
             boolean on = Friends.direct(friend.name()) || Friends.here(friend.name());
             boolean direct = Friends.direct(friend.name());
-            int fill = index == this.selected ? 0xAA2A6A78 : 0x88202A36;
-            graphics.fill(left, y, left + 360, y + 22, fill);
-            graphics.text(this.font, friend.nickname(), left + 6, y + 3, 0xFFF4FBFF, false);
+            StudioUi.row(graphics, this.list.x(), y, this.list.rowWidth(), this.list.rowHeight(),
+                index == this.selected, this.list.hover(index, this.dt));
+            StudioUi.label(graphics, this.font, friend.nickname(), this.list.x() + 6, y + 3, this.list.rowWidth() - 12, StudioUi.bodyInk());
             String state = Friends.here(friend.name()) && !direct ? "HERE"
                 : "queued".equals(Friends.link(friend.name())) ? "QUEUED / FALLBACK" : Friends.link(friend.name()).toUpperCase();
-            graphics.text(this.font, friend.name() + "   " + state, left + 6, y + 12,
-                on ? 0xFF3DDC97 : 0xFF8AA0B0, false);
-            y += 24;
+            StudioUi.label(graphics, this.font, friend.name() + "   " + state, this.list.x() + 6, y + 12,
+                this.list.rowWidth() - 12, on ? StudioUi.OK : StudioUi.muted());
         }
-        int logY = this.height - 78;
-        List<String> log = java.util.List.of();
-        int start = Math.max(0, log.size() - 2);
-        for (int index = start; index < log.size(); index++) {
-            graphics.text(this.font, log.get(index), left, logY, 0xFFD5E4EE, false);
-            logY += 10;
-        }
-        if (!this.note.isEmpty()) {
-            graphics.text(this.font, this.note, left, this.height - 24, 0xFFFFC96F, false);
-        }
+        this.list.end(graphics);
+        this.list.scrollbar(graphics);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.endFrame(graphics);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (super.mouseClicked(event, doubleClick)) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            int hit = this.list.rowAt(event.x(), event.y());
+            if (hit >= 0) {
+                List<FriendStore.Friend> friends = FriendStore.friends();
+                if (hit < friends.size()) {
+                    this.selected = hit;
+                    this.usernameField.setValue(friends.get(hit).name());
+                    this.nicknameField.setValue(friends.get(hit).nickname());
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (this.list.contains(mouseX, mouseY) && this.list.wheel(scrollY)) {
             return true;
         }
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return false;
-        }
-        List<FriendStore.Friend> friends = FriendStore.friends();
-        int left = this.width / 2 - 180;
-        int y = this.listTop;
-        for (int index = 0; index < friends.size() && y < this.height - 70; index++) {
-            if (event.x() >= left && event.x() <= left + 360 && event.y() >= y && event.y() <= y + 22) {
-                this.selected = index;
-                this.usernameField.setValue(friends.get(index).name());
-                this.nicknameField.setValue(friends.get(index).nickname());
-                return true;
-            }
-            y += 24;
-        }
-        return false;
-    }
-
-    @Override
-    public void onClose() {
-        this.minecraft.gui.setScreen(this.parent);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     private void addFriend() {
         String name = this.usernameField.getValue().trim();
         if (!PlayerNames.accept(name)) {
-            this.note = "Use the name they join with, up to 16 letters, numbers, or _";
+            this.warn("Use the name they join with, up to 16 letters, numbers, or _");
             return;
         }
         if (FriendStore.add(name, this.nicknameField.getValue())) {
-            this.note = "Saved " + name;
+            this.good("Saved " + name);
             this.selected = FriendStore.friends().size() - 1;
+            this.layoutList();
         } else {
-            this.note = "That name cannot be added";
+            this.warn("That name cannot be added");
         }
     }
 
     private void remove() {
         List<FriendStore.Friend> friends = FriendStore.friends();
         if (this.selected < 0 || this.selected >= friends.size()) {
-            this.note = "Select a friend first";
+            this.warn("Select a friend first");
             return;
         }
         String name = friends.get(this.selected).name();
         FriendStore.remove(name);
         this.selected = -1;
-        this.note = "Removed " + name;
+        this.say("Removed " + name);
+        this.layoutList();
     }
 
     private void send() {
         List<FriendStore.Friend> friends = FriendStore.friends();
         if (this.selected < 0 || this.selected >= friends.size()) {
-            this.note = "Select a friend first";
+            this.warn("Select a friend first");
             return;
         }
         FriendStore.Friend friend = friends.get(this.selected);
         if (!Friends.direct(friend.name()) && !Friends.here(friend.name())) {
-            this.note = friend.nickname() + " is not reachable yet";
+            this.warn(friend.nickname() + " is not reachable yet");
             return;
         }
         boolean sent = Friends.sendMessage(friend.name(), this.messageField.getValue());
         this.messageField.setValue("");
-        this.note = sent ? "" : "Queued until the hole opens";
+        this.say(sent ? "" : "Queued until the hole opens");
     }
 }

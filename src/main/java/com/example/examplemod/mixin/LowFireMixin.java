@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LowFireMixin {
 
     @Inject(method = "submitFire", at = @At("HEAD"), cancellable = true)
-    private static void tripleT$lowerFire(PoseStack poseStack, SubmitNodeCollector collector, TextureAtlasSprite sprite,
+    private static void lonClient$lowerFire(PoseStack poseStack, SubmitNodeCollector collector, TextureAtlasSprite sprite,
                                            CallbackInfo callback) {
         if (ModuleManager.NO_RENDER.hides(com.example.examplemod.client.module.NoRenderModule.Feature.FIRE_OVERLAY)) {
             callback.cancel();

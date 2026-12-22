@@ -1,5 +1,6 @@
 package com.example.examplemod.mixin;
 
+import aurick.opsec.mod.config.AccountsScreen;
 import com.example.examplemod.client.ClickGuiScreen;
 import com.example.examplemod.client.ClientPreferences;
 import com.example.examplemod.client.CreditsScreen;
@@ -22,14 +23,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(TitleScreen.class)
 public abstract class MenuButtonsMixin extends Screen {
     @Unique
-    private Button tripleT$resetButton;
+    private Button lonClient$resetButton;
+    private Button lonClient$accountsButton;
 
     protected MenuButtonsMixin(Component title) {
         super(title);
     }
 
     @Inject(method = "init", at = @At("TAIL"))
-    private void tripleT$menuButtons(CallbackInfo callback) {
+    private void lonClient$menuButtons(CallbackInfo callback) {
         int y = this.height - 28;
         int gap = 4;
         boolean friends = ClientPreferences.friendsEnabled();
@@ -51,21 +53,33 @@ public abstract class MenuButtonsMixin extends Screen {
             button -> this.minecraft.gui.setScreen(new ClickGuiScreen(Module.Category.SETTINGS))));
         this.addRenderableWidget(new StudioButton(this.width / 2 - width / 2, y - 24, width, 20, "Credits", false,
             button -> this.minecraft.gui.setScreen(new CreditsScreen((Screen) (Object) this))));
-        this.tripleT$resetButton = new StudioButton(92, 8, 70, 20, "RESET", false, button -> {
+        this.lonClient$resetButton = new StudioButton(92, 8, 70, 20, "RESET", false, button -> {
             MenuLayout.clear();
             this.clearWidgets();
             this.init();
         });
-        this.tripleT$resetButton.visible = MenuLayout.isEditing();
-        this.addRenderableWidget(this.tripleT$resetButton);
+        this.lonClient$resetButton.visible = MenuLayout.isEditing();
+        this.addRenderableWidget(this.lonClient$resetButton);
+        this.lonClient$accountsButton = new StudioButton(92, 8, 80, 20, "ACCOUNTS", false,
+            button -> this.minecraft.gui.setScreen(new AccountsScreen((Screen) (Object) this)));
+        this.lonClient$placeAccounts();
+        this.addRenderableWidget(this.lonClient$accountsButton);
         this.addRenderableWidget(new StudioButton(8, 8, 80, 20, MenuLayout.isEditing() ? "DONE" : "EDIT UI", false,
             button -> {
                 MenuLayout.toggleEditing();
                 button.setMessage(Component.literal(MenuLayout.isEditing() ? "DONE" : "EDIT UI"));
-                if (this.tripleT$resetButton != null) {
-                    this.tripleT$resetButton.visible = MenuLayout.isEditing();
+                if (this.lonClient$resetButton != null) {
+                    this.lonClient$resetButton.visible = MenuLayout.isEditing();
                 }
+                this.lonClient$placeAccounts();
             }));
         MenuLayout.apply((Screen) (Object) this);
+    }
+
+    @Unique
+    private void lonClient$placeAccounts() {
+        if (this.lonClient$accountsButton == null) return;
+        this.lonClient$accountsButton.setX(MenuLayout.isEditing() ? 166 : 92);
+        this.lonClient$accountsButton.setY(8);
     }
 }

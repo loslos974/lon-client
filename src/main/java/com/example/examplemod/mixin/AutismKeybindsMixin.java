@@ -14,13 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class AutismKeybindsMixin {
     @Inject(method = "tick", at = @At("HEAD"))
-    private void tripleT$scaffoldTick(CallbackInfo ci) {
+    private void lonClient$scaffoldTick(CallbackInfo ci) {
         AutismSharedState.get().onClientTickStart();
         ModuleManager.SCAFFOLD.tick((Minecraft) (Object) this);
     }
 
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
-    private void tripleT$beforeKeybinds(CallbackInfo ci) {
+    private void lonClient$beforeKeybinds(CallbackInfo ci) {
         if (!ModuleManager.SCAFFOLD.isEnabled()) {
             return;
         }
@@ -29,12 +29,12 @@ public abstract class AutismKeybindsMixin {
     }
 
     @Inject(method = "handleKeybinds", at = @At("RETURN"))
-    private void tripleT$afterKeybinds(CallbackInfo ci) {
+    private void lonClient$afterKeybinds(CallbackInfo ci) {
         AutismInputClicker.afterHandleKeybinds();
     }
 
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
-    private void tripleT$scaffoldUse(CallbackInfo ci) {
+    private void lonClient$scaffoldUse(CallbackInfo ci) {
         if (!ModuleManager.SCAFFOLD.isEnabled()) {
             return;
         }

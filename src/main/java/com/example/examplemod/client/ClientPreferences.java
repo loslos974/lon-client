@@ -19,6 +19,9 @@ public final class ClientPreferences {
         "open", "close", "click", "pop", "snap", "success", "ding", "error"
     };
 
+    private static final java.util.Map<String, Integer> ANIM_INDEX = indexOf(ANIM_KEYS);
+    private static final java.util.Map<String, Integer> SOUND_INDEX = indexOf(SOUND_KEYS);
+
     private static boolean animations = read("pref_animations", true);
     private static boolean sounds = read("pref_sounds", true);
     private static boolean friends = read("pref_friends", false);
@@ -64,24 +67,24 @@ public final class ClientPreferences {
         if (!animations) {
             return false;
         }
-        for (int index = 0; index < ANIM_KEYS.length; index++) {
-            if (ANIM_KEYS[index].equals(key)) {
-                return animation[index];
-            }
-        }
-        return true;
+        Integer index = ANIM_INDEX.get(key);
+        return index == null || animation[index];
     }
 
     public static boolean sound(String key) {
         if (!sounds) {
             return false;
         }
-        for (int index = 0; index < SOUND_KEYS.length; index++) {
-            if (SOUND_KEYS[index].equals(key)) {
-                return sound[index];
-            }
+        Integer index = SOUND_INDEX.get(key);
+        return index == null || sound[index];
+    }
+
+    private static java.util.Map<String, Integer> indexOf(String[] keys) {
+        java.util.HashMap<String, Integer> map = new java.util.HashMap<>();
+        for (int index = 0; index < keys.length; index++) {
+            map.put(keys[index], index);
         }
-        return true;
+        return map;
     }
 
     public static boolean animationFlag(int index) {

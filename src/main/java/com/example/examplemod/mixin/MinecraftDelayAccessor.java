@@ -7,14 +7,14 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Minecraft.class)
 public interface MinecraftDelayAccessor {
     @Accessor("rightClickDelay")
-    int tripleT$rightClickDelay();
+    int lonClient$rightClickDelay();
 
     @Accessor("rightClickDelay")
-    void tripleT$setRightClickDelay(int delay);
+    void lonClient$setRightClickDelay(int delay);
 
     @Accessor("missTime")
-    int tripleT$missTime();
+    int lonClient$missTime();
 
     @Accessor("missTime")
-    void tripleT$setMissTime(int missTime);
+    void lonClient$setMissTime(int missTime);
 }

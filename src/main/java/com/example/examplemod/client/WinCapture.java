@@ -21,6 +21,7 @@ public final class WinCapture {
     private static MethodSet methods;
     private static boolean unavailable;
     private static boolean excluded;
+    private static java.lang.invoke.MethodHandle moduleHandle;
 
     private WinCapture() {
     }
@@ -85,9 +86,14 @@ public final class WinCapture {
 
     private static boolean hookLoaded(String fileName) {
         try (Arena arena = Arena.ofConfined()) {
-            SymbolLookup kernel = SymbolLookup.libraryLookup("Kernel32", Arena.global());
-            var handle = LINKER.downcallHandle(kernel.find("GetModuleHandleW").orElseThrow(),
-                FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+            // Building a native downcall handle is expensive, so it is created once and reused.
+            java.lang.invoke.MethodHandle handle = moduleHandle;
+            if (handle == null) {
+                SymbolLookup kernel = SymbolLookup.libraryLookup("Kernel32", Arena.global());
+                handle = LINKER.downcallHandle(kernel.find("GetModuleHandleW").orElseThrow(),
+                    FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+                moduleHandle = handle;
+            }
             MemorySegment name = wide(arena, fileName);
             MemorySegment module = (MemorySegment) handle.invoke(name);
             return module != null && !module.equals(MemorySegment.NULL);

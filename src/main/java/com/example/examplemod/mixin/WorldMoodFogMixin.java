@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(FogRenderer.class)
 public abstract class WorldMoodFogMixin {
     @Inject(method = "setupFog", at = @At("RETURN"))
-    private void tripleT$gradeWorldFog(Camera camera, int renderDistance, DeltaTracker deltaTracker,
+    private void lonClient$gradeWorldFog(Camera camera, int renderDistance, DeltaTracker deltaTracker,
                                        float darkenWorld, ClientLevel level, CallbackInfoReturnable<FogData> callback) {
         if (camera.getFluidInCamera() != FogType.NONE) {
             return;

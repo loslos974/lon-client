@@ -1,6 +1,6 @@
 package com.example.examplemod.client.module;
 
-import com.example.examplemod.client.ClickGuiScreen;
+import com.example.examplemod.client.HudLayout;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -111,12 +111,12 @@ public final class AppleSkinModule extends Module {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale, scale);
-        ClickGuiScreen.drawStyledPlate(graphics, 0, 0, width, this.getHudHeight(), 0xFFB9DD77);
-        graphics.text(client.font, text, 8, 7, ClickGuiScreen.hudTextColor(), true);
+        HudLayout.plate(graphics, 0, 0, width, this.getHudHeight(), 0xFFB9DD77);
+        graphics.text(client.font, text, HudLayout.PAD, HudLayout.SINGLE_Y + 2, HudLayout.textColor(), true);
         if (this.saturationDisplay) {
             float saturation = preview || client.player == null ? 4.5F : client.player.getFoodData().getSaturationLevel();
             int barWidth = Math.max(8, width - 16);
-            graphics.fill(8, 18, 8 + barWidth, 20, 0x993C4C50);
+            graphics.fill(8, 18, 8 + barWidth, 20, HudLayout.trackColor());
             graphics.fill(8, 18, 8 + Math.round(barWidth * Math.max(0.0F, Math.min(1.0F, saturation / 20.0F))),
                 20, 0xFFB9DD77);
         }

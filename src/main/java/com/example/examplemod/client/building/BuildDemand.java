@@ -5,6 +5,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.CrafterBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
@@ -26,6 +28,71 @@ public final class BuildDemand {
         }
     }
 
+    public record Diagnosis(String message, PlacementPlanner.Plan approach) {
+        private Diagnosis(String message) { this(message, null); }
+    }
+
+    /** Explain the first unverified cell. Investigate an outlying target only after the local planner runs dry. */
+    public static Diagnosis diagnose(ClientLevel level, LocalPlayer player, SchematicView source, LayerProgress.Result result,
+                                     double reach, boolean walk, boolean inventory, boolean supports, boolean retry) {
+        BlockPos pos = result.pos();
+        String where = pos == null ? "" : " · " + pos.getX() + " " + pos.getY() + " " + pos.getZ();
+        String issue = switch (result.stage()) {
+            case CHECKING -> "Checking visible blocks " + result.percent() + "%";
+            case CHANGED -> "Rechecking changed chunks";
+            case NO_REGION -> source.regions().isEmpty() ? "Enable a schematic region" : "Layer outside the placement";
+            case UNLOADED -> "Move closer to load chunk";
+            case LOADING -> "Waiting for Litematica data";
+            case OVERLAP -> "Overlapping schematic regions";
+            case OUTSIDE_WORLD -> "Outside world height";
+            case CANNOT_ADVANCE -> "Check Litematica layer controls";
+            case ADVANCED -> "Moving to next layer";
+            case COMPLETE -> "Visible blocks complete";
+            case MISMATCH -> null;
+        };
+        if (issue != null) return new Diagnosis(issue + where);
+        var wanted = result.target();
+        var actual = result.actual();
+        String name = wanted.getBlock().getName().getString();
+        if (!actual.canBeReplaced()) {
+            if (actual.getBlock() != wanted.getBlock()) return new Diagnosis("Blocked by " + actual.getBlock().getName().getString() + where);
+            boolean tunable = actual.getBlock() instanceof RepeaterBlock || actual.getBlock() instanceof ComparatorBlock
+                || actual.getBlock() instanceof CrafterBlock;
+            return new Diagnosis((tunable ? "Check settings on " : "Wrong state for ") + name + where);
+        }
+        if (PlacementPlanner.multiBlock(wanted) || !(wanted.getBlock().asItem() instanceof BlockItem)) {
+            return new Diagnosis("Place manually · " + name + where);
+        }
+        var item = wanted.getBlock().asItem();
+        Integer slot = PlacementPlanner.materials(player, inventory).get(item);
+        if (slot == null) {
+            if (!inventory && PlacementPlanner.materials(player, true).containsKey(item)) {
+                return new Diagnosis("Put " + name + " in hotbar" + where);
+            }
+            return new Diagnosis("Need " + name + where);
+        }
+        if (!PlacementPlanner.canTarget(level, player, pos, wanted)) return new Diagnosis("Clear space for " + name + where);
+        var placed = FarmPlacement.expected(level, source, pos, wanted);
+        if (placed == null) return new Diagnosis("Waiting for connected blocks" + where);
+        var target = new PlacementPlanner.Target(pos, wanted, slot, placed);
+        var center = Vec3.atCenterOf(pos);
+        double distance = player.getEyePosition().distanceTo(center);
+        if (distance > (walk ? FarmPathfinder.RADIUS : 0) + reach + 0.87) {
+            return new Diagnosis("Move closer to " + name + where);
+        }
+        if (!PlacementPlanner.hasSupport(level, target)) {
+            if (!supports) return new Diagnosis("Needs support for " + name + where);
+            if (LeafSupport.material(player, inventory) == null) return new Diagnosis("Need a support block" + where);
+            return new Diagnosis("No support path to " + name + where);
+        }
+        if (walk && player.onGround() && !PlacementPlanner.inSearchArea(player, pos, reach)) {
+            if (retry) return new Diagnosis("Retrying " + name + where);
+            var route = PlacementPlanner.findRoute(level, player, target, reach);
+            if (!route.isEmpty()) return new Diagnosis("Walking to " + name, new PlacementPlanner.Plan(target, null, route));
+        }
+        return new Diagnosis((walk ? "No clear path to " : "Move closer to ") + name + where);
+    }
+
     public static boolean nearby(ClientLevel level, LocalPlayer player, SchematicView source,
                                  double reach, boolean walk, boolean inventory) {
         var materials = new HashSet<Item>();
@@ -34,7 +101,7 @@ public final class BuildDemand {
             if (!stack.isEmpty()) materials.add(stack.getItem());
         }
         BlockPos origin = BlockPos.containing(player.getEyePosition());
-        int radius = walk ? 13 : (int) Math.ceil(reach) + 1;
+        int radius = walk ? PlacementPlanner.WALK_RADIUS : (int) Math.ceil(reach) + 1;
         int height = (int) Math.ceil(reach) + (walk ? 6 : 1);
         var pos = new BlockPos.MutableBlockPos();
         for (var box : source.regions()) {

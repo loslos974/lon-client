@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 public abstract class CinematicCameraMixin {
     @ModifyArgs(method = "setupPerspective", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/renderer/Projection;setupPerspective(FFFFF)V"))
-    private void tripleT$worldAspect(Args args) {
+    private void lonClient$worldAspect(Args args) {
         Camera camera = (Camera) (Object) this;
         if (!camera.isPanoramicMode() && Minecraft.getInstance().level != null) {
             args.set(3, ModuleManager.CINEMATIC_CAMERA.width(args.get(3), args.get(4)));
@@ -23,8 +23,12 @@ public abstract class CinematicCameraMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void tripleT$visualRoll(CameraRenderState state, float partialTick, CallbackInfo callback) {
+    private void lonClient$visualRoll(CameraRenderState state, float partialTick, CallbackInfo callback) {
         float roll = ModuleManager.CINEMATIC_CAMERA.roll((Camera) (Object) this);
+        if (state.initialized) {
+            float offset = com.example.examplemod.client.ActionMotion.bob((Camera)(Object)this, partialTick);
+            if (offset != 0) state.viewRotationMatrix.translateLocal(0, offset, 0);
+        }
         if (state.initialized && roll != 0.0F) {
             state.viewRotationMatrix.rotateLocalZ(roll);
         }

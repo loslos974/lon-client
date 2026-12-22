@@ -1,6 +1,11 @@
 /.gradle/
 /build/
 /run/
+run/
+/launcher/desktop/players.json
+/launcher/desktop/preferences.json
+/launcher/app/backups/
+/launcher/app/*.pre-*.exe
 /.idea/
 /.tmp-*/
 *.iml

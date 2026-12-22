@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(MultiPlayerGameMode.class)
 public abstract class StorageMemoryMixin {
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true, require = 1)
-    private void tripleT$storageMemory(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
+    private void lonClient$storageMemory(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
                                        CallbackInfoReturnable<InteractionResult> callback) {
         ModuleManager.STORAGE_MEMORY.noteInteraction(hit.getBlockPos());
         if (ModuleManager.STORAGE_MEMORY.openRemembered(hit.getBlockPos())) {

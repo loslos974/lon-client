@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(KeyboardInput.class)
 public abstract class FreecamInputMixin {
     @Inject(method = "tick", at = @At("TAIL"))
-    private void tripleT$freezePlayerInput(CallbackInfo ci) {
+    private void lonClient$freezePlayerInput(CallbackInfo ci) {
         if (ModuleManager.FREECAM.isFreecamActive()) {
             ClientInputAccessor accessor = (ClientInputAccessor) (Object) this;
             accessor.examplemod$setKeyPresses(ModuleManager.FREECAM.getFrozenPlayerInput());

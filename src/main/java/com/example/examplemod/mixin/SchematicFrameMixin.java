@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SchematicFrameMixin {
     // update() samples the player into the camera before extract() and render() consume it.
     @Inject(method = "update", at = @At("HEAD"))
-    private void tripleT$animateSchematicLook(DeltaTracker tracker, CallbackInfo ci) {
+    private void lonClient$animateSchematicLook(DeltaTracker tracker, CallbackInfo ci) {
         ModuleManager.SCHEMATIC_BUILDER.animate(Minecraft.getInstance());
     }
 }

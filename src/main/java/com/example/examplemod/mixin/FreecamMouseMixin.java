@@ -15,7 +15,7 @@ public abstract class FreecamMouseMixin {
     @Shadow private double accumulatedDY;
 
     @Inject(method = "handleAccumulatedMovement", at = @At("HEAD"), cancellable = true)
-    private void tripleT$turnFreecam(CallbackInfo ci) {
+    private void lonClient$turnFreecam(CallbackInfo ci) {
         var freecam = ModuleManager.FREECAM;
         Minecraft client = Minecraft.getInstance();
         if (!freecam.isFreecamActive()) {

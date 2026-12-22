@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(DialogScreen.class)
 public interface AuctionDialogAccessor {
     @Accessor("dialog")
-    Dialog tripleT$auctionDialog();
+    Dialog lonClient$auctionDialog();
 }

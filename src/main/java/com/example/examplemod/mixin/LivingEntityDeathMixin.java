@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityDeathMixin {
     @Inject(method = "die", at = @At("HEAD"))
-    private void tripleT$onDeath(DamageSource source, CallbackInfo callback) {
+    private void lonClient$onDeath(DamageSource source, CallbackInfo callback) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
             return;
@@ -31,7 +31,7 @@ public abstract class LivingEntityDeathMixin {
     }
 
     @Inject(method = "tickDeath", at = @At("HEAD"))
-    private void tripleT$deathTick(CallbackInfo callback) {
+    private void lonClient$deathTick(CallbackInfo callback) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.deathTime != 0) {
             return;
@@ -40,7 +40,7 @@ public abstract class LivingEntityDeathMixin {
     }
 
     @Inject(method = "remove", at = @At("HEAD"))
-    private void tripleT$removed(Entity.RemovalReason reason, CallbackInfo callback) {
+    private void lonClient$removed(Entity.RemovalReason reason, CallbackInfo callback) {
         if (reason != Entity.RemovalReason.KILLED) {
             return;
         }

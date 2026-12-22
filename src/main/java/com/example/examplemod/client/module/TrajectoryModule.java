@@ -18,6 +18,14 @@ public final class TrajectoryModule extends Module {
     private static final int LINE = 0xFF73DDEC;
     private static final int MARKER = 0xFFFFC96F;
 
+    private List<Vec3> cachedPoints;
+    private Object cachedLevel;
+    private long cachedTime;
+    private double cachedSpeed;
+    private double cachedGravity;
+    private Vec3 cachedEye;
+    private Vec3 cachedLook;
+
     public TrajectoryModule() {
         super("TRAJECTORY", -1, Category.COMBAT);
     }
@@ -32,7 +40,25 @@ public final class TrajectoryModule extends Module {
         if (motion == null) {
             return;
         }
-        List<Vec3> points = this.simulate(client, motion[0], motion[1]);
+        // The simulation is up to 160 ray casts. While nothing changed (still mouse, same tick) reuse it.
+        Vec3 eye = client.player.getEyePosition();
+        Vec3 look = client.player.getLookAngle();
+        long gameTime = client.level.getGameTime();
+        List<Vec3> points;
+        if (this.cachedPoints != null && this.cachedLevel == client.level && this.cachedTime == gameTime
+            && this.cachedSpeed == motion[0] && this.cachedGravity == motion[1]
+            && eye.equals(this.cachedEye) && look.equals(this.cachedLook)) {
+            points = this.cachedPoints;
+        } else {
+            points = this.simulate(client, motion[0], motion[1]);
+            this.cachedPoints = points;
+            this.cachedLevel = client.level;
+            this.cachedTime = gameTime;
+            this.cachedSpeed = motion[0];
+            this.cachedGravity = motion[1];
+            this.cachedEye = eye;
+            this.cachedLook = look;
+        }
         if (points.size() < 2) {
             return;
         }

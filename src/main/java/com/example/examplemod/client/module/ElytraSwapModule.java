@@ -134,14 +134,14 @@ public final class ElytraSwapModule extends Module {
         int original = inventory.getSelectedSlot();
         if (slot != original) {
             inventory.setSelectedSlot(slot);
-            ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+            ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         }
         MinecraftUseInvoker use = (MinecraftUseInvoker) client;
-        use.tripleT$pick(1.0F);
-        use.tripleT$startUseItem();
+        use.lonClient$pick(1.0F);
+        use.lonClient$startUseItem();
         if (inventory.getSelectedSlot() != original) {
             inventory.setSelectedSlot(original);
-            ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+            ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         }
         this.cooldown = 4;
     }

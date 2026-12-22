@@ -18,6 +18,7 @@ public class Module {
 
     public enum Category {
         VISUAL,
+        AMBIENCE,
         MISC,
         DONUT,
         COMBAT,

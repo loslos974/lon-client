@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.WeakHashMap;
+import java.util.function.Function;
 
 import com.example.examplemod.client.building.SchematicView.CompletionChunk;
 import com.example.examplemod.client.building.SchematicView.SingleLayer;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /** Verifies the whole visible slice, independently of the builder's nearby placement search. */
 public final class LayerProgress {
-    private static final int SCAN_BUDGET = 2048;
+    private static final int SCAN_BUDGET = 4096;
     // A full chunk packet can replace the states in an existing live chunk object.
     private static final Map<LevelChunk, Object> LIVE_CHUNK_RELOADS = new WeakHashMap<>();
 
@@ -51,118 +52,99 @@ public final class LayerProgress {
     private Object revision;
     private Object layerRevision;
     private Object completionRevision;
-    private SingleLayer scanningLayer;
-    private int nextLayer;
-    private boolean hasNextLayer;
-    private int regionIndex;
-    private SliceCursor cursor;
-    private BlockPos blocker;
     private final Map<Long, ChunkCheck> checkedChunks = new HashMap<>();
     private long crafterProofRevision;
-    private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+    private List<BoundingBox> visible = List.of();
+    private Cursor scan;
+    private ChunkCheck current;
+    private BlockPos blocker;
+    private Integer nextLayer;
 
-    /** Returns true only after changing Litematica's live render layer. Call only while idle. */
-    public boolean advanceIfComplete(ClientLevel level, SchematicView source) {
-        SingleLayer layer = source == null ? null : source.fixedSingleLayer();
-        if (level == null || layer == null) {
-            this.reset();
-            return false;
-        }
+    public enum Stage {
+        CHECKING, CHANGED, NO_REGION, UNLOADED, LOADING, OVERLAP, OUTSIDE_WORLD,
+        MISMATCH, CANNOT_ADVANCE, ADVANCED, COMPLETE
+    }
 
-        List<BoundingBox> regions = source.regions();
+    public record Result(Stage stage, int percent, BlockPos pos, BlockState target, BlockState actual) {
+        static Result of(Stage stage) { return new Result(stage, stage == Stage.COMPLETE ? 100 : 0, null, null, null); }
+        static Result at(Stage stage, BlockPos pos) { return new Result(stage, 0, pos.immutable(), null, null); }
+    }
+
+    /** Called while idle, even on the last layer or when auto-advance is disabled. */
+    public Result check(ClientLevel level, SchematicView source, boolean autoAdvance) {
         if (this.level != level || !Objects.equals(this.revision, source.revision())
             || !Objects.equals(this.layerRevision, source.layerRevision())) {
             this.reset();
             this.level = level;
             this.revision = source.revision();
             this.layerRevision = source.layerRevision();
-            this.scanningLayer = layer;
-            for (BoundingBox region : regions) {
-                if (maxOn(layer, region) <= layer.coordinate()) continue;
-                // Skip only slices outside all enabled subregion boxes.
-                int candidate = Math.max(layer.coordinate() + 1, minOn(layer, region));
-                if (!this.hasNextLayer || candidate < this.nextLayer) this.nextLayer = candidate;
-                this.hasNextLayer = true;
-            }
+            this.visible = List.copyOf(source.visibleRegions());
+            this.nextLayer = nextLayer(source.fixedSingleLayer(), source.regions());
         }
-        if (!this.hasNextLayer) return false;
 
         Object completion = source.completionRevision();
         if (!Objects.equals(this.completionRevision, completion)
             || this.crafterProofRevision != CrafterSetup.proofRevision()) {
             this.completionRevision = completion;
-            // Reopening a verified crafter can change its mask without changing a block state.
             this.crafterProofRevision = CrafterSetup.proofRevision();
             this.blocker = null;
             this.clearScan();
         }
+
+        this.current = null;
         if (this.blocker != null) {
-            // Once blocked, cheaply wait for that cell before restarting the full proof.
-            if (!cellMatches(level, source, this.blocker, ChunkCheck.open(level, source,
-                this.blocker.getX() >> 4, this.blocker.getZ() >> 4))) return false;
+            // Recheck only the known obstruction until it changes. A resolved blocker
+            // starts a fresh proof, including cells that may have changed in the meantime.
+            Result result = this.inspect(source, this.blocker);
+            this.clearScan();
+            if (result != null) return result;
             this.blocker = null;
         }
-
-        ChunkCheck chunk = null;
-        for (int work = 0; work < SCAN_BUDGET; work++) {
-            if (this.cursor == null) {
-                if (this.regionIndex == regions.size()) {
-                    // Recheck one stamp per visited chunk, not another full block-by-block traversal.
-                    boolean current = this.checkedChunks.values().stream().allMatch(check -> check.isCurrent(level));
-                    boolean advanced = current && source.selectNextLayer(this.nextLayer);
-                    this.clearScan();
-                    return advanced;
-                }
-                BoundingBox region = regions.get(this.regionIndex++);
-                if (layer.coordinate() >= minOn(layer, region) && layer.coordinate() <= maxOn(layer, region)) {
-                    this.cursor = new SliceCursor(layer, region);
-                }
-                continue;
-            }
-
-            this.cursor.read(this.pos);
-            int x = this.pos.getX() >> 4;
-            int z = this.pos.getZ() >> 4;
-            if (chunk == null || x != chunk.x || z != chunk.z) {
-                long key = ChunkPos.pack(x, z);
-                chunk = this.checkedChunks.get(key);
-                if (chunk == null) {
-                    chunk = ChunkCheck.open(level, source, x, z);
-                    if (chunk != null) this.checkedChunks.put(key, chunk);
-                } else if (!chunk.isCurrent(level)) {
-                    this.clearScan();
-                    return false;
-                }
-            }
-            if (!cellMatches(level, source, this.pos, chunk)) {
-                this.blocker = this.pos.immutable();
-                this.clearScan();
-                return false;
-            }
-            if (!this.cursor.advance()) this.cursor = null;
+        if (this.scan == null) this.scan = new Cursor(this.visible);
+        Result result = this.scan.step(SCAN_BUDGET, pos -> this.inspect(source, pos));
+        if (result.stage == Stage.CHECKING) return result;
+        if (result.stage != Stage.COMPLETE && result.stage != Stage.NO_REGION) {
+            this.blocker = result.pos;
+            this.clearScan();
+            return result;
         }
-        return false;
+
+        // A later batch can only finish the build if all earlier chunks are still valid.
+        boolean stable = this.checkedChunks.values().stream().allMatch(check -> check.isCurrent(level));
+        this.clearScan();
+        if (!stable) return Result.of(Stage.CHANGED);
+        if (autoAdvance && this.nextLayer != null) {
+            return Result.of(source.selectNextLayer(this.nextLayer) ? Stage.ADVANCED : Stage.CANNOT_ADVANCE);
+        }
+        return result;
+    }
+
+    static Integer nextLayer(SingleLayer layer, List<BoundingBox> regions) {
+        if (layer == null) return null;
+        Integer next = null;
+        for (BoundingBox region : regions) {
+            if (maxOn(layer, region) <= layer.coordinate()) continue;
+            int candidate = Math.max(layer.coordinate() + 1, minOn(layer, region));
+            if (next == null || candidate < next) next = candidate;
+        }
+        return next;
     }
 
     public void reset() {
         this.level = null;
-        this.revision = null;
-        this.layerRevision = null;
-        this.completionRevision = null;
-        this.scanningLayer = null;
-        this.hasNextLayer = false;
+        this.revision = this.layerRevision = this.completionRevision = null;
+        this.visible = List.of();
+        this.nextLayer = null;
         this.blocker = null;
         this.clearScan();
     }
 
     public boolean watching() { return !this.checkedChunks.isEmpty(); }
 
-    /** A server update can invalidate a cell that an earlier scan batch had already checked. */
     public void noteBlockUpdate(ClientLevel level, BlockPos pos, BlockState actual) {
-        if (this.level != level || this.scanningLayer == null || !this.watching()
-            || this.scanningLayer.axis().choose(pos.getX(), pos.getY(), pos.getZ()) != this.scanningLayer.coordinate()) return;
+        if (this.level != level || !this.watching()) return;
         var chunk = this.checkedChunks.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
-        if (chunk == null) return;
+        if (chunk == null || this.visible.stream().noneMatch(box -> box.isInside(pos))) return;
         var target = chunk.schematic.stateAt(pos);
         if (target != null && !target.isAir() && !PlacementPlanner.matchesState(actual, target)) {
             this.blocker = pos.immutable();
@@ -171,18 +153,66 @@ public final class LayerProgress {
     }
 
     private void clearScan() {
-        this.regionIndex = 0;
-        this.cursor = null;
+        this.scan = null;
+        this.current = null;
         this.checkedChunks.clear();
     }
 
-    private static boolean cellMatches(ClientLevel level, SchematicView source, BlockPos pos, ChunkCheck chunk) {
-        if (chunk == null) return false;
-        var target = chunk.schematic.stateAt(pos);
-        if (target == null) return false;
-        if (target.isAir()) return true;
-        if (!level.isInWorldBounds(pos) || !PlacementPlanner.matchesState(chunk.live.getBlockState(pos), target)) return false;
-        return !target.is(Blocks.CRAFTER) || !CrafterSetup.needsUpdate(level, source, pos);
+    /** Null is a verified cell. Unknown or ambiguous cells never count as air. */
+    private Result inspect(SchematicView source, BlockPos pos) {
+        if (!level.isInWorldBounds(pos)) return Result.at(Stage.OUTSIDE_WORLD, pos);
+        int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+        if (current == null || current.x != x || current.z != z) {
+            long key = ChunkPos.pack(x, z);
+            current = checkedChunks.get(key);
+            if (current == null) {
+                current = ChunkCheck.open(level, source, x, z);
+                if (current == null) return Result.at(level.hasChunk(x, z) ? Stage.LOADING : Stage.UNLOADED, pos);
+                checkedChunks.put(key, current);
+            } else if (!current.isCurrent(level)) {
+                return Result.of(Stage.CHANGED);
+            }
+        }
+
+        var target = current.schematic.stateAt(pos);
+        if (target == null) return Result.at(Stage.OVERLAP, pos);
+        if (target.isAir()) return null;
+        var actual = current.live.getBlockState(pos);
+        if (!PlacementPlanner.matchesState(actual, target) || target.is(Blocks.CRAFTER) && CrafterSetup.needsUpdate(level, source, pos)) {
+            return new Result(Stage.MISMATCH, 0, pos.immutable(), target, actual);
+        }
+        return null;
+    }
+
+    /** Bounded proof across all active subregions, independent of the local planning radius. */
+    static final class Cursor {
+        private final List<BoundingBox> regions;
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        private int region;
+        private SliceCursor cursor;
+        private long checked;
+        private long total;
+
+        Cursor(List<BoundingBox> regions) {
+            this.regions = regions;
+            for (var box : regions) total += (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
+        }
+
+        Result step(int budget, Function<BlockPos, Result> inspect) {
+            if (regions.isEmpty()) return Result.of(Stage.NO_REGION);
+            while (budget-- > 0) {
+                if (cursor == null) cursor = new SliceCursor(regions.get(region++));
+                cursor.read(pos);
+                Result failure = inspect.apply(pos);
+                if (failure != null) return failure;
+                checked++;
+                if (!cursor.advance()) {
+                    cursor = null;
+                    if (region == regions.size()) return Result.of(Stage.COMPLETE);
+                }
+            }
+            return new Result(Stage.CHECKING, (int) (100.0 * checked / total), null, null, null);
+        }
     }
 
     private static int minOn(SingleLayer layer, BoundingBox box) {
@@ -193,19 +223,18 @@ public final class LayerProgress {
         return layer.axis().choose(box.maxX(), box.maxY(), box.maxZ());
     }
 
-    /** Visits a box intersected by the active plane, one X/Z chunk at a time. */
+    /** Visits the clipped visible part of a box, one X/Z chunk at a time. */
     private static final class SliceCursor {
         private final int minX, minY, minZ, maxX, maxY, maxZ;
         private int chunkX, chunkZ, startX, startZ, endX, endZ, x, y, z;
 
-        SliceCursor(SingleLayer layer, BoundingBox box) {
-            int p = layer.coordinate();
-            this.minX = layer.axis().choose(p, box.minX(), box.minX());
-            this.maxX = layer.axis().choose(p, box.maxX(), box.maxX());
-            this.minY = layer.axis().choose(box.minY(), p, box.minY());
-            this.maxY = layer.axis().choose(box.maxY(), p, box.maxY());
-            this.minZ = layer.axis().choose(box.minZ(), box.minZ(), p);
-            this.maxZ = layer.axis().choose(box.maxZ(), box.maxZ(), p);
+        SliceCursor(BoundingBox box) {
+            this.minX = box.minX();
+            this.maxX = box.maxX();
+            this.minY = box.minY();
+            this.maxY = box.maxY();
+            this.minZ = box.minZ();
+            this.maxZ = box.maxZ();
             this.chunkX = this.minX >> 4;
             this.chunkZ = this.minZ >> 4;
             this.startChunk();

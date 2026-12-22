@@ -13,7 +13,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
 /** DonutSMP auction lore, amounts and control labels. Currency is stored in cents. */
-final class AuctionText {
+public final class AuctionText {
     private static final String SMALL_CAPS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀѕꜱᴛᴜᴠᴡʏᴢ";
     private static final String PLAIN = "abcdefghijklmnoprsstuvwyz";
     private static final Pattern STYLE = Pattern.compile("§.");
@@ -27,7 +27,7 @@ final class AuctionText {
 
     private AuctionText() {}
 
-    static String normalize(String text) {
+    public static String normalize(String text) {
         String normalized = Normalizer.normalize(STYLE.matcher(text).replaceAll(""), Normalizer.Form.NFKC)
             .replace('\u00a0', ' ').toLowerCase(Locale.ROOT);
         StringBuilder plain = new StringBuilder(normalized.length());
@@ -46,12 +46,12 @@ final class AuctionText {
         return lines;
     }
 
-    static List<String> lore(ItemStack stack) {
+    public static List<String> lore(ItemStack stack) {
         var lore = stack.get(DataComponents.LORE);
         return lore == null ? List.of() : lore.lines().stream().map(line -> line.getString()).toList();
     }
 
-    static long listingPrice(List<String> lore) {
+    public static long listingPrice(List<String> lore) {
         return price(lore.stream().filter(line -> PRICE_WORDS.matcher(normalize(line)).find()).toList());
     }
 
@@ -90,7 +90,7 @@ final class AuctionText {
         }
     }
 
-    static String money(long cents) {
+    public static String money(long cents) {
         return "$" + BigDecimal.valueOf(cents, 2).stripTrailingZeros().toPlainString();
     }
 

@@ -164,7 +164,7 @@ public final class PearlCatchModule extends Module {
         }
         player.getInventory().setSelectedSlot(slot);
         if (client.gameMode != null) {
-            ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+            ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         }
     }
 

@@ -81,6 +81,8 @@ public final class ClientProfiles {
                 ModuleManager.HUD.reloadFromDisk();
             }
             ClientPreferences.reload();
+            DeskScreen.reload();
+            ClientStudio.FX.reload();
             ClickGuiScreen.reloadStyle();
             ModuleManager.COSMETICS.reloadFromSettings();
             ModuleManager.HACKER_SHADERS.reloadStyle();

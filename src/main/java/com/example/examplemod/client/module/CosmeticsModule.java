@@ -3,7 +3,7 @@ package com.example.examplemod.client.module;
 import com.example.examplemod.client.cosmetic.CosmeticWardrobe;
 import com.example.examplemod.client.cosmetic.TungCosmeticLibrary;
 
-/** Capes, shields, and cosmetic hats and auras. Auras are light around the player only. */
+/** Choice indices are shared by the wardrobe previews and the worn models. */
 public final class CosmeticsModule extends Module {
     /** Choice index used for "use the images in custom_cosmetics/" instead of a library design. */
     public static final int LOCAL_FILES = -1;
@@ -14,9 +14,32 @@ public final class CosmeticsModule extends Module {
     private int shieldChoice = readChoice("cosmetics_shield_choice", TungCosmeticLibrary.SHIELDS.size());
     private boolean hatsEnabled = readBoolean("cosmetics_hats", false);
     private boolean aurasEnabled = readBoolean("cosmetics_auras", false);
-    private boolean glowEnabled = readBoolean("cosmetics_glow", false);
     private final VisualOptions.Option hatTone = VisualOptions.Option.choice("cosmetics_hat_tint", "Hat tint", 0,
         "NATURAL", "JADE", "SAKURA", "MOON", "GOLD");
+    private final VisualOptions.Option auraTone = VisualOptions.Option.choice("cosmetics_aura_tint", "Aura tint", 0,
+        "NATURAL", "JADE", "SAKURA", "MOON", "GOLD", "SMOKE");
+    private final VisualOptions.Option motion = VisualOptions.Option.choice("cosmetics_aura_motion", "Aura motion", 0,
+        "NORMAL", "SLOW", "STILL");
+    private float lastAge = Float.NaN;
+    private final VisualOptions.Option companion = VisualOptions.Option.choice("cosmetics_companion", "Companion", 0,
+        "OFF", "DRONE", "CUBE", "JELLY", "CRYSTAL");
+    private boolean crowded;
+    public String companionName() { return companion.caption(); }
+    public void cycleCompanion() { companion.step(1); }
+    public int companion() { return crowded ? 0 : companion.index(); }
+
+    public void checkCrowd(net.minecraft.client.Minecraft mc) {
+        crowded = false;
+        if (!isEnabled() || companion.index()==0 || mc.level == null) return;
+        int nearby = 0;
+        for (var other : mc.level.players()) {
+            if (other != mc.player && other.distanceToSqr(mc.player)<100 && ++nearby>=8) {
+                crowded = true;
+                break;
+            }
+        }
+    }
+    private double animationTime = 19;
     private int hatChoice = readIndex("cosmetics_hat_choice", CosmeticWardrobe.HATS.length);
     private int auraChoice = readIndex("cosmetics_aura_choice", CosmeticWardrobe.AURAS.length);
 
@@ -35,17 +58,34 @@ public final class CosmeticsModule extends Module {
     public boolean areAurasEnabled() { return this.isEnabled() && this.aurasEnabled; }
     public boolean isHatOptionEnabled() { return this.hatsEnabled; }
     public boolean isAuraOptionEnabled() { return this.aurasEnabled; }
-    public boolean isGlowEnabled() { return this.glowEnabled; }
     public int getHatChoice() { return this.hatChoice; }
     public int getAuraChoice() { return this.auraChoice; }
     public String hatTintName() { return this.hatTone.caption(); }
     public void cycleHatTint() { this.hatTone.step(1); }
-    public int hatTint() {
-        return switch (this.hatTone.index()) {
+    public String auraTintName() { return this.auraTone.caption(); }
+    public void cycleAuraTint() { this.auraTone.step(1); }
+    public String motionName() { return this.motion.caption(); }
+    public void cycleMotion() { this.motion.step(1); }
+    public int hatTint() { return tint(this.hatTone.index()); }
+    public int auraTint() { return tint(this.auraTone.index()); }
+
+    /** Integrate the speed so changing it does not teleport orbiting parts or reset the wing beat. */
+    public float auraTime(float age) {
+        float delta = age - lastAge;
+        if (delta >= 0 && delta < 40) {
+            animationTime += delta * switch (this.motion.index()) { case 1 -> 0.45; case 2 -> 0; default -> 1; };
+        }
+        lastAge = age;
+        return (float) animationTime;
+    }
+
+    private static int tint(int index) {
+        return switch (index) {
             case 1 -> 0xFF93F8B5;
             case 2 -> 0xFFFF9CCC;
             case 3 -> 0xFFA6C5FF;
             case 4 -> 0xFFFFD076;
+            case 5 -> 0xFF9CAAC1;
             default -> 0xFFFFFFFF;
         };
     }
@@ -96,11 +136,6 @@ public final class CosmeticsModule extends Module {
         saveSetting("cosmetics_auras", Boolean.toString(this.aurasEnabled));
     }
 
-    public void toggleGlow() {
-        this.glowEnabled = !this.glowEnabled;
-        saveSetting("cosmetics_glow", Boolean.toString(this.glowEnabled));
-    }
-
     public void cycleHat(int direction) {
         this.hatChoice = Math.floorMod(this.hatChoice + direction, CosmeticWardrobe.HATS.length);
         saveSetting("cosmetics_hat_choice", Integer.toString(this.hatChoice));
@@ -108,13 +143,15 @@ public final class CosmeticsModule extends Module {
 
     public void reloadFromSettings() {
         this.hatTone.reload();
+        this.auraTone.reload();
+        this.motion.reload();
+        this.companion.reload();
         this.capesEnabled = readBoolean("cosmetics_capes", true);
         this.shieldsEnabled = readBoolean("cosmetics_shields", true);
         this.capeChoice = readChoice("cosmetics_cape_choice", TungCosmeticLibrary.CAPES.size());
         this.shieldChoice = readChoice("cosmetics_shield_choice", TungCosmeticLibrary.SHIELDS.size());
         this.hatsEnabled = readBoolean("cosmetics_hats", false);
         this.aurasEnabled = readBoolean("cosmetics_auras", false);
-        this.glowEnabled = readBoolean("cosmetics_glow", false);
         this.hatChoice = readIndex("cosmetics_hat_choice", CosmeticWardrobe.HATS.length);
         this.auraChoice = readIndex("cosmetics_aura_choice", CosmeticWardrobe.AURAS.length);
     }

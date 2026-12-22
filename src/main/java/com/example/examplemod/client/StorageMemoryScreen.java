@@ -32,21 +32,19 @@ public final class StorageMemoryScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0x88080C12);
+        StudioUi.scrim(graphics, this.width, this.height, 0.7F);
         int panelWidth = this.columns * 20 + 16;
         int panelHeight = this.rows * 20 + 36;
-        graphics.fill(this.left, this.top, this.left + panelWidth, this.top + panelHeight, 0xF0141C28);
-        graphics.outline(this.left, this.top, panelWidth, panelHeight, 0xFF8FE2E7);
-        graphics.text(this.font, this.getTitle().getString(), this.left + 8, this.top + 8, 0xFFF4FBFF, true);
-        graphics.text(this.font, "LOCAL", this.left + panelWidth - 36, this.top + 8, 0xFF9ED4E4, false);
+        StudioUi.window(graphics, this.left, this.top, panelWidth, panelHeight, 1.0F);
+        StudioUi.title(graphics, this.font, this.getTitle().getString(), this.left + 8, this.top + 8, panelWidth - 52);
+        StudioUi.label(graphics, this.font, "LOCAL", this.left + panelWidth - 40, this.top + 8, 36, StudioUi.ACCENT);
         ItemStack hovered = ItemStack.EMPTY;
         for (int index = 0; index < this.stacks.size(); index++) {
             int column = index % this.columns;
             int row = index / this.columns;
             int x = this.left + 8 + column * 20;
             int y = this.top + 24 + row * 20;
-            graphics.fill(x, y, x + 18, y + 18, 0x70414E5A);
-            graphics.outline(x, y, 18, 18, 0x66596B79);
+            StudioUi.round(graphics, x, y, 18, 18, 2, 0x70414E5A);
             ItemStack stack = this.stacks.get(index);
             if (!stack.isEmpty()) {
                 graphics.item(stack, x + 1, y + 1);
@@ -57,12 +55,7 @@ public final class StorageMemoryScreen extends Screen {
             }
         }
         if (!hovered.isEmpty()) {
-            String name = hovered.getHoverName().getString();
-            int textWidth = this.font.width(name);
-            int tipX = Math.min(mouseX + 8, this.width - textWidth - 12);
-            int tipY = Math.max(4, mouseY - 16);
-            graphics.fill(tipX - 3, tipY - 2, tipX + textWidth + 4, tipY + 10, 0xF0101010);
-            graphics.text(this.font, name, tipX, tipY, 0xFFF4FBFF, true);
+            StudioUi.tooltip(graphics, this.font, mouseX, mouseY, this.width, this.height, hovered.getHoverName().getString());
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }

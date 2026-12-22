@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(AbstractContainerScreen.class)
 public interface HoveredSlotAccessor {
     @Accessor("hoveredSlot")
-    Slot tripleT$hoveredSlot();
+    Slot lonClient$hoveredSlot();
 }

@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(Minecraft.class)
 public interface MinecraftUseInvoker {
     @Invoker("pick")
-    void tripleT$pick(float partialTick);
+    void lonClient$pick(float partialTick);
 
     @Invoker("startUseItem")
-    void tripleT$startUseItem();
+    void lonClient$startUseItem();
 }

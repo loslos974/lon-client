@@ -23,12 +23,12 @@ public abstract class SmallViewModelMixin {
 
     @ModifyArg(method = "submitHandsWithItems", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;submitArmWithItem(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V"), index = 4)
-    private float tripleT$remapVisualSwing(float progress) {
+    private float lonClient$remapVisualSwing(float progress) {
         return ModuleManager.VIEWMODEL_FOV.remapSwing(progress);
     }
 
     @Inject(method = "renderItem", at = @At("HEAD"))
-    private void tripleT$shrinkHeldModel(LivingEntity entity, ItemStack stack, ItemDisplayContext context,
+    private void lonClient$shrinkHeldModel(LivingEntity entity, ItemStack stack, ItemDisplayContext context,
                                          PoseStack poseStack, SubmitNodeCollector collector, int packedLight,
                                          CallbackInfo callback) {
         if (context != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
@@ -46,18 +46,24 @@ public abstract class SmallViewModelMixin {
         }
     }
 
-    @Inject(method = "submitArmWithItem", at = @At("HEAD"))
-    private void tripleT$viewmodelArm(net.minecraft.client.player.AbstractClientPlayer player, float swing, float equip,
-                                      InteractionHand hand, float swingProgress, ItemStack stack, float pitch,
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void lonClient$viewmodelArm(net.minecraft.client.player.AbstractClientPlayer player, float partialTick, float pitch,
+                                      InteractionHand hand, float swingProgress, ItemStack stack, float equip,
                                       PoseStack poseStack, SubmitNodeCollector collector, int packedLight,
                                       CallbackInfo callback) {
         poseStack.pushPose();
         HumanoidArm side = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         ModuleManager.VIEWMODEL_FOV.apply(poseStack, side == HumanoidArm.LEFT, swingProgress);
+        com.example.examplemod.client.ActionMotion.recoil(poseStack, hand, stack, side == HumanoidArm.LEFT, swingProgress);
+        if (ModuleManager.CS_KNIVES.submit(stack, side == HumanoidArm.LEFT, player.tickCount + partialTick,
+                swingProgress, equip, poseStack, collector, packedLight)) {
+            poseStack.popPose();
+            callback.cancel();
+        }
     }
 
     @Inject(method = "submitArmWithItem", at = @At("RETURN"))
-    private void tripleT$viewmodelArmPop(net.minecraft.client.player.AbstractClientPlayer player, float swing, float equip,
+    private void lonClient$viewmodelArmPop(net.minecraft.client.player.AbstractClientPlayer player, float swing, float equip,
                                          InteractionHand hand, float swingProgress, ItemStack stack, float pitch,
                                          PoseStack poseStack, SubmitNodeCollector collector, int packedLight,
                                          CallbackInfo callback) {

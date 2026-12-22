@@ -14,30 +14,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class LungeSwapInputMixin {
     @Unique
-    private boolean tripleT$crystalUseSwallowed;
+    private boolean lonClient$crystalUseSwallowed;
 
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
-    private void tripleT$swallowCrystalUse(CallbackInfo callback) {
+    private void lonClient$swallowCrystalUse(CallbackInfo callback) {
         Minecraft client = (Minecraft) (Object) this;
         ModuleManager.MACE_SWAP.beforeKeybinds(client);
         ModuleManager.FAST_USE.apply(client);
-        this.tripleT$crystalUseSwallowed = false;
+        this.lonClient$crystalUseSwallowed = false;
         if (ModuleManager.CRYSTAL_AURA.swallowUse(client)) {
             KeyMapping use = client.options.keyUse;
             use.setDown(false);
             while (use.consumeClick()) {
                 // Drop the physical right click so vanilla does not place or use the crystal.
             }
-            this.tripleT$crystalUseSwallowed = true;
+            this.lonClient$crystalUseSwallowed = true;
         }
         ClickQueue.flush(client);
     }
 
     @Inject(method = "handleKeybinds", at = @At("RETURN"))
-    private void tripleT$swapAfterLeftClick(CallbackInfo callback) {
+    private void lonClient$swapAfterLeftClick(CallbackInfo callback) {
         Minecraft client = (Minecraft) (Object) this;
-        if (this.tripleT$crystalUseSwallowed) {
-            this.tripleT$crystalUseSwallowed = false;
+        if (this.lonClient$crystalUseSwallowed) {
+            this.lonClient$crystalUseSwallowed = false;
             if (ModuleManager.CRYSTAL_AURA.useHeld(client)) {
                 client.options.keyUse.setDown(true);
             }

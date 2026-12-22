@@ -204,7 +204,7 @@ public final class CrystalMacroModule extends Module {
         if (this.switchBack && this.savedSlot >= 0 && this.savedSlot < 9 && this.savedSlot != this.ownSlot
             && inventory.getSelectedSlot() == this.ownSlot) {
             inventory.setSelectedSlot(this.savedSlot);
-            ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+            ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         }
         forgetSlots();
     }
@@ -387,7 +387,7 @@ public final class CrystalMacroModule extends Module {
         }
         if (inventory.getSelectedSlot() != slot) {
             inventory.setSelectedSlot(slot);
-            ((GameModeCarriedInvoker) client.gameMode).tripleT$sendCarriedSlot();
+            ((GameModeCarriedInvoker) client.gameMode).lonClient$sendCarriedSlot();
         }
         this.ownSlot = slot;
         this.lastMain = player.getMainHandItem();

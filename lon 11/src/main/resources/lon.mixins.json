@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "package": "com.example.examplemod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MinecraftDelayAccessor", "KeyMappingClickAccessor", "LocalPlayerSprintAccessor", "TitleEditMixin", "GuiGraphicsAccessor",
+    "ProjectionAccessor", "OverlayMixin", "StepMixin", "NoSlowMixin", "NoFallMixin", "CameraClipMixin", "ClientInputAccessor", "CrystalHitMixin",
+    "MinecraftInvoker",
+    "MouseMixin",
+    "KeyboardMixin",
+    "DamageMixin",
+    "ClientMixin",
+    "OutlineMixin",
+    "MovementMixin",
+    "SafeWalkMixin",
+    "DropGuardMixin",
+    "VisualMixin",
+    "LowFireMixin",
+    "SmallViewModelMixin",
+    "FullbrightMixin",
+    "MenuToastMixin",
+    "CrosshairMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
+

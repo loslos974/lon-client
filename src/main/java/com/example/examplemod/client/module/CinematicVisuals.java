@@ -17,7 +17,11 @@ public final class CinematicVisuals {
         private final String description;
 
         Visual(String name, String description) {
-            super(name);
+            this(name, description, Category.VISUAL);
+        }
+
+        Visual(String name, String description, Category category) {
+            super(name, -1, category);
             this.description = description;
         }
 
@@ -30,13 +34,12 @@ public final class CinematicVisuals {
         private final Option start = Option.slider("cinema_fog_start", "Start m", 0, 192, 1, 16);
         private final Option end = Option.slider("cinema_fog_end", "End m", 8, 320, 1, 96);
         private final Option density = Option.slider("cinema_fog_density", "Density %", 10, 100, 1, 75);
-        private final Option red = Option.slider("cinema_fog_red", "Red", 0, 255, 1, 109);
-        private final Option green = Option.slider("cinema_fog_green", "Green", 0, 255, 1, 76);
-        private final Option blue = Option.slider("cinema_fog_blue", "Blue", 0, 255, 1, 170);
+        private final Option tint = Option.color("cinema_fog_rgb", "Fog color", 0x6D4CAA,
+            "cinema_fog_red", "cinema_fog_green", "cinema_fog_blue");
         private final List<Option> quick = List.of(preset, density);
-        private final List<Option> custom = List.of(preset, density, start, end, red, green, blue);
+        private final List<Option> custom = List.of(preset, tint, density, start, end);
 
-        Fog() { super("CUSTOM FOG", "Pick a look or choose Custom for RGB and distances."); }
+        Fog() { super("CUSTOM FOG", "Choose Custom to set color and distances.", Category.AMBIENCE); }
         @Override public List<Option> visualOptions() { return this.preset.index() == 3 ? this.custom : this.quick; }
         @Override public List<Option> allVisualOptions() { return this.custom; }
 
@@ -47,7 +50,7 @@ public final class CinematicVisuals {
             float end = switch (presetIndex) { case 0 -> 74; case 1 -> 36; case 2 -> 132; default -> this.end.value(); };
             int color = switch (presetIndex) {
                 case 0 -> 0x35224F; case 1 -> 0xDCE6ED; case 2 -> 0xE08E68;
-                default -> (this.red.index() << 16) | (this.green.index() << 8) | this.blue.index();
+                default -> this.tint.rgb();
             };
             float strength = this.density.value() / 100.0F;
             start = Math.min(start, end - 1);
@@ -63,32 +66,53 @@ public final class CinematicVisuals {
     }
 
     public static final class Time extends Visual {
-        private final Option preset = Option.choice("cinema_time", "Time", 0, "SUNSET", "MIDNIGHT", "SUNRISE", "MIDDAY");
-        private final List<Option> options = List.of(preset);
+        private final Option preset = Option.choice("cinema_time", "Time", 0, "SUNSET", "MIDNIGHT", "SUNRISE", "MIDDAY", "CUSTOM");
+        private final Option hour = Option.slider("cinema_hour", "Hour (24h)", 0, 23, 1, 18);
+        private final Option minute = Option.slider("cinema_minute", "Minute", 0, 55, 5, 0);
+        private final List<Option> options = List.of(preset, hour, minute);
+        private final List<Option> quick = List.of(preset);
 
-        Time() { super("TIME CHANGER", "Locks the rendered sun, moon, stars and sky color."); }
-        @Override public List<Option> visualOptions() { return this.options; }
+        Time() { super("TIME CHANGER", "Pick a preset or set an exact time for your sky.", Category.AMBIENCE); }
+        @Override public List<Option> visualOptions() { return preset.index() == 4 ? options : quick; }
+        @Override public List<Option> allVisualOptions() { return options; }
+
+        private float clock() {
+            return switch (preset.index()) {
+                case 1 -> 0;
+                case 2 -> 6;
+                case 3 -> 12;
+                case 4 -> hour.value() + minute.value() / 60;
+                default -> 18;
+            };
+        }
+
+        private int palette(int night, int dawn, int noon, int dusk) {
+            float h = clock();
+            if (h < 4 || h >= 20) return night;
+            if (h < 6) return blendRgb(night, dawn, (h - 4) / 2);
+            if (h < 9) return blendRgb(dawn, noon, (h - 6) / 3);
+            if (h < 15) return noon;
+            if (h < 18) return blendRgb(noon, dusk, (h - 15) / 3);
+            return blendRgb(dusk, night, (h - 18) / 2);
+        }
 
         public void apply(SkyRenderState state) {
             if (!this.isEnabled()) return;
-            int mode = this.preset.index();
-            float angle = switch (mode) { case 1 -> 180; case 2 -> 267; case 3 -> 0; default -> 88; };
-            state.sunAngle = (float) Math.toRadians(angle);
+            float h = clock();
+            state.sunAngle = (float) Math.toRadians((h + 12) % 24 * 15);
             state.moonAngle = state.sunAngle + (float) Math.PI;
             state.starAngle = state.sunAngle;
-            state.starBrightness = mode == 1 ? 0.86F : mode == 3 ? 0.0F : 0.20F;
-            state.skyColor = switch (mode) { case 1 -> 0xFF0F1733; case 2 -> 0xFF7C89C4;
-                case 3 -> 0xFF78A9F6; default -> 0xFF645987; };
-            state.sunriseAndSunsetColor = switch (mode) {
-                case 0 -> 0xDCFF895B; case 2 -> 0xAEFFB094; default -> 0;
-            };
+            float night = Math.clamp((Math.abs(h - 12) - 5.25F) / 3, 0, 1);
+            state.starBrightness = night * 0.86F;
+            state.skyColor = palette(0xFF0F1733, 0xFF7C89C4, 0xFF78A9F6, 0xFF645987);
+            float twilight = Math.max(0, 1 - Math.abs(Math.abs(h - 12) - 6) / 1.6F);
+            int alpha = Math.round(twilight * (h < 12 ? 174 : 220));
+            state.sunriseAndSunsetColor = alpha == 0 ? 0 : (alpha << 24) | (h < 12 ? 0xFFB094 : 0xFF895B);
         }
 
         public void applyHorizon(FogData fog) {
             if (!this.isEnabled() || fog.color == null) return;
-            int mode = this.preset.index();
-            int tint = switch (mode) { case 1 -> 0x111C38; case 2 -> 0xC19FC1;
-                case 3 -> 0xB4CFFF; default -> 0xCE856C; };
+            int tint = palette(0xFF111C38, 0xFFC19FC1, 0xFFB4CFFF, 0xFFCE856C);
             fog.color.set(Mth.lerp(0.75F, fog.color.x, ((tint >> 16) & 255) / 255.0F),
                 Mth.lerp(0.75F, fog.color.y, ((tint >> 8) & 255) / 255.0F),
                 Mth.lerp(0.75F, fog.color.z, (tint & 255) / 255.0F), fog.color.w);
@@ -96,19 +120,30 @@ public final class CinematicVisuals {
     }
 
     public static final class Weather extends Visual {
-        private final Option preset = Option.choice("cinema_weather", "Weather", 0, "CLEAR", "RAIN", "THUNDER");
-        private final List<Option> options = List.of(preset);
+        private final Option preset = Option.choice("cinema_weather", "Weather", 0, "CLEAR", "RAIN", "THUNDER", "SNOW");
+        private final Option amount = Option.slider("cinema_weather_amount", "Intensity %", 0, 100, 1, 100);
+        private final Option density = Option.slider("cinema_density", "Column density %", 0, 100, 5, 100);
+        private final List<Option> options = List.of(preset, amount, density);
+        public net.minecraft.world.level.biome.Biome.Precipitation type(net.minecraft.world.level.biome.Biome.Precipitation original, net.minecraft.core.BlockPos pos) {
+            if (!isEnabled()) return original;
+            int hash = pos.getX()*73428767 ^ pos.getZ()*912931;
+            if (Math.floorMod(hash ^ (hash >>> 16), 100) >= density.index()) return net.minecraft.world.level.biome.Biome.Precipitation.NONE;
+            return preset.index()==3 ? net.minecraft.world.level.biome.Biome.Precipitation.SNOW : net.minecraft.world.level.biome.Biome.Precipitation.RAIN;
+        }
+        private final List<Option> clear = List.of(preset);
 
-        Weather() { super("WEATHER CHANGER", "Visual precipitation and storm skies. No weather or lightning simulation."); }
-        @Override public List<Option> visualOptions() { return this.options; }
+        Weather() { super("WEATHER CHANGER", "Change the visible weather and storm cloud cover.", Category.AMBIENCE); }
+        @Override public List<Option> visualOptions() { return preset.index() == 0 ? clear : options; }
+        @Override public List<Option> allVisualOptions() { return options; }
         public float rain(float original) {
-            return !this.isEnabled() ? original : switch (this.preset.index()) { case 1 -> 0.70F; case 2 -> 1.0F; default -> 0.0F; };
+            if (!isEnabled()) return original;
+            return amount.value() / 100 * switch (preset.index()) { case 1 -> 0.7F; case 2, 3 -> 1.0F; default -> 0.0F; };
         }
         public void apply(SkyRenderState state) {
             if (!this.isEnabled()) return;
             int mode = this.preset.index();
             state.rainBrightness = 1.0F - this.rain(0);
-            if (mode > 0) state.skyColor = blendRgb(state.skyColor, 0xFF25293A, mode == 1 ? 0.33F : 0.68F);
+            if (mode > 0) state.skyColor = blendRgb(state.skyColor, 0xFF25293A, amount.value() / 100 * (mode == 1 ? 0.33F : 0.68F));
         }
     }
 
@@ -145,20 +180,18 @@ public final class CinematicVisuals {
     }
 
     public static final class HitColor extends Visual {
-        private final Option red = Option.slider("cinema_hit_r", "Red", 0, 255, 1, 114);
-        private final Option green = Option.slider("cinema_hit_g", "Green", 0, 255, 1, 217);
-        private final Option blue = Option.slider("cinema_hit_b", "Blue", 0, 255, 1, 255);
+        private final Option color = Option.color("cinema_hit_rgb", "Hit color", 0x72D9FF,
+            "cinema_hit_r", "cinema_hit_g", "cinema_hit_b");
         private final Option alpha = Option.slider("cinema_hit_a", "Opacity %", 0, 100, 1, 85);
         private final Option curve = Option.choice("cinema_hit_curve", "Fade", 0, "SOFT", "LINEAR", "QUICK");
-        private final List<Option> options = List.of(red, green, blue, alpha, curve);
+        private final List<Option> options = List.of(color, alpha, curve);
 
         HitColor() { super("HIT COLOR", "Custom RGBA damage flash. Leaves hit timing alone."); }
         @Override public List<Option> visualOptions() { return this.options; }
         public int tint(int current, float remaining) {
             float t = GuiMotion.clamp01(remaining);
             t = switch (this.curve.index()) { case 0 -> t * t * (3 - 2 * t); case 2 -> t * t; default -> t; };
-            int rgb = (this.red.index() << 16) | (this.green.index() << 8) | this.blue.index();
-            return blendRgb(current, rgb, t * this.alpha.value() / 100.0F);
+            return blendRgb(current, this.color.rgb(), t * this.alpha.value() / 100.0F);
         }
     }
 

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LocalPlayer.class)
 public abstract class NoFallMixin {
     @Inject(method = "sendPosition", at = @At("HEAD"))
-    private void tripleT$spoofGround(CallbackInfo callback) {
+    private void lonClient$spoofGround(CallbackInfo callback) {
         if (!ModuleManager.NO_FALL.isEnabled()) {
             return;
         }

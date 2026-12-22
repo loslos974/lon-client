@@ -12,12 +12,12 @@ Copy-Item (Join-Path $PSScriptRoot 'styles.css') $www -Force
 Copy-Item (Join-Path $PSScriptRoot 'app.js') $www -Force
 Copy-Item (Join-Path $PSScriptRoot 'manifest.json') $www -Force
 Copy-Item (Join-Path $PSScriptRoot 'assets') (Join-Path $www 'assets') -Recurse -Force
-$clientJar = Join-Path $root 'build\libs\triple_t_client-1.0.0.jar'
+$clientJar = Join-Path $root 'build\libs\lon-1.0.0.jar'
 if (!(Test-Path -LiteralPath $clientJar)) { throw "Build the client jar first: $clientJar" }
 Copy-Item -LiteralPath $clientJar -Destination $clientMods -Force
 
 Add-Type -AssemblyName System.Drawing
-$source = [System.Drawing.Bitmap]::FromFile((Join-Path $PSScriptRoot 'assets\triple-t-icon.png'))
+$source = [System.Drawing.Bitmap]::FromFile((Join-Path $PSScriptRoot 'assets\lon-icon.png'))
 $small = New-Object System.Drawing.Bitmap 256, 256, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $graphics = [System.Drawing.Graphics]::FromImage($small)
 $graphics.Clear([System.Drawing.Color]::Transparent)

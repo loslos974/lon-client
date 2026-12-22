@@ -1,0 +1,72 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Lon Client" Width="1050" Height="708" MinWidth="815" MinHeight="590" WindowStartupLocation="CenterScreen" Background="#111419" Foreground="#EDF3F8" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#DFE7F0"/><Setter Property="Background" Value="#252C36"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Padding" Value="16,11"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="box" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="Opacity" Value=".78"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="box" Property="Opacity" Value=".55"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value=".65"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="small" TargetType="TextBlock"><Setter Property="Foreground" Value="#929FB1"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+ </Window.Resources>
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <Border Background="#191D24" BorderBrush="#262D37" BorderThickness="0,0,1,0" Padding="14,22">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,30">
+     <Image Name="Logo" Width="44" Height="44"/><TextBlock FontSize="22" FontWeight="Bold" Margin="9,5,0,0">Lon Client</TextBlock>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom">
+     <Button Name="Options" HorizontalContentAlignment="Left" Background="Transparent">Settings</Button>
+     <Border Background="#2A303A" Height="1" Margin="0,12"/>
+     <TextBlock Margin="12,0" Style="{StaticResource small}">Fabric  0.19.5    ·    Java 25</TextBlock>
+    </StackPanel>
+    <StackPanel Name="Menu"/>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Column="1" Margin="30,22,30,18">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <DockPanel Margin="0,0,0,22"><Button Name="Folder" DockPanel.Dock="Right">Open folder   ↗</Button>
+    <TextBlock Name="Heading" FontSize="26" FontWeight="Bold" VerticalAlignment="Center">Home</TextBlock>
+   </DockPanel>
+   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Grid Name="Page">
+     <StackPanel Name="Home">
+      <Border CornerRadius="18" Height="250" BorderThickness="1" BorderBrush="#344E68" ClipToBounds="True">
+       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.7"><GradientStop Color="#192638"/><GradientStop Color="#193656" Offset=".62"/><GradientStop Color="#245778" Offset="1"/></LinearGradientBrush></Border.Background>
+       <Grid>
+        <Canvas Name="Sky" ClipToBounds="True"/>
+        <Image Name="Atom" Width="238" Height="238" HorizontalAlignment="Right" Margin="0,0,26,0" RenderTransformOrigin=".5,.5"><Image.RenderTransform><RotateTransform/></Image.RenderTransform></Image>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="30,0,0,0">
+         <TextBlock FontWeight="SemiBold" Foreground="#85D8FF" FontSize="12">MINECRAFT   /   JAVA EDITION</TextBlock>
+         <TextBlock FontSize="46" FontWeight="Bold" Margin="0,1,0,0">Lon Client</TextBlock>
+         <TextBlock Foreground="#BDD2E6" Margin="2,3,0,24">Minecraft 26.2    •    Fabric    •    Local instance</TextBlock>
+         <Button Name="Play" Background="#7CE1FF" Foreground="#072433" HorizontalAlignment="Left" MinWidth="152" FontSize="16" Padding="22,12">▶    Play</Button>
+        </StackPanel>
+       </Grid>
+      </Border>
+      <TextBlock FontSize="19" FontWeight="SemiBold" Margin="0,22,0,12">Your library</TextBlock>
+      <UniformGrid Name="Cards" Columns="3" Margin="-5,0"/>
+      <DockPanel Margin="0,22,0,10"><Button Name="Activity" DockPanel.Dock="Right" Padding="12,6" Background="Transparent" Foreground="#80DFFF">View activity   →</Button>
+       <TextBlock FontSize="19" FontWeight="SemiBold">Launch activity</TextBlock></DockPanel>
+      <Border Background="#1B2028" Padding="18,14" CornerRadius="10"><TextBlock Name="Last" Foreground="#BAC6D4" TextTrimming="CharacterEllipsis">No launches this session</TextBlock></Border>
+     </StackPanel>
+     <StackPanel Name="Details" Visibility="Collapsed"/>
+    </Grid>
+   </ScrollViewer>
+   <DockPanel Grid.Row="2" Margin="0,16,0,0">
+    <Ellipse Name="Dot" Fill="#65E7AB" Width="8" Height="8" Margin="0,0,10,0"/>
+    <TextBlock DockPanel.Dock="Right" Style="{StaticResource small}">LON   /   26.2</TextBlock>
+    <TextBlock Name="Status" TextTrimming="CharacterEllipsis" Foreground="#B6C4D2">Ready to play</TextBlock>
+   </DockPanel>
+  </Grid>
+ </Grid>
+</Window>

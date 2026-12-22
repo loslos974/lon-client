@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LocalPlayer.class)
 public abstract class NoSlowMixin {
     @Inject(method = "isSlowDueToUsingItem", at = @At("HEAD"), cancellable = true)
-    private void tripleT$noSlow(CallbackInfoReturnable<Boolean> callback) {
+    private void lonClient$noSlow(CallbackInfoReturnable<Boolean> callback) {
         if (ModuleManager.NO_SLOW.isEnabled()) {
             callback.setReturnValue(false);
         }

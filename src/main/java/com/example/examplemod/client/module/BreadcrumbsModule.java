@@ -149,10 +149,19 @@ public final class BreadcrumbsModule extends Module {
             }
         }
 
-        for (int i = 1; i < this.trail.size(); i++) {
-            Vec3 from = this.trail.get(i - 1);
-            Vec3 to = this.trail.get(i);
+        // Full detail close to the player; farther away the 5 cm samples are merged into longer
+        // segments so a long route does not submit thousands of line gizmos every frame.
+        int size = this.trail.size();
+        Vec3 from = this.trail.get(0);
+        int i = 1;
+        while (i < size) {
+            double distance = this.trail.get(i).distanceToSqr(position);
+            int stride = distance < 256.0 ? 1 : distance < 2304.0 ? 4 : 8;
+            int last = Math.min(size - 1, i + stride - 1);
+            Vec3 to = this.trail.get(last);
             Gizmos.line(from, to, this.color, this.thickness).setAlwaysOnTop();
+            from = to;
+            i = last + 1;
         }
     }
 

@@ -14,10 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SkyRenderer.class)
 public abstract class CinematicSkyMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void tripleT$gradeSky(ClientLevel level, float partialTick, Camera camera,
+    private void lonClient$gradeSky(ClientLevel level, float partialTick, Camera camera,
                                  SkyRenderState state, CallbackInfo callback) {
         if (state.skybox == DimensionType.Skybox.OVERWORLD) {
             ModuleManager.TIME_CHANGER.apply(state);
+            ModuleManager.SKY_STUDIO.apply(state, level.getGameTime(), partialTick);
             ModuleManager.WEATHER_CHANGER.apply(state);
         }
     }

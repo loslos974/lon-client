@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerInfo.class)
 public abstract class NameMaskTabMixin {
     @Inject(method = "getProfile", at = @At("RETURN"), cancellable = true)
-    private void tripleT$maskTabName(CallbackInfoReturnable<GameProfile> callback) {
+    private void lonClient$maskTabName(CallbackInfoReturnable<GameProfile> callback) {
         if (!NameMaskModule.isActive()) {
             return;
         }

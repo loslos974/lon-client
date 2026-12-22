@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(Camera.class)
 public abstract class CameraClipMixin {
     @ModifyVariable(method = "getMaxZoom(F)F", at = @At("STORE"), ordinal = 0)
-    private float tripleT$skipCameraCollision(float distance) {
+    private float lonClient$skipCameraCollision(float distance) {
         return ModuleManager.CAMERA_CLIP.isEnabled() ? 0.0F : distance;
     }
 }

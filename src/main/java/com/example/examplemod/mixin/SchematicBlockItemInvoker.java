@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(BlockItem.class)
 public interface SchematicBlockItemInvoker {
     @Invoker("getPlacementState")
-    BlockState tripleT$previewPlacementState(BlockPlaceContext context);
+    BlockState lonClient$previewPlacementState(BlockPlaceContext context);
 }

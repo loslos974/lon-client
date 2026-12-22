@@ -30,14 +30,19 @@ public final class ItemEspModule extends Module {
             return;
         }
         int drawn = 0;
+        GizmoStyle style = null;
+        double rangeSq = com.example.examplemod.client.PerfGate.entityRangeSq(48.0);
         for (var entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof ItemEntity item) || !item.isAlive()) {
                 continue;
             }
-            if (item.distanceToSqr(client.player) > 48.0 * 48.0) {
+            if (item.distanceToSqr(client.player) > rangeSq) {
                 continue;
             }
-            Gizmos.cuboid(item.getBoundingBox(), GizmoStyle.stroke(this.color, 1.5F)).setAlwaysOnTop();
+            if (style == null) {
+                style = GizmoStyle.stroke(this.color, 1.5F);
+            }
+            Gizmos.cuboid(item.getBoundingBox(), style).setAlwaysOnTop();
             if (++drawn >= 80) {
                 return;
             }

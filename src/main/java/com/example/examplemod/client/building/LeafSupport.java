@@ -15,6 +15,13 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DiodeBlock;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.ObserverBlock;
+import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.RedstoneTorchBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,7 +38,8 @@ final class LeafSupport {
     private LeafSupport() {}
 
     static Material material(LocalPlayer player, boolean inventorySwap) {
-        Material fallback = null;
+        Material common = null;
+        Material fullCube = null;
         int size = inventorySwap ? 36 : PlacementPlanner.HOTBAR_SIZE;
         for (int slot = 0; slot < size; slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
@@ -39,15 +47,29 @@ final class LeafSupport {
                 || player.getCooldowns().isOnCooldown(stack)) continue;
             BlockState state = item.getBlock().defaultBlockState();
             if (state.is(BlockTags.LEAVES)) return new Material(state, slot);
-            if (fallback == null && (state.is(Blocks.COBBLESTONE) || state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.DIRT)
-                || state.is(Blocks.NETHERRACK) || state.is(Blocks.STONE))) fallback = new Material(state, slot);
+            if (common == null && (state.is(Blocks.COBBLESTONE) || state.is(Blocks.COBBLED_DEEPSLATE) || state.is(Blocks.DIRT)
+                || state.is(Blocks.NETHERRACK) || state.is(Blocks.STONE) || state.is(Blocks.DEEPSLATE)
+                || state.is(Blocks.ANDESITE) || state.is(Blocks.DIORITE) || state.is(Blocks.GRANITE)
+                || state.is(Blocks.TUFF) || state.is(Blocks.STONE_BRICKS) || state.is(BlockTags.PLANKS))) {
+                common = new Material(state, slot);
+            }
+            if (fullCube == null && usableCube(player, state)) fullCube = new Material(state, slot);
         }
-        return fallback;
+        return common != null ? common : fullCube;
+    }
+
+    /** A plain cube that can be clicked and later broken. Skips containers, redstone, and falling blocks. */
+    private static boolean usableCube(LocalPlayer player, BlockState state) {
+        var block = state.getBlock();
+        if (block instanceof FallingBlock || block instanceof EntityBlock || block instanceof DiodeBlock
+            || block instanceof RedStoneWireBlock || block instanceof RedstoneTorchBlock
+            || block instanceof ObserverBlock || block instanceof PistonBaseBlock) return false;
+        return state.isCollisionShapeFullBlock(player.level(), player.blockPosition());
     }
 
     static PlacementPlanner.Plan find(ClientLevel level, LocalPlayer player, SchematicView source,
                                       PlacementPlanner.Target goal, double reach, BlockState material, int slot,
-                                      boolean autoWalk, Map<BlockPos, Long> retryAt, Set<BlockPos> pending) {
+                                      boolean autoWalk, boolean floorOnly, Map<BlockPos, Long> retryAt, Set<BlockPos> pending) {
         var open = new ArrayDeque<Node>();
         Set<BlockPos> visited = new HashSet<>();
         visited.add(goal.pos());
@@ -84,9 +106,10 @@ final class LeafSupport {
                     if (autoWalk && walkCandidates.size() < Math.min(2, remainingPaths)) walkCandidates.add(support);
                 }
             }
-            if (node.depth >= MAX_DEPTH) continue;
+            if (floorOnly || node.depth >= MAX_DEPTH) continue;
             for (Direction direction : EXTEND) {
-                enqueue(level, source, open, visited, pending, pos.relative(direction), node.depth + 1);
+                BlockPos next = pos.relative(direction);
+                enqueue(level, source, open, visited, pending, next, node.depth + 1);
             }
         }
         for (var support : walkCandidates) {
@@ -122,7 +145,8 @@ final class LeafSupport {
 
     private static void enqueue(ClientLevel level, SchematicView source, ArrayDeque<Node> open,
                                 Set<BlockPos> visited, Set<BlockPos> pending, BlockPos pos, int depth) {
-        if (visited.add(pos) && !pending.contains(pos) && LeafClimb.clearCell(level, source, pos)) {
+        if (!visited.add(pos) || pending.contains(pos)) return;
+        if (LeafClimb.clearCell(level, source, pos)) {
             open.addLast(new Node(pos, depth));
         }
     }

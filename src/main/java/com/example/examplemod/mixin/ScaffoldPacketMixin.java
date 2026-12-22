@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ScaffoldPacketMixin {
     @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",
         at = @At("HEAD"))
-    private void tripleT$scaffoldQueued(Packet<?> packet, ChannelFutureListener listener, boolean flush,
+    private void lonClient$scaffoldQueued(Packet<?> packet, ChannelFutureListener listener, boolean flush,
                                         CallbackInfo callback) {
         if (!ModuleManager.SCAFFOLD.isEnabled()) {
             return;
@@ -32,7 +32,7 @@ public abstract class ScaffoldPacketMixin {
     }
 
     @Inject(method = "doSendPacket", at = @At("HEAD"))
-    private void tripleT$scaffoldWritten(Packet<?> packet, ChannelFutureListener listener, boolean flush,
+    private void lonClient$scaffoldWritten(Packet<?> packet, ChannelFutureListener listener, boolean flush,
                                          CallbackInfo callback) {
         if (!ModuleManager.SCAFFOLD.isEnabled()) {
             return;
@@ -42,7 +42,7 @@ public abstract class ScaffoldPacketMixin {
     }
 
     @Inject(method = "doSendPacket", at = @At("HEAD"))
-    private void tripleT$macroLookWritten(Packet<?> packet, ChannelFutureListener listener, boolean flush,
+    private void lonClient$macroLookWritten(Packet<?> packet, ChannelFutureListener listener, boolean flush,
                                           CallbackInfo callback) {
         if (packet instanceof ServerboundMovePlayerPacket movement && movement.hasRotation()) {
             MacroAim.noteSent(movement.getYRot(0.0F), movement.getXRot(0.0F));

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Player.class)
 public abstract class NameMaskPlayerMixin {
     @Inject(method = "getScoreboardName", at = @At("HEAD"), cancellable = true)
-    private void tripleT$maskScoreboardName(CallbackInfoReturnable<String> callback) {
+    private void lonClient$maskScoreboardName(CallbackInfoReturnable<String> callback) {
         if (NameMaskModule.masks((Player) (Object) this)) {
             callback.setReturnValue(NameMaskModule.MASKED_NAME);
         }
