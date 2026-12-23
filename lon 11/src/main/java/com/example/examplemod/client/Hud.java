@@ -42,6 +42,9 @@ public final class Hud {
     private final int[] cursor = new int[2];
     private final String[] effects = new String[6], durations = new String[6];
     private final Module[] active = new Module[10];
+    private final Module[] shortcuts = new Module[8];
+    private final float[] keyGlow = new float[8];
+    private int shortcutCount;
     private int effectCount, activeCount, accent, panelBg;
     private String fps = "", ping = "", cps = "0 / 0", reach = "0.00 m", coords = "", speed = "", message = "";
     private String targetName = "", targetInfo = "", targetHealth = "";
@@ -49,6 +52,34 @@ public final class Hud {
     private float dt, targetFade, targetRatio, healthBar, absorption, hurt;
     private LivingEntity lastTarget;
     private boolean editing;
+    private float islandW, islandH, expand;
+    private String armorLine="", equipmentLine="", effectLine="", impactLine="", popLine="", recapLine="", deathLine="";
+    private static String itemLabel(ItemStack stack) { return stack.isEmpty()?"Empty":stack.getHoverName().getString(); }
+
+    private void updateExtras(Minecraft mc,LivingEntity enemy,boolean editor) {
+        if (enemy!=null && (TARGET_V2.isEnabled() || editor)) {
+            armorLine="Armor "+enemy.getArmorValue()+"   ·   "+targetInfo;
+            equipmentLine=itemLabel(enemy.getMainHandItem())+"  /  "+itemLabel(enemy.getOffhandItem());
+            var effects=new java.util.StringJoiner("  ·  ");
+            for(var e:enemy.getActiveEffects()) {
+                effects.add(e.getEffect().value().getDisplayName().getString()+" "+(e.getAmplifier()+1));
+            }
+            effectLine=effects.length()==0?"No active effects":effects.toString();
+        }
+        if(IMPACT.isEnabled() || editor) {
+            var p=mc.player;
+            var stack=p.getMainHandItem();
+            if (!stack.is(Items.MACE)) {
+                int slot=InventoryTools.find(p.getInventory(),0,9,i->i.is(Items.MACE));
+                if(slot>=0)stack=p.getInventory().getItem(slot);
+            }
+            impactLine=stack.is(Items.MACE)?String.format(Locale.ROOT,"Fall %.1f m   ·   ~%.1f HP",p.fallDistance,
+                com.example.examplemod.client.module.MaceActions.smashDamage(p,stack,enemy)):"";
+        }
+        if(POPS.isEnabled() || editor)popLine=lon.fights.count(enemy);
+        if(RECAP.isEnabled() || editor)recapLine=lon.fights.recap();
+        if(DEATH_POINT.isEnabled() || editor)deathLine=lon.fights.death(mc);
+    }
     private int tick;
 
     public static final class Box {
@@ -59,7 +90,9 @@ public final class Hud {
     }
     private final List<Box> boxes = List.of(new Box(STATUS), new Box(COMBO), new Box(ARMOR), new Box(COUNTERS), new Box(TARGET),
         new Box(COOLDOWNS), new Box(EFFECTS), new Box(MODULE_LIST), new Box(KEYSTROKES), new Box(COORDS), new Box(LOW_HEALTH),
-        new Box(SHIELD_STATUS), new Box(DURABILITY), new Box(APPLE), new Box(CPS_TEST), new Box(STAFF), new Box(VANISH),new Box(SESSION),new Box(VITALS));
+        new Box(SHIELD_STATUS), new Box(DURABILITY), new Box(APPLE), new Box(CPS_TEST), new Box(STAFF), new Box(VANISH),
+        new Box(SESSION), new Box(VITALS), new Box(HOTKEYS), new Box(OFFHAND),
+        new Box(TARGET_V2), new Box(IMPACT), new Box(POPS), new Box(RECAP), new Box(DEATH_POINT));
     private final java.util.Map<net.minecraft.world.item.Item,Integer> previous = new java.util.HashMap<>();
     private final java.util.Map<net.minecraft.world.item.Item,Integer> totals = new java.util.HashMap<>();
     private boolean seeded, wasFull;
@@ -88,6 +121,10 @@ public final class Hud {
     }
     public Hud(ExampleModClient lon) { this.lon = lon; this.trajectory = new Trajectory(lon.combat); }
     public void clear() {
+        pearlCooling=fullDraw=false;
+        warnedEffects=0;
+        islandW=islandH=expand=0;
+        armorLine=equipmentLine=effectLine=impactLine=popLine=recapLine=deathLine="";
         sessionStart=0;lastPosition=null;weather=-1;nearBorder=false;
         trajectory.clear();
         testStart=0; testCount=0; staffText=vanishText="";
@@ -98,6 +135,8 @@ public final class Hud {
         targetFade = targetRatio = healthBar = absorption = hurt = 0;
         for (long[] ring : clicks) Arrays.fill(ring, 0);
         Arrays.fill(keys, 0);
+        Arrays.fill(keyGlow, 0);
+        shortcutCount = 0;
         clock.reset();
     }
     public void notice(String text) { message = text; noticeStart = System.nanoTime(); }
@@ -120,9 +159,42 @@ public final class Hud {
         return total;
     }
 
+    private boolean pearlCooling, fullDraw;
+    private int warnedEffects;
+
+    private void combatAlerts(Minecraft mc) {
+        var p=mc.player;
+        boolean cooling=PEARL_READY.isEnabled() && p.getCooldowns().isOnCooldown(cooldownItems[1]);
+        boolean drawn=BOW_READY.isEnabled() && p.isUsingItem() && p.getUseItem().is(Items.BOW) && p.getTicksUsingItem()>=20;
+        if (PEARL_READY.isEnabled() && pearlCooling && !cooling) lon.notice("Pearl ready");
+        if (drawn && !fullDraw) lon.notice("Bow at full draw");
+        pearlCooling=cooling;
+        fullDraw=drawn;
+        if (!BUFF_WARNINGS.isEnabled()) { warnedEffects=0; return; }
+        if (tick%5!=0) return;
+        int mask=0;
+        for (var effect:p.getActiveEffects()) {
+            if (effect.isInfiniteDuration() || effect.getDuration()>BUFF_WARNINGS.value("Seconds left")*20) continue;
+            var type=effect.getEffect();
+            if (type.equals(net.minecraft.world.effect.MobEffects.STRENGTH)) mask|=1;
+            if (type.equals(net.minecraft.world.effect.MobEffects.SPEED)) mask|=2;
+            if (type.equals(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)) mask|=4;
+        }
+        int added=mask & ~warnedEffects;
+        warnedEffects=mask;
+        if (added==0) return;
+        var buffs=new java.util.StringJoiner(", ");
+        if ((added&1)!=0) buffs.add("Strength");
+        if ((added&2)!=0) buffs.add("Speed");
+        if ((added&4)!=0) buffs.add("Fire resistance");
+        lon.notice("Expiring soon · "+buffs);
+    }
+
     public void tick(Minecraft mc) {
         var p = mc.player;
         tick++;
+        lon.fights.tick(mc);
+        combatAlerts(mc);
         trajectory.tick(mc);
         travel(mc);
         if (!CPS_TEST.isEnabled()) { testStart=0; testCount=0; }
@@ -130,6 +202,16 @@ public final class Hud {
         supplies(mc);
         boolean editor = mc.screen instanceof HudEditorScreen;
         if (!HUD_STYLE.isEnabled() && !editor) return;
+        if (HOTKEYS.isEnabled() || editor) {
+            shortcutCount = 0;
+            for (Module m : MODULES) {
+                if (m == HOTKEYS || m.getKeyCode() < 0 || HOTKEYS.on("Favorites only") && !m.isFavorite()
+                        || !HOTKEYS.on("Include disabled") && !m.isEnabled()) continue;
+                if (shortcuts[shortcutCount] != m) keyGlow[shortcutCount] = 0;
+                shortcuts[shortcutCount++] = m;
+                if (shortcutCount == HOTKEYS.value("Rows")) break;
+            }
+        }
         if (tick % 5 == 1) {
             fps = mc.getFps() + " FPS";
             var info = p.connection.getPlayerInfo(p.getUUID());
@@ -196,12 +278,13 @@ public final class Hud {
             if (lastTarget != target) healthBar = targetRatio;
             lastTarget = target;
         } else lastTarget = null;
+        if ((tick&1)==1) updateExtras(mc,target,editor);
     }
 
     public void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.options.hideGui || mc.screen != null) return;
-        if (!HUD_STYLE.isEnabled() && !TRAJECTORY.isEnabled()) return;
+        if (!HUD_STYLE.isEnabled() && !TRAJECTORY.isEnabled() && !TARGET_ESP.isEnabled() && !lon.fights.projecting()) return;
         float scale = UiRenderer.scale(graphics.guiWidth(), graphics.guiHeight(), HUD_STYLE.value("Scale"), false);
         Canvas c = lon.ui().begin(graphics.guiWidth(), graphics.guiHeight(), scale);
         draw(mc, c, false, delta.getGameTimeDeltaPartialTick(false));
@@ -215,22 +298,39 @@ public final class Hud {
         panelBg = alpha(0xff0b101a, HUD_STYLE.value("Background") * .01f);
         if (!editor) trajectory.draw(mc, c, partial, accent);
         if (!editor && !HUD_STYLE.isEnabled()) return;
+        c.theme(HUD_STYLE.value("Style"));
         long now = System.nanoTime();
+        float age=(now-noticeStart)*1e-9f;
+        boolean toast=!editor && noticeStart!=0 && age<2.4f && NOTICES.isEnabled();
+        boolean island=ISLAND.isEnabled() && !editor;
+        if(island) {
+            expand=GuiMotion.damp(expand,toast?1:0,dt,.086f);
+            float w=Math.min(c.width-16,ISLAND.value("Width")+expand*76);
+            float h=ISLAND.value("Height")+expand*29;
+            islandW=islandW==0?w:GuiMotion.damp(islandW,w,dt,.067f);
+            islandH=islandH==0?h:GuiMotion.damp(islandH,h,dt,.067f);
+        }
         targetFade = GuiMotion.damp(targetFade, lastTarget != null ? 1 : 0, dt, .09f);
         healthBar = GuiMotion.damp(healthBar, targetRatio, dt, .10f);
         for (int i = 0; i < boxes.size(); i++) {
             Box box = boxes.get(i);
             Module m = box.widget;
             if (!editing && !m.isEnabled()) continue;
+            int start=c.quads();
             if (editing && !m.isEnabled()) c.opacity(.48f);
             if (m == STATUS) status(c, box);
             else if (m == COMBO) stats(c, box);
             else if (m == ARMOR) armor(c, box);
             else if (m == COUNTERS) items(c, box);
-            else if (m == TARGET) target(c, box);
+            else if (m == TARGET || m==TARGET_V2) target(c, box);
+            else if (m==IMPACT) readout(c,box,impactLine,"Fall 5.0 m   ·   ~22 HP",c.width/2-104,c.height-142,208);
+            else if (m==POPS) readout(c,box,popLine,"Opponent  ·  2 pops",c.width-220,155,205);
+            else if (m==RECAP) readout(c,box,recapLine,"6/8 hits  ·  75%  ·  ×4  ·  18 HP  ·  12s",c.width/2-156,c.height-102,312);
+            else if (m==DEATH_POINT) readout(c,box,deathLine,"Death  ·  120, 80, 340  ·  186 m",15,c.height-150,287);
             else if (m == COOLDOWNS) timers(c, box);
             else if (m == EFFECTS) effects(c, box);
             else if (m == MODULE_LIST) modules(c, box);
+            else if (m == HOTKEYS) hotkeys(c, box, mc);
             else if (m == KEYSTROKES) keys(c, box, mc);
             else if (m == COORDS) coordinates(c, box);
             else if (m == SHIELD_STATUS) shield(c,box,mc);
@@ -247,12 +347,15 @@ public final class Hud {
             }
             else if (m == APPLE || m == CPS_TEST || m == STAFF || m == VANISH) extraWidget(c,box,mc);
             else if (m == DURABILITY) heldDurability(c,box,mc);
+            else if (m == OFFHAND) offhand(c,box,mc);
             else if (m == LOW_HEALTH) lowHealth(c, box, mc, now);
+            if(island && ISLAND.on("Hide overlap") && box.x<(c.width+islandW)*.5f+4 && box.x+box.w>(c.width-islandW)*.5f-4
+                    && box.y<islandH+16 && box.y+box.h>8) c.discardSince(start);
             c.opacity(1);
         }
         if (mc.options.getCameraType().isFirstPerson() && !mc.player.isSpectator()) reticle(mc, c, now, partial);
-        float age = (now - noticeStart) * 1e-9f;
-        if (!editing && noticeStart != 0 && age < 2.4f && NOTICES.isEnabled()) {
+        if(island) island(c,age);
+        else if (toast) {
             float f = MOTION.isEnabled() ? GuiMotion.easeOut(Math.min(age / .18f, (2.4f - age) / .25f)) : 1;
             float w = c.measure(message, 14, true) + 39;
             float x = (c.width - w) / 2, y = 18 - 8 * (1 - f);
@@ -260,6 +363,44 @@ public final class Hud {
             c.round(x, y, w, 32, 9, panelBg);
             c.circle(x + 15, y + 16, 3, accent);
             c.text(message, x + 26, y + 16, 14, TEXT, true);
+            c.opacity(1);
+        }
+    }
+
+    private void readout(Canvas c,Box b,String value,String sample,float x,float y,float w) {
+        if(value.isEmpty() && !editing)return;
+        panel(c,b,x,y,w,34);
+        c.circle(b.x+13,b.y+17,3,accent);
+        c.text(c.fit(value.isEmpty()?sample:value,13,true,w-34),b.x+23,b.y+17,13,TEXT,true);
+    }
+
+    private void island(Canvas c,float age) {
+        float w=Math.min(islandW,c.width-12),x=(c.width-w)/2,y=12,h=islandH;
+        float row=y+ISLAND.value("Height")*.5f;
+        int style=HUD_STYLE.value("Style");
+        float radius=style==0?Math.min(h*.5f,26):6;
+        c.shadow(x,y+4,w,h,13,0x60000000);
+        c.round(x-1,y-1,w+2,h+2,radius+1,alpha(accent,.65f));
+        c.round(x,y,w,h,radius,BASE);
+        HudSkin.edge(c,x,y,w,h,true);
+        if(style==2)HudSkin.star(c,x+27,row,11);
+        else if(style==1)c.text(">_",x+16,row,16,accent,true);
+        else {
+            for(int i=0;i<3;i++){
+                float bar=8+i*5;
+                c.round(x+17+i*6,row-bar*.5f,4,bar,2,accent);
+            }
+        }
+        c.text("LON",x+45,row,16,TEXT,true);
+        if(w>=280)c.center(c.fit(lon.config.name(),14,true,w-220),x+w*.5f-19,row,14,accent,true);
+        c.right(w<340?ping:fps+"   ·   "+ping,x+w-17,row,12,SOFT,true);
+        if(expand>.02f && h>ISLAND.value("Height")+8) {
+            c.opacity(expand);
+            c.clip(x,y+5,w,h-9);
+            c.center(c.fit(message,14,true,w-42),c.width*.5f,y+h-21,14,TEXT,true);
+            float remaining=Math.clamp(1-age/2.4f,0f,1f);
+            c.round(x+22,y+h-9,(w-44)*remaining,2,1,accent);
+            c.unclip();
             c.opacity(1);
         }
     }
@@ -274,7 +415,8 @@ public final class Hud {
             c.round(b.x, b.y, w, h, 9, RAIL);
         } else {
             c.shadow(b.x, b.y + 2, w, h, 8, 0x3d000000);
-            c.round(b.x, b.y, w, h, 9, panelBg);
+            c.round(b.x, b.y, w, h, HUD_STYLE.value("Style")==0?9:4, panelBg);
+            HudSkin.edge(c,b.x,b.y,w,h,false);
         }
     }
 
@@ -323,6 +465,7 @@ public final class Hud {
         staffText=String.join(", ",staff); vanishText=String.join(", ",absent);
     }
     public void effect(net.minecraft.world.entity.Entity entity, boolean pop) {
+        lon.fights.effect(entity,pop);
         if (entity != null && (pop || lon.combat.target()==entity)) trajectory.effect(entity,pop);
     }
     private void extraWidget(Canvas c,Box b,Minecraft mc) {
@@ -361,6 +504,22 @@ public final class Hud {
         c.text(state,b.x+63,b.y+16,13,state.equals("Disabled")?0xffff867d:accent,true);
         if(target)c.text(enemy!=null && enemy.isBlocking()?"Guard":"Open",b.x+143,b.y+16,12,SOFT,true);
     }
+    private void offhand(Canvas c, Box b, Minecraft mc) {
+        var p=mc.player;
+        var stack=p.getOffhandItem();
+        if (!editing && stack.isEmpty() && OFFHAND.on("Hide empty")) return;
+        panel(c,b,c.width/2-307,c.height-85,189,35);
+        String label=stack.isEmpty() ? "Empty" : stack.getHoverName().getString();
+        String amount=stack.isDamageableItem() ? Integer.toString(stack.getMaxDamage()-stack.getDamageValue())
+                : stack.isEmpty() ? "" : "×"+stack.getCount();
+        c.text("OFF",b.x+10,b.y+17,11,SOFT,true);
+        c.text(c.fit(label,13,true,99),b.x+43,b.y+17,13,TEXT,true);
+        c.center(amount,b.x+164,b.y+17,12,TEXT,true);
+        if (stack.isEmpty() || !OFFHAND.on("Cooldown bar")) return;
+        float remaining=p.getCooldowns().getCooldownPercent(stack,0);
+        if (remaining>0) c.round(b.x+9,b.y+30,171*remaining,2,1,SOFT);
+    }
+
     private void heldDurability(Canvas c,Box b,Minecraft mc) {
         var p=mc.player;
         boolean both=DURABILITY.on("Offhand");
@@ -457,13 +616,18 @@ public final class Hud {
         boolean sample = editing && lastTarget == null;
         float fade = editing ? 1 : targetFade;
         if (!editing) c.opacity(fade);
-        panel(c, b, (c.width - 247) / 2, c.height * .5f + 88 + (1 - fade) * 8, 247, 74);
+        boolean detail=b.widget==TARGET_V2;
+        panel(c, b, (c.width - 247) / 2, c.height * .5f + (editing && detail?-130:88) + (1 - fade) * 8, 247, detail?119:74);
         float x = b.x, y = b.y;
         c.round(x + 12, y + 12, 49, 49, 9, GuiMotion.lerpArgb(0xff253243, 0xff782f40, sample ? 0 : hurt));
         c.icon(Icon.PERSON, x + 23, y + 23, 27, TEXT);
         c.text(c.fit(sample ? "Opponent" : targetName, 16, true, 102), x + 73, y + 20, 16, TEXT, true);
         c.right(sample ? "16 HP" : targetHealth, x + 234, y + 20, 14, accent, true);
-        c.text(sample ? "3.0 m  ·  Blocking" : targetInfo, x + 73, y + 40, 13, SOFT, false);
+        c.text(c.fit(detail?(sample?"Armor 18  ·  3.0 m":armorLine):(sample?"3.0 m  ·  Blocking":targetInfo),13,false,161),x+73,y+40,13,SOFT,false);
+        if(detail) {
+            c.text(c.fit(sample?"Sword  /  Totem":equipmentLine,13,true,222),x+12,y+82,13,TEXT,true);
+            c.text(c.fit(sample?"Strength 2  ·  Speed 1":effectLine,12,false,222),x+12,y+101,12,SOFT,false);
+        }
         float bar = sample ? .8f : healthBar;
         c.round(x + 73, y + 55, 161, 6, 3, 0xff333e4c);
         c.round(x + 73, y + 55, 161 * bar, 6, 3, bar < .3f ? WARN : accent);
@@ -512,6 +676,24 @@ public final class Hud {
             if (m.getKeyCode() >= 0 && MODULE_LIST.on("Show keys")) c.right(m.getKeyName(), b.x + b.w - 12, y, 12, SOFT, true);
         }
     }
+    private void hotkeys(Canvas c, Box b, Minecraft mc) {
+        int rows = Math.max(1, shortcutCount);
+        panel(c, b, c.width - 425, c.height - 69 - ROW * rows, 205, 40 + ROW * rows);
+        c.text("Hotkeys", b.x + 12, b.y + 16, 14, accent, true);
+        c.fill(b.x + 10, b.y + 30, b.w - 20, 1, EDGE);
+        if (shortcutCount == 0) c.text("No matching binds", b.x + 12, b.y + 45, 13, SOFT, false);
+        for (int i = 0; i < shortcutCount; i++) {
+            var m = shortcuts[i];
+            boolean down = mc.screen == null && mc.isWindowActive() && m.isKeyDown(mc.getWindow());
+            float glow = keyGlow[i] = GuiMotion.damp(keyGlow[i], down ? 1 : 0, dt, .06f);
+            float y = b.y + 45 + i * ROW;
+            int ink = !m.isEnabled() ? MUTED : m.isActive() ? accent : TEXT;
+            c.text(c.fit(m.name, 13, true, 116), b.x + 12, y, 13, ink, true);
+            c.round(b.x + 134, y - 9, 60, 18, 5, GuiMotion.lerpArgb(EDGE, accent, glow));
+            c.center(c.fit(m.getKeyName(), 12, true, 54), b.x + 164, y, 12, GuiMotion.lerpArgb(TEXT, BASE, glow), true);
+        }
+    }
+
     private void keys(Canvas c, Box b, Minecraft mc) {
         var o = mc.options;
         panel(c, b, 15, Math.max(229, c.height - 364), 128, 119);

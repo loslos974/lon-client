@@ -32,10 +32,17 @@ abstract class ClientMixin {
         if (lon != null && lon.hands.eating() && key == Minecraft.getInstance().options.keyUse) return true;
         return original.call(key);
     }
+    @Inject(method="continueAttack", at=@At("HEAD"), cancellable=true)
+    private void lon11$mining(boolean attacking, CallbackInfo ci) {
+        var lon=ExampleModClient.instance;
+        if(!attacking && lon!=null && lon.site.mining())ci.cancel();
+    }
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void lon11$attack(CallbackInfoReturnable<Boolean> ci) {
         var lon = ExampleModClient.instance;
-        if (lon != null && (lon.view.detached || lon.hands.capturesAttack())) ci.setReturnValue(false);
+        if (lon != null && (lon.view.detached || lon.hands.capturesAttack()
+                || com.example.examplemod.client.module.MaceActions.intercept(Minecraft.getInstance())
+                || lon.duel.redirect(Minecraft.getInstance()))) ci.setReturnValue(false);
     }
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void lon11$use(CallbackInfo ci) {

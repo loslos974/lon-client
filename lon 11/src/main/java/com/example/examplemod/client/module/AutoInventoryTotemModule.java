@@ -7,7 +7,7 @@ import net.minecraft.world.item.Items;
 
 /** Opens the player inventory to refill an empty offhand using a normal inventory click. */
 public final class AutoInventoryTotemModule {
-    private final Module options=ModuleManager.INVENTORY_TOTEM;
+    private Module options=ModuleManager.INVENTORY_TOTEM;
     private Step step = Step.IDLE;
     private int waitTicks;
     private boolean openedByModule;
@@ -19,12 +19,19 @@ public final class AutoInventoryTotemModule {
     }
 
     public void tick(Minecraft client) {
+        Module current=ModuleManager.TOTEM_V2.isEnabled()?ModuleManager.TOTEM_V2:ModuleManager.INVENTORY_TOTEM;
+        if (options!=current) { reset(); options=current; }
         if (!options.isEnabled() || client.player!=null && (!client.player.inventoryMenu.getCarried().isEmpty() || !client.player.isAlive() || client.player.isSpectator()) || ModuleManager.AUTO_TOTEM.isEnabled() || client.player == null
             || client.gameMode == null) {
             this.reset();
             return;
         }
 
+        if(options==ModuleManager.TOTEM_V2 && (client.player.isCreative() || client.player.isUsingItem()
+                || client.player.getHealth()+client.player.getAbsorptionAmount()>options.value("Health"))) {
+            if (openedByModule) finish(client); else reset();
+            return;
+        }
         if (this.step == Step.IDLE) {
             if (!client.player.getOffhandItem().isEmpty() || this.findTotem(client) < 0) {
                 return;
@@ -77,9 +84,12 @@ public final class AutoInventoryTotemModule {
 
     private int findTotem(Minecraft client) {
         int firstSlot = options.on("Hotbar totems") ? 0 : 9;
+        int reserve=options==ModuleManager.TOTEM_V2?options.value("Reserve"):0;
+        int preferred=-1;
         for (int slot = firstSlot; slot < 36; slot++) {
             if (client.player.getInventory().getItem(slot).is(Items.TOTEM_OF_UNDYING)) {
-                return slot;
+                if (preferred<0) preferred=slot;
+                if (reserve--==0) return preferred;
             }
         }
         return -1;

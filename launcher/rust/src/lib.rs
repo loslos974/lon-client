@@ -84,6 +84,26 @@ impl Edition {
             && path.join("build.gradle").is_file()
             && path.join("src/main/resources/fabric.mod.json").is_file()
     }
+    pub fn release_jar(self, root: &Path) -> Option<PathBuf> {
+        if self != Self::Eleven {
+            return None;
+        }
+        let project = self.root(root);
+        let properties = fs::read_to_string(project.join("gradle.properties")).ok()?;
+        let version = properties.lines().find_map(|s| s.strip_prefix("mod_version="))?.trim();
+        if version.is_empty() || !version.bytes().all(|c| c.is_ascii_digit() || c == b'.') {
+            return None;
+        }
+        let jar = project.join(format!("lon-11-{version}+{}.jar", self.version()));
+        jar.is_file().then_some(jar)
+    }
+    pub fn launch_task(self, root: &Path) -> &'static str {
+        if self.release_jar(root).is_some() {
+            "runLonRelease"
+        } else {
+            "runClient"
+        }
+    }
     pub fn pack(self, root: &Path) -> Option<PathBuf> {
         if self != Self::Eleven {
             return None;
@@ -142,7 +162,7 @@ pub fn launch(root: &Path, edition: Edition, offline: bool, check: bool) -> io::
     let mut cmd = Command::new("cmd.exe");
     // Each installation has its own wrapper, dependencies and game directory.
     cmd.current_dir(project)
-        .args(["/d", "/c", "gradlew.bat", "runClient", "--console=plain"]);
+        .args(["/d", "/c", "gradlew.bat", edition.launch_task(root), "--console=plain"]);
     cmd.env("LON_LOCAL_PLAYER", &profiles(root)[0])
         .arg("-I")
         .arg(root.join("launcher/desktop/profile.gradle"));
@@ -237,6 +257,18 @@ mod tests {
             fs::write(eleven.join(file), "")?;
         }
         assert_eq!(Edition::load(&root), Edition::Eleven);
+        let props = eleven.join("gradle.properties");
+        let release = eleven.join("lon-11-1.1.0+1.21.11.jar");
+        fs::write(&props, "mod_version=1.1.0\r\n")?;
+        assert_eq!(Edition::Eleven.launch_task(&root), "runClient");
+        fs::write(&release, "test")?;
+        assert_eq!(Edition::Eleven.release_jar(&root).as_ref(), Some(&release));
+        assert_eq!(Edition::Eleven.launch_task(&root), "runLonRelease");
+        assert_eq!(Edition::Current.launch_task(&root), "runClient");
+        fs::write(&props, "mod_version=1.1.1\n")?;
+        assert_eq!(Edition::Eleven.launch_task(&root), "runClient");
+        fs::remove_file(release)?;
+        fs::remove_file(props)?;
         assert!(Edition::Current.pack(&root).is_none());
         assert!(Edition::Eleven.pack(&root).is_none());
         let pack = eleven.join("Lon-11-Fabric-1.21.11.mrpack");

@@ -14,6 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class CrystalHitMixin {
     @Inject(method="attack",at=@At("RETURN"))
     private void lon11$afterHit(Player player, Entity target, CallbackInfo ci) {
+        var lon=com.example.examplemod.client.ExampleModClient.instance;
+        if (lon!=null && target instanceof EndCrystal && !player.isSpectator()) lon.effects.hit(target);
         if (ModuleManager.OPTIMIZER.isEnabled() && target instanceof EndCrystal c && c.isAlive() && !player.isSpectator()) c.discard();
     }
 }

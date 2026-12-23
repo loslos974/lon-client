@@ -71,10 +71,11 @@ public final class Module {
             || (key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST && key != GLFW.GLFW_KEY_RIGHT_ALT
                 && key != GLFW.GLFW_KEY_ESCAPE);
     }
-    public boolean isKeyDown(long window) {
+    public boolean isKeyDown(com.mojang.blaze3d.platform.Window window) {
         if (keyCode < 0) return false;
-        return (isMouseBind(keyCode) ? GLFW.glfwGetMouseButton(window, keyCode - MOUSE_BIND_BASE)
-                : GLFW.glfwGetKey(window, keyCode)) == GLFW.GLFW_PRESS;
+        return isMouseBind(keyCode)
+                ? GLFW.glfwGetMouseButton(window.handle(), keyCode - MOUSE_BIND_BASE) == GLFW.GLFW_PRESS
+                : com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, keyCode);
     }
 
     public String getKeyName() { return keyName(keyCode); }

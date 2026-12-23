@@ -36,15 +36,22 @@ public final class HandActions {
     private BlockPos block;
     private float pitchBefore, pitchTarget, pitchLast;
     private boolean steering, ownAttack;
+    private boolean shield() { return owner==SHIELD_BREAKER || owner==SHIELD_V2; }
+    private boolean lunge() { return owner==AUTO_SPEAR || owner==LUNGE_SWAP || owner==LUNGE_V2; }
+    private boolean pearlPair() { return owner==PEARL_V2 || owner==PEARL_CATCH || owner==GRAPPLE; }
+    private boolean axeNeeded(LivingEntity e, LocalPlayer p) {
+        return e.isBlocking() && (!SHIELD_V2.isEnabled() || !SHIELD_V2.on("Facing only")
+                || e.getLookAngle().dot(p.position().subtract(e.position()))>0);
+    }
     private final GuiMotion.Clock clock = new GuiMotion.Clock();
 
     public HandActions(ExampleModClient lon) { this.lon = lon; }
     public boolean busy() { return owner != null; }
-    public boolean eating() { return owner == AUTO_EAT && step == Step.EATING; }
-    public boolean capturesAttack() { return !ownAttack && (owner == MACE_SWAP || owner == SHIELD_BREAKER || owner == LUNGE_SWAP); }
+    public boolean eating() { return (owner == AUTO_EAT || owner == GAP) && step == Step.EATING; }
+    public boolean capturesAttack() { return !ownAttack && (owner == MACE_SWAP || shield() || lunge()); }
     public boolean capturesUse() { return lon.crystal.active() || owner != null && step != Step.EATING && (crystal() || anchor() || steering); }
     private boolean crystal() { return owner == CRYSTAL_AURA; }
-    private boolean anchor() { return owner == ANCHOR_MACRO || owner == ANCHOR_AURA; }
+    private boolean anchor() { return owner == ANCHOR_V2 || owner == ANCHOR_MACRO || owner == ANCHOR_AURA; }
 
     public void frame(Minecraft mc) {
         float dt = clock.tick();
@@ -61,21 +68,27 @@ public final class HandActions {
     public boolean request(Minecraft mc, Module module) {
         if (!module.isEnabled() || busy() || mc.player == null || mc.gameMode == null || mc.screen != null
                 || mc.player.isUsingItem() || !InventoryTools.ready(mc.player)) return false;
+        if (module==CYCLE || module==LAYOUT) { lon.inventory.action(mc,module); return true; }
         if (module == ELYTRA_SWAP) { lon.inventory.chest(mc); return true; }
         LocalPlayer p = mc.player;
         owner = module; prior = selected = p.getInventory().getSelectedSlot();
         due = p.tickCount; deadline = due + 45;
         step = Step.USE; block = null; target = null;
-        if (module == SHIELD_BREAKER || module == MACE_SWAP) {
+        if (shield() || module == MACE_SWAP || module == LUNGE_V2 || module==AUTO_SPEAR) {
             target = Combat.underCursor(mc);
             if (target == null || lon.combat.protectedPlayer(target)) return reject("Aim at an opponent");
         }
-        if (module == PEARL_CATCH && (find(p, Items.ENDER_PEARL) < 0 || find(p, Items.WIND_CHARGE) < 0))
+        boolean offCharge=module==PEARL_V2 && module.on("Offhand charge");
+        if (pearlPair() && (find(p, Items.ENDER_PEARL) < 0 || (offCharge ? !p.getOffhandItem().is(Items.WIND_CHARGE) : find(p, Items.WIND_CHARGE) < 0)))
             return reject("Pearl and wind charge needed");
-        if (module == INSTA_CHARGE || module == POT_CLUTCH || module == AUTO_POT || module == FAST_XP || module == PEARL_CATCH) {
+        if (module == INSTA_CHARGE || module == POT_CLUTCH || module == AUTO_POT || module == FAST_XP || module==SMART_POT || module==MLG || pearlPair()) {
             pitchBefore = pitchLast = p.getXRot();
-            pitchTarget = module == PEARL_CATCH ? -90 : 90;
-            steering = true;
+            pitchTarget = pearlPair() ? -90 : 90;
+            if (module==PEARL_V2) pitchTarget=-module.value("Pitch");
+            if (module==GRAPPLE) {
+                pitchTarget=switch(module.value("Pitch")) { case 0 -> pitchBefore; case 2 -> -45f; default -> -90f; };
+            }
+            steering = module!=GRAPPLE || module.value("Pitch")!=0;
             due++;
         }
         if (crystal() || anchor()) {
@@ -137,7 +150,7 @@ public final class HandActions {
         } else if (step == Step.EATING) {
             if (!p.isUsingItem()) finish(mc);
         } else if (crystal() || anchor()) {
-            if (owner.mode == Module.Mode.TOGGLE && p.getHealth() + p.getAbsorptionAmount() < owner.value("Minimum health")) finish(mc);
+            if ((owner.mode == Module.Mode.TOGGLE || owner==ANCHOR_V2) && p.getHealth() + p.getAbsorptionAmount() < owner.value("Minimum health")) finish(mc);
             else if (crystal()) crystalStep(mc); else anchorStep(mc);
         } else {
             useStep(mc);
@@ -149,7 +162,16 @@ public final class HandActions {
         LocalPlayer p = mc.player;
         boolean held = mc.options.keyAttack.isDown();
         LivingEntity hover = Combat.underCursor(mc);
-        if (AUTO_POT.isEnabled() && p.tickCount >= potAfter && p.getHealth() <= AUTO_POT.value("Health")
+        Module breaker=SHIELD_V2.isEnabled()?SHIELD_V2:SHIELD_BREAKER;
+        if (MLG.isEnabled() && p.fallDistance>=MLG.value("Fall distance") && p.getDeltaMovement().y<-.25
+                && !p.isFallFlying() && !p.isInWater() && mc.level.dimension()!=Level.NETHER
+                && find(p,Items.WATER_BUCKET)>=0 && landing(mc,Math.min(11,4+Math.abs(p.getDeltaMovement().y)*4))) {
+            request(mc,MLG);
+        } else if (SMART_POT.isEnabled() && p.tickCount>=potAfter && p.onGround()
+                && !mc.options.keyUse.isDown() && InventoryTools.find(p.getInventory(),0,9,s->InventoryTools.needed(p,s))>=0) {
+            request(mc,SMART_POT);
+            potAfter=p.tickCount+30;
+        } else if (AUTO_POT.isEnabled() && p.tickCount >= potAfter && p.getHealth() <= AUTO_POT.value("Health")
                 && (!AUTO_POT.on("Ground only") || p.onGround())
                 && InventoryTools.find(p.getInventory(), 0, 9, InventoryTools::heal) >= 0) {
             request(mc, AUTO_POT);
@@ -158,12 +180,16 @@ public final class HandActions {
             request(mc, FAST_XP);
         } else if (hover != null && hover.isAlive() && p.isWithinEntityInteractionRange(hover, 0)
                 && !lon.combat.protectedPlayer(hover) && !hover.isSpectator()) {
-            if (MACE_SWAP.isEnabled() && (!MACE_SWAP.on("Hold attack") || held) && !p.onGround()
+            if (AUTO_SPEAR.isEnabled() && (!AUTO_SPEAR.on("Hold attack") || held)
+                    && p.getDeltaMovement().length()>=AUTO_SPEAR.value("Min speed")*.1
+                    && p.getAttackStrengthScale(0)>=.95f && !lon.combat.filtered(hover)
+                    && InventoryTools.find(p.getInventory(),0,9,s->s.is(ItemTags.SPEARS))>=0) request(mc,AUTO_SPEAR);
+            else if (MACE_SWAP.isEnabled() && (!MACE_SWAP.on("Hold attack") || held) && !p.onGround()
                     && p.fallDistance >= MACE_SWAP.value("Fall distance") * .1 && find(p, Items.MACE) >= 0)
                 request(mc, MACE_SWAP);
-            else if (SHIELD_BREAKER.isEnabled() && (!SHIELD_BREAKER.on("Hold attack") || held) && hover.isBlocking()
+            else if (breaker.isEnabled() && (!breaker.on("Hold attack") || held) && axeNeeded(hover,p)
                     && p.getAttackStrengthScale(0) >= .95f
-                    && InventoryTools.find(p.getInventory(), 0, 9, s -> s.is(ItemTags.AXES)) >= 0) request(mc, SHIELD_BREAKER);
+                    && InventoryTools.find(p.getInventory(), 0, 9, s -> s.is(ItemTags.AXES)) >= 0) request(mc, breaker);
         }
         if (busy()) return;
         Module explosive = CRYSTAL_AURA.isEnabled() ? CRYSTAL_AURA : ANCHOR_AURA;
@@ -196,38 +222,57 @@ public final class HandActions {
 
     private void useStep(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (owner == MACE_SWAP || owner == SHIELD_BREAKER || owner == LUNGE_SWAP) {
+        if (owner == MACE_SWAP || shield() || lunge()) {
             if (owner != LUNGE_SWAP && (target == null || target != Combat.underCursor(mc) || !target.isAlive()
                     || !p.isWithinEntityInteractionRange(target, 0) || lon.combat.protectedPlayer(target)
-                    || owner == SHIELD_BREAKER && !target.isBlocking() || owner == MACE_SWAP && p.onGround())) {
+                    || shield() && !axeNeeded(target,p) || owner == MACE_SWAP && p.onGround())) {
                 finish(mc); return;
             }
-            if (!select(mc, s -> owner == MACE_SWAP ? s.is(Items.MACE)
-                    : owner == SHIELD_BREAKER ? s.is(ItemTags.AXES) : s.is(ItemTags.SPEARS))) return;
+            if (owner==LUNGE_V2 && step==Step.SECOND) {
+                if (!select(mc,s->switch(owner.value("Follow up")) {
+                    case 1 -> s.is(ItemTags.SWORDS);
+                    case 2 -> s.is(ItemTags.AXES);
+                    default -> s.is(Items.MACE);
+                })) return;
+            } else if (!select(mc, s -> owner == MACE_SWAP ? s.is(Items.MACE)
+                    : shield() ? s.is(ItemTags.AXES) : s.is(ItemTags.SPEARS))) return;
             ownAttack = true;
             try { Combat.attack(mc); } finally { ownAttack = false; }
+            if (owner==LUNGE_V2 && step==Step.USE && owner.value("Follow up")!=0) {
+                step=Step.SECOND; due=p.tickCount+owner.value("Delay"); return;
+            }
             finish(mc);
             return;
         }
-        boolean offhand = owner == POT_CLUTCH && InventoryTools.heal(p.getOffhandItem());
+        boolean offCharge=owner==PEARL_V2 && owner.on("Offhand charge") && step==Step.SECOND;
+        if(offCharge && !p.getOffhandItem().is(Items.WIND_CHARGE)) { finish(mc); return; }
+        boolean offhand = offCharge || owner == POT_CLUTCH && InventoryTools.heal(p.getOffhandItem());
         InteractionHand hand = offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-        if (owner == AUTO_EAT) { if (!select(mc, InventoryTools::food)) return; }
+        if (owner==WEB || owner==AUTO_CART) { placeKit(mc); return; }
+        if (owner==GAP) { if(!select(mc,s->s.is(Items.GOLDEN_APPLE)||s.is(Items.ENCHANTED_GOLDEN_APPLE)))return; }
+        else if (owner==XBOW) { if(!select(mc,s->s.is(Items.CROSSBOW) && net.minecraft.world.item.CrossbowItem.isCharged(s)))return; }
+        else if (owner==MLG) {
+            if (p.onGround() || p.isInWater() || p.getDeltaMovement().y>=0) { finish(mc);return; }
+            if(!select(mc,Items.WATER_BUCKET) || !landing(mc,Math.min(4.4,p.blockInteractionRange()-.1)))return;
+        }
+        else if (owner==SMART_POT) { if(!select(mc,s->InventoryTools.needed(p,s)))return; }
+        else if (owner==AUTO_EAT) { if (!select(mc, InventoryTools::food)) return; }
         else if (owner == AUTO_POT || owner == POT_CLUTCH) { if (!offhand && !select(mc, InventoryTools::heal)) return; }
         else if (owner == FAST_XP) { if (!select(mc, Items.EXPERIENCE_BOTTLE)) return; }
-        else if (owner == KEY_WIND || owner == INSTA_CHARGE || step == Step.SECOND) { if (!select(mc, Items.WIND_CHARGE)) return; }
+        else if (owner == KEY_WIND || owner == INSTA_CHARGE || step == Step.SECOND) { if (!offCharge && !select(mc, Items.WIND_CHARGE)) return; }
         else if (!select(mc, Items.ENDER_PEARL)) return;
-        if (steering && Math.abs(p.getXRot() - pitchTarget) > 1f) return;
+        if (steering && Math.abs(p.getXRot() - pitchTarget) > (owner==MLG?9f:1f)) return;
         if (p.getCooldowns().isOnCooldown(p.getItemInHand(hand))) {
             if (owner.mode == Module.Mode.ACTION) lon.notice(owner.name + " · on cooldown");
             finish(mc); return;
         }
         var result = mc.gameMode.useItem(p, hand);
         if (!result.consumesAction()) { finish(mc); return; }
-        if (owner == AUTO_EAT) { step = Step.EATING; return; }
+        if (owner == AUTO_EAT || owner == GAP) { step = Step.EATING; return; }
         p.swing(hand);
-        if (owner == PEARL_CATCH && step == Step.USE) {
+        if (pearlPair() && step == Step.USE) {
             step = Step.SECOND;
-            select(mc, Items.WIND_CHARGE);
+            if (owner!=PEARL_V2 || !owner.on("Offhand charge")) select(mc, Items.WIND_CHARGE);
             due = p.tickCount + owner.value("Delay");
         } else if (owner == FAST_XP && owner.isActive()) {
             due = p.tickCount + owner.value("Delay");
@@ -240,6 +285,44 @@ public final class HandActions {
             if (e.isAlive() && e.position().distanceToSqr(block.getX() + .5, block.getY() + 1, block.getZ() + .5) < 1) return e;
         }
         return null;
+    }
+
+    private static boolean landing(Minecraft mc, double depth) {
+        var eye=mc.player.getEyePosition();
+        var hit=mc.level.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(0,-depth,0),
+            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,mc.player));
+        return hit.getType()==HitResult.Type.BLOCK && hit.getDirection()==net.minecraft.core.Direction.UP;
+    }
+
+    private void placeKit(Minecraft mc) {
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK) { finish(mc); return; }
+        var pos=hit.getBlockPos();
+        var state=mc.level.getBlockState(pos);
+        var cell=state.canBeReplaced()?pos:pos.relative(hit.getDirection());
+        if (owner==WEB) {
+            if (block==null) block=cell;
+            double range=WEB.value("Distance")*.1;
+            boolean close=mc.level.players().stream().anyMatch(other->other!=mc.player && other.isAlive()
+                    && !other.isSpectator() && !lon.combat.filtered(other) && cell.closerToCenterThan(other.position(),range));
+            if (!close || !block.equals(cell)) { lon.notice("Aim beside an opponent"); finish(mc);return; }
+            if(!select(mc,Items.COBWEB))return;
+        } else {
+            boolean rail=state.is(net.minecraft.tags.BlockTags.RAILS);
+            if (block==null) block=rail?pos:cell;
+            if (!block.equals(rail?pos:cell)) { finish(mc); return; }
+            if (!rail) {
+                if (step==Step.SECOND) { if(mc.player.tickCount>due+5) finish(mc); return; }
+                if (find(mc.player,Items.TNT_MINECART)<0) { lon.notice("Need a TNT minecart"); finish(mc); return; }
+                if (!select(mc,Items.RAIL)) return;
+                if (!place(mc,hit)) { finish(mc);return; }
+                step=Step.SECOND;
+                due=mc.player.tickCount+owner.value("Delay");
+                return;
+            }
+            if (!select(mc,Items.TNT_MINECART)) return;
+        }
+        place(mc,hit);
+        finish(mc);
     }
 
     private static boolean place(Minecraft mc, BlockHitResult hit) {
@@ -301,18 +384,19 @@ public final class HandActions {
                     if (mc.player.tickCount > due + 6) finish(mc);
                     return;
                 }
+                if(owner==ANCHOR_V2 && owner.on("Charge only")) { finish(mc);return; }
                 if (!select(mc, s -> !s.is(Items.GLOWSTONE) && !s.is(Items.RESPAWN_ANCHOR))) return;
                 place(mc, hit);
                 finish(mc); return;
             }
         }
-        due = mc.player.tickCount + owner.value("Delay");
+        due = mc.player.tickCount + owner.value(owner==ANCHOR_V2 && step==Step.DETONATE?"Detonate delay":"Delay");
     }
 
     private void finish(Minecraft mc) {
         step = Step.RETURN;
         pitchTarget = pitchBefore;
-        due = mc.player.tickCount + 2;
+        due = mc.player.tickCount + (owner==SHIELD_V2?owner.value("Return delay"):2);
         retryAfter = due + (crystal() || anchor() ? owner.value("Delay") : 1);
     }
 

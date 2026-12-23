@@ -1,6 +1,8 @@
 .gradle/
 build/
 run/
+/lon-11-*.jar
+/*.mrpack
 out/
 .idea/
 *.iml

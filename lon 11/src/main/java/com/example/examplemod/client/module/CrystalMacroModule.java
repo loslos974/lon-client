@@ -25,7 +25,7 @@ public final class CrystalMacroModule  {
     private static final int COUNTER_CAP = 1000;
     private static final int WEAPON_SETTLE_TICKS = 2;
 
-    private final Module options = ModuleManager.CRYSTAL_MACRO;
+    private Module options = ModuleManager.CRYSTAL_MACRO;
     private boolean engaged, waitForRelease;
     public boolean active() { return engaged || waitForRelease || ownSlot!=-1; }
     public void stop(Minecraft mc) {
@@ -50,6 +50,13 @@ public final class CrystalMacroModule  {
     private int pendingObsidianAge = COUNTER_CAP;
 
     public void tick(Minecraft client) {
+        Module current=ModuleManager.CRYSTAL_V3.isEnabled()?ModuleManager.CRYSTAL_V3:ModuleManager.CRYSTAL_MACRO;
+        if (current!=options) { if(active())stop(client); options=current; }
+        if (current==ModuleManager.CRYSTAL_V3 && client.player!=null
+                && client.player.getHealth()+client.player.getAbsorptionAmount()<options.value("Minimum health")) {
+            if (active()) stop(client);
+            return;
+        }
         if (!options.isEnabled()) { if(active())stop(client); return; }
         if(waitForRelease) { if(!client.options.keyUse.isDown())waitForRelease=false; return; }
         if(ownSlot!=-1 && !ownsSelection(client.player)){manual();return;}
@@ -281,6 +288,7 @@ public final class CrystalMacroModule  {
         MacroCombat.claimTick(client);
         noteCrystalAttack(plan.crystal);
         acted();
+        if(options==ModuleManager.CRYSTAL_V3) actionGap=Math.max(actionGap,options.value("After break")+1);
     }
 
     private static HitResult look(Minecraft client, LocalPlayer player) {

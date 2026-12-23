@@ -23,6 +23,7 @@ import static com.example.examplemod.client.module.ModuleManager.*;
 
 public final class Combat {
     public final com.example.examplemod.client.module.AimAssistV2Module follow=new com.example.examplemod.client.module.AimAssistV2Module();
+    public final com.example.examplemod.client.module.AimAssistV3Module followV3 = new com.example.examplemod.client.module.AimAssistV3Module();
     private final com.example.examplemod.client.module.TriggerBotV2Module triggerV2=new com.example.examplemod.client.module.TriggerBotV2Module();
     public boolean filtered(Entity e) {
         if(protectedPlayer(e)) return true;
@@ -139,7 +140,7 @@ public final class Combat {
         long now = System.nanoTime();
         if (lastCombo != 0 && now - lastCombo > 1_800_000_000L) combo = 0;
         LivingEntity hover = underCursor(mc);
-        if (hud(TARGET) && TARGET.on("On hover") && hover != null && hover.isAlive()) {
+        if ((hud(TARGET) || hud(TARGET_V2) || hud(POPS) || TARGET_ESP.isEnabled()) && TARGET.on("On hover") && hover != null && hover.isAlive()) {
             target = hover; lastTarget = now;
         }
         if (target != null && (target.isRemoved() || now - lastTarget > TARGET.value("Stay visible") * 1_000_000_000L)) target = null;
@@ -174,10 +175,13 @@ public final class Combat {
 
     public void frame(Minecraft mc, boolean canAim) {
         float dt = clock.tick();
+        com.example.examplemod.client.module.MaceActions.frame(mc,canAim,dt);
         float targetZoom = ZOOM.isActive() && mc.screen == null ? ZOOM.value("Magnification") : 1;
         zoom = MOTION.isEnabled() ? GuiMotion.damp(zoom, targetZoom, dt, .075f) : targetZoom;
         if(canAim && AIM_V2.isEnabled() && !mc.player.isUsingItem() && !mc.gameMode.isDestroying()) follow.tick(mc);
         else follow.reset();
+        if (canAim && (AIM_V3.isEnabled() || AIM_V4.isEnabled())) followV3.frame(mc, this, dt);
+        else followV3.reset();
         if (!canAim || aiming == null || !aiming.isAlive() || aiming.isRemoved() || mc.player.isUsingItem()) return;
         Module mode = KILL_AURA.isEnabled() ? KILL_AURA : AIM_ASSIST;
         if (!allowed(mc, mode)) return;
@@ -195,6 +199,7 @@ public final class Combat {
     }
 
     public void onAttack(Minecraft mc, LivingEntity living) {
+        ExampleModClient.instance.fights.attack(living);
         pending = target = living;
         lastTarget = lastAttack = System.nanoTime();
         reach = mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == living
@@ -220,6 +225,8 @@ public final class Combat {
         lastHit = lastCombo = lastTarget = System.nanoTime();
         combo = comboId == pending.getId() ? combo + 1 : 1;
         comboId = pending.getId();
+        ExampleModClient.instance.duel.confirm(p.tickCount);
+        ExampleModClient.instance.fights.hit(pending,combo);
         pending = null;
         if (HIT_SOUND.isEnabled()) {
             SoundEvent sound = switch (HIT_SOUND.value("Sound")) {
@@ -248,7 +255,7 @@ public final class Combat {
     public double reach() { return reach; }
     public long lastHit() { return lastHit; }
     public LivingEntity target() { return target; }
-    public void pause() { triggerV2.reset();follow.reset(); aiming = trigger = null; reaction = criticalWait = 0; }
+    public void pause() { triggerV2.reset(); follow.reset(); followV3.reset(); aiming = trigger = null; reaction = criticalWait = 0; }
     public void suspend() { pause(); stopForward = waitForJump = 0; jump = false; }
     public void clear() {
         suspend();

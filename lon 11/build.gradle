@@ -81,6 +81,20 @@ tasks.register('modrinthPack', Zip) {
 }
 tasks.named('assemble') { dependsOn 'modrinthPack' }
 
+// The desktop launcher uses an installed release. Keep the user's mods folder untouched.
+tasks.register('runLonRelease', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    group = 'fabric'
+    runDir.set(layout.projectDirectory.dir('run'))
+    def installed = layout.projectDirectory.file("lon-11-${project.version}.jar")
+    mods.setFrom(configurations.packApi, installed)
+    def playerName = providers.environmentVariable('LON_LOCAL_PLAYER').getOrElse('LonPlayer')
+    if (!(playerName ==~ /[A-Za-z0-9_]{3,16}/)) throw new GradleException('Invalid Lon profile')
+    programArgs.addAll('--username', playerName)
+    doFirst {
+        if (!installed.asFile.isFile()) throw new GradleException("Missing ${installed.asFile.name}")
+    }
+}
+
 // Opt-in, separate Fabric test mod. A normal build never starts a graphical game.
 if (providers.gradleProperty('gameTest').isPresent()) {
     fabricApi.configureTests {

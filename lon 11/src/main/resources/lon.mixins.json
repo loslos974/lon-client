@@ -3,6 +3,7 @@
   "package": "com.example.examplemod.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "LocalSkinMixin", "EntityVisibilityMixin",
     "MinecraftDelayAccessor", "KeyMappingClickAccessor", "LocalPlayerSprintAccessor", "TitleEditMixin", "GuiGraphicsAccessor",
     "ProjectionAccessor", "OverlayMixin", "StepMixin", "NoSlowMixin", "NoFallMixin", "CameraClipMixin", "ClientInputAccessor", "CrystalHitMixin",
     "MinecraftInvoker",

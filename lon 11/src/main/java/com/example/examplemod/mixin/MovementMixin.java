@@ -44,6 +44,7 @@ abstract class MovementMixin {
         }
         if (!ExampleModClient.playing(mc)) return raw;
         if (lon.view.flying) return new Input(false,false,false,false,false,false,false);
+        raw=lon.duel.movement(mc,raw);
         boolean release = lon.combat.consumeForwardPause();
         boolean walking = AUTO_WALK.isEnabled() && !raw.backward();
         boolean forward = (raw.forward() || walking) && !release;

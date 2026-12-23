@@ -104,6 +104,7 @@ public final class Menu {
         dt = animate ? delta * MOTION.value("Speed") * .01f : 10;
         resetTimer = Math.max(0, resetTimer - delta);
         messageTime = Math.max(0, messageTime - delta);
+        c.theme(HUD_STYLE.value("Style"));
         accent = config.color();
         x = (c.width - WIDTH) / 2;
         y = (c.height - HEIGHT) / 2 + (1 - open) * 14;
@@ -117,6 +118,8 @@ public final class Menu {
         c.round(x, y, 181, HEIGHT, 20, RAIL);
         c.fill(x + 152, y, 30, HEIGHT, RAIL);
         c.fill(x + 182, y, 1, HEIGHT, EDGE);
+        HudSkin.edge(c,x,y,WIDTH,HEIGHT,true);
+        if(HUD_STYLE.value("Style")==2) HudSkin.star(c,x+163,y+26,9);
         navigation(c);
         header(c);
         if (page == FRIENDS && search.isBlank()) drawFriends(c);

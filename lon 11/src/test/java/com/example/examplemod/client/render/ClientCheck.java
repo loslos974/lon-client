@@ -52,6 +52,15 @@ public final class ClientCheck {
         toggle(CRYSTAL_AURA);
         require(!ANCHOR_AURA.isEnabled(), "Placement modes");
         toggle(CRYSTAL_AURA);
+        for (Module[] pair : new Module[][] {
+                {AUTO_MACE, AUTO_MACE_V2}, {INVENTORY_TOTEM, TOTEM_V2},
+                {OPTIMIZER, OPT_V2}, {TRAIL, TRAILS_V2}, {SWING, SWING_V2}, {SPAWNERS, FINDER}
+        }) {
+            toggle(pair[0]);
+            toggle(pair[1]);
+            require(!pair[0].isEnabled() && pair[1].isEnabled(), "Version conflict " + pair[1].name);
+            toggle(pair[1]);
+        }
         p.bind(AIM_ASSIST, GLFW.GLFW_KEY_C);
         require(ZOOM.getKeyCode() == -1, "Bind collision");
         p.bind(AIM_ASSIST, -1);
@@ -105,7 +114,7 @@ public final class ClientCheck {
         menu.click(x + 75, y + 547, 0);
         require(opened[0], "HUD editor button");
         menu.key(GLFW.GLFW_KEY_F, GLFW.GLFW_MOD_CONTROL);
-        "Totem".chars().forEach(menu::type);
+        "Auto Totem".chars().forEach(menu::type);
         c.begin(1100, 680, 1);
         menu.draw(c, 0, 0, .05f, 1);
         menu.click(x + 507, y + 146, 0);

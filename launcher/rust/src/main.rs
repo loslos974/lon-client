@@ -32,6 +32,7 @@ enum Action {
     Maximize,
     Close,
     Versions,
+    ReleaseJar,
     Folder,
     Setting(usize),
     File(usize),
@@ -178,6 +179,17 @@ impl App {
                 ));
                 if save(&self.root, self.prefs, self.edition).is_err() {
                     self.note("Could not save preferences");
+                }
+            }
+            Action::ReleaseJar => {
+                if let Some(jar) = Edition::Eleven.release_jar(&self.root) {
+                    if Command::new("explorer.exe")
+                        .arg(format!("/select,{}", jar.display()))
+                        .spawn().is_err() {
+                        self.note("Could not open the Lon 11 folder");
+                    }
+                } else {
+                    self.note("No matching Lon 11 JAR installed. Play uses the source project.");
                 }
             }
             Action::Folder => {

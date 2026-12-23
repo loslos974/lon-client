@@ -109,13 +109,40 @@ public final class Trajectory {
         return screen.x >= 0 && screen.x < c.width && screen.y >= 0 && screen.y < c.height;
     }
 
+    private void drawTarget(Minecraft mc, Canvas c, Entity target, float partial, int accent) {
+        if (!target.isAlive() || target.isRemoved() || target.level() != mc.level
+                || target.isInvisibleTo(mc.player) || combat.protectedPlayer(target)
+                || TARGET_ESP.on("Visible only") && !mc.player.hasLineOfSight(target)) return;
+        var chest = target.getEyePosition(partial).add(0, -.2 * target.getBbHeight(), 0);
+        if (!project(chest, c)) return;
+        float x = px(), y = py();
+        float r = TARGET_ESP.value("Size");
+        if (MOTION.isEnabled() && TARGET_ESP.on("Pulse")) {
+            r *= 1 + .07f * (float)Math.sin((mc.player.tickCount + partial) * .24);
+        }
+        if (TARGET_ESP.value("Style") == 0) {
+            c.ring(x, y, r, 4, 0x99061018);
+            c.ring(x, y, r, 2, accent);
+        } else {
+            for (int dx = -1; dx <= 1; dx += 2) for (int dy = -1; dy <= 1; dy += 2) {
+                float a = x + dx * r, b = y + dy * r;
+                c.line(a, b, a - dx * r * .48f, b, 2, accent);
+                c.line(a, b, a, b - dy * r * .48f, 2, accent);
+            }
+        }
+    }
+
     public void draw(Minecraft mc, Canvas c, float partial, int accent) {
-        if (count == 0 && players.isEmpty() && !visuals.visible() && ExampleModClient.instance.notes.destination==null) return;
+        var opponent = TARGET_ESP.isEnabled() ? combat.target() : null;
+        var fights=ExampleModClient.instance.fights;
+        if (!fights.projecting() && opponent == null && count == 0 && players.isEmpty() && !visuals.visible() && ExampleModClient.instance.notes.destination==null) return;
         var camera = mc.gameRenderer.getMainCamera();
         float fov = ((ProjectionAccessor) mc.gameRenderer).lon11$fov(camera, partial, true);
         origin = camera.position();
         projection.set(mc.gameRenderer.getProjectionMatrix(fov)).rotate(camera.rotation().conjugate(rotation));
+        if (fights.projecting()) fights.draw(this,c,accent,fov);
         visuals.draw(this,mc,c,partial,accent);
+        if (opponent != null) drawTarget(mc,c,opponent,partial,accent);
         var notes=ExampleModClient.instance.notes;
         if(notes.destination!=null) {
             Vec3 target=Vec3.atCenterOf(notes.destination);

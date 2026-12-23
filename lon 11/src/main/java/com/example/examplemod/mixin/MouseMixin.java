@@ -23,6 +23,7 @@ abstract class MouseMixin {
             accumulatedDX=accumulatedDY=0;
         }
         if(lon!=null)lon.combat.follow.noteMouseInput(accumulatedDX,accumulatedDY);
+        if(lon!=null)lon.combat.followV3.noteMouseInput(accumulatedDX,accumulatedDY);
     }
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void lon11$button(long window, MouseButtonInfo info, int action, CallbackInfo ci) {

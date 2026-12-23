@@ -21,6 +21,26 @@ abstract class SmallViewModelMixin {
                               SubmitNodeCollector collector, int light, CallbackInfo ci) {
         poses.pushPose();
         if (view != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && view != ItemDisplayContext.FIRST_PERSON_LEFT_HAND) return;
+        if ((SWING.isEnabled() || SWING_V2.isEnabled()) && entity.swinging && !entity.isUsingItem()) {
+            boolean right=view==ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
+            boolean main=right==(entity.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT);
+            if (main==(entity.swingingArm==net.minecraft.world.InteractionHand.MAIN_HAND)) {
+                float t=net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+                float arc=(float)Math.sin(Math.PI*entity.getAttackAnim(t));
+                if(SWING_V2.isEnabled()) {
+                    float travel=arc*arc*SWING_V2.value("Travel")*.01f;
+                    float angle=arc*arc*SWING_V2.value("Angle")*(right?-1:1);
+                    switch(SWING_V2.value("Style")) {
+                        case 1 -> { poses.translate(0,travel*.3f,-travel*2); poses.mulPose(com.mojang.math.Axis.XP.rotationDegrees(angle*.4f)); }
+                        case 2 -> { poses.translate(0,travel,0); poses.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle*2)); }
+                        default -> { poses.translate(right?-travel:travel,travel*.4f,0); poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(angle)); }
+                    }
+                } else {
+                    poses.translate(0,arc*SWING.value("Lift")*.01f,0);
+                    poses.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((right?-1:1)*arc*SWING.value("Angle")));
+                }
+            }
+        }
         float scale = 1;
         if (SMALL_SHIELD.isEnabled() && stack.has(DataComponents.BLOCKS_ATTACKS)
                 && !(entity.isBlocking() && SMALL_SHIELD.on("Keep blocking size"))) scale = SMALL_SHIELD.value("Size") / 100f;

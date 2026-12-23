@@ -14,13 +14,15 @@ import net.minecraft.world.phys.EntityHitResult;
 
 /** Crosshair trigger with reaction, target, weapon, and critical-hit controls. */
 public final class TriggerBotV2Module {
-    private final Module options=ModuleManager.TRIGGER_V2;
+    private Module options=ModuleManager.TRIGGER_V2;
     private int tick;
     private int targetId = Integer.MIN_VALUE;
     private int attackAfterTick;
     private int critWait;
 
     public void tick(Minecraft client) {
+        Module current = ModuleManager.TRIGGER_V3.isEnabled() ? ModuleManager.TRIGGER_V3 : ModuleManager.TRIGGER_V2;
+        if (options!=current) { reset(); options=current; }
         if (!options.isEnabled() || ModuleManager.TRIGGER_BOT.isEnabled() || client.player == null
             || client.level == null || client.gameMode == null || client.screen != null
             || client.player.isUsingItem() || client.gameMode.isDestroying()
@@ -43,10 +45,16 @@ public final class TriggerBotV2Module {
             this.attackAfterTick = this.tick + options.value("Reaction");
             this.critWait = 0;
         }
-        if (this.tick < this.attackAfterTick || client.player.getAttackStrengthScale(0.0F) < 1.0F) {
+        var weapon=client.player.getMainHandItem();
+        float minimum=options==ModuleManager.TRIGGER_V3 ? .01f*options.value(
+            weapon.is(ItemTags.SWORDS)?"Sword":weapon.is(ItemTags.AXES)?"Axe":"Other") : 1f;
+        if (this.tick < this.attackAfterTick || client.player.getAttackStrengthScale(0.0F) < minimum) {
             return;
         }
-        if (!this.critsAllow(client)) {
+        if (options.on("Wait hurt") && target.hurtTime > 0) return;
+        if (options.on("Skip shields") && target.isBlocking()
+                && target.getLookAngle().dot(client.player.position().subtract(target.position())) > 0) return;
+        if ((!options.on("Crit mode on jump only") || client.options.keyJump.isDown()) && !this.critsAllow(client)) {
             return;
         }
 
@@ -88,7 +96,7 @@ public final class TriggerBotV2Module {
 
     private static boolean holdingMeleeWeapon(Minecraft client) {
         ItemStack held = client.player.getMainHandItem();
-        return held.is(ItemTags.SWORDS) || held.is(ItemTags.AXES)
+        return held.is(ItemTags.SWORDS) || held.is(ItemTags.SPEARS) || held.is(ItemTags.AXES)
             || held.getItem() instanceof MaceItem || held.getItem() instanceof TridentItem;
     }
 

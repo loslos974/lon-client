@@ -11,6 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 abstract class DamageMixin {
+    @Inject(method="handleMovePlayer",at=@At("RETURN"))
+    private void lon11$corrected(net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket packet,CallbackInfo ci) {
+        var lon=ExampleModClient.instance;
+        if(lon!=null)lon.effects.correction(Minecraft.getInstance());
+    }
     @Inject(method="handleEntityEvent",at=@At("RETURN"))
     private void lon11$effect(net.minecraft.network.protocol.game.ClientboundEntityEventPacket packet, CallbackInfo ci) {
         var mc = Minecraft.getInstance();

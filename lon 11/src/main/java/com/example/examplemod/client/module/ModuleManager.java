@@ -36,7 +36,13 @@ public final class ModuleManager {
     public static final Module AIM_V2 = add(COMBAT,"Aim Assist V2","Follow your mouse toward a visible player. Pauses after 150 ms of idle input.",false,
         range("Range",40,30,60,1,"dm"),range("Field of view",60,10,180,5,"°"),range("Speed",60,10,180,5,"°/s"),flag("Weapons only",true),flag("Vertical",true));
     public static final Module TRIGGER_V2 = add(COMBAT,"Trigger Bot V2","Attack the selected target types after a reaction delay and full weapon cooldown.",false,
-        range("Reaction",3,0,10,1," ticks"),choice("Critical hits",1,"Off","Smart","Only"),flag("Hold attack",false),flag("Players",true),flag("Hostile mobs",false),flag("Invisible",false),flag("Weapons only",true));
+        range("Reaction",3,0,10,1," ticks"),choice("Critical hits",1,"Off","Smart","Only"),flag("Hold attack",false),flag("Players",true),flag("Hostile mobs",false),flag("Invisible",false),flag("Weapons only",true),
+        flag("Skip shields",false),flag("Wait hurt",false),flag("Crit mode on jump only",false));
+    public static final Module AIM_V3 = add(COMBAT,"Aim Assist V3","Follow active mouse input with separate yaw and pitch limits. Keep your aim inside the target.",false,
+        range("Range",40,20,60,1," dm"),range("Yaw FOV",70,10,180,5,"°"),range("Pitch FOV",45,10,180,5,"°"),
+        range("Yaw speed",75,5,240,5,"°/s"),range("Pitch speed",35,0,180,5,"°/s"),
+        choice("Priority",0,"Crosshair","Nearest","Health"),choice("Aim point",0,"Nearest interior","Center","Chest"),
+        flag("Keep target",true),flag("Weapons only",true),flag("Hold attack",false));
     public static final Module CRYSTAL_MACRO = add(COMBAT,"Crystal Macro","Hold Use to place obsidian and cycle crystals at your crosshair. Release to return.",false,
         range("Break delay",0,0,10,1," ticks"),range("Place delay",0,0,10,1," ticks"),flag("Auto obsidian",true),
         range("Obsidian delay",2,0,10,1," ticks"),flag("Switch back",true),range("Max self damage",8,0,20,1," HP"),flag("Human pace",true));
@@ -133,6 +139,10 @@ public final class ModuleManager {
     public static final Module MODULE_LIST = add(HUD, "Active Modules", "Compact list of enabled modules and live binds.", false,
         flag("Bound only", false), flag("Show keys", true));
     public static final Module KEYSTROKES = add(HUD, "Keystrokes", "Show movement keys and mouse input.", false);
+    public static final Module HOTKEYS = add(HUD,"Hotkeys","Show bound actions and toggles. Pressed keys light up.",false,
+        range("Rows",5,1,8,1,""),flag("Favorites only",false),flag("Include disabled",true));
+    public static final Module TARGET_ESP = add(VISUAL,"Target ESP","Mark the Target HUD opponent with a ring or brackets.",false,
+        choice("Style",0,"Ring","Brackets"),range("Size",16,8,32,1," px"),flag("Visible only",true),flag("Pulse",true));
     public static final Module COORDS = add(HUD, "Coordinates", "Show your position and horizontal speed.", false,
         flag("Speed", true));
     public static final Module CROSSHAIR = add(HUD, "Crosshair", "Replace the vanilla reticle with a custom crosshair.", false,
@@ -146,7 +156,7 @@ public final class ModuleManager {
     public static final Module ARROWS = add(HUD, "Player Arrows", "Point toward nearby players outside your view.", false,
         range("Range", 48, 8, 96, 4, " m"), range("Radius", 84, 48, 160, 4, " px"));
     public static final Module HUD_STYLE = add(SETTINGS, "HUD Layout", "Control the entire overlay, including its scale and background.", true,
-        range("Scale", 100, 65, 150, 5, "%"), range("Background", 80, 15, 100, 5, "%"));
+        range("Scale", 100, 65, 150, 5, "%"), range("Background", 80, 15, 100, 5, "%"),choice("Style",0,"Lon","Hacker","Israel"));
     public static final Module NOTICES = add(SETTINGS, "Notifications", "Show brief messages for keybinds, actions and profiles.", true);
     public static final Module MOTION = add(SETTINGS, "Animations", "Smooth menu, toggle, scroll, health and zoom transitions.", true,
         range("Speed", 100, 50, 200, 10, "%"));
@@ -190,7 +200,8 @@ public final class ModuleManager {
     public static final Module POP_FX = add(VISUAL,"Pop Particles","Draw particles at players who use a totem.",false,range("Particles",16,6,48,2,""));
     public static final Module TRAIL = add(VISUAL,"Breadcrumbs","Draw a fading trail along your recent path.",false,range("Duration",5,1,12,1," s"));
     public static final Module JUMP_FX = add(VISUAL,"Jump Circles","Animate rings at your takeoff point.",false);
-    public static final Module BLOCK_OVERLAY = add(VISUAL,"Block Overlay","Draw an accent outline around the block in your crosshair.",false);
+    public static final Module BLOCK_OVERLAY = add(VISUAL,"Block Overlay","Follow the actual block shape with a pulsing outline, face highlight and label.",false,
+        choice("Mode",0,"Outline + face","Outline","Face"),range("Width",2,1,5,1," px"),flag("Pulse",true),flag("Label",true));
     public static final Module STORAGE = add(VISUAL,"Storage ESP","Highlight nearby chests, barrels and shulker boxes in loaded chunks.",false,range("Range",32,8,64,4," m"));
     public static final Module SPAWNERS = add(VISUAL,"Spawner ESP","Mark nearby normal and trial spawners.",false,range("Range",40,8,64,4," m"));
     public static final Module BLOCKS_ESP = add(VISUAL,"Block ESP","Find selected blocks nearby. Scans loaded blocks incrementally.",false,choice("Block",0,"Diamond ore","Ancient debris","Obsidian","Respawn anchor","Gold ore"));
@@ -221,25 +232,205 @@ public final class ModuleManager {
     public static final Module PERFORMANCE = add(SETTINGS,"Performance","Adjust the background scan budget for block and storage markers.",false,
         range("Blocks per tick",400,100,1200,100,""),range("Storage scan gap",30,10,80,5," ticks"),range("Marker limit",48,16,96,8,""));
 
+    public static final Module AUTO_MACE = add(COMBAT, "Auto Mace", "Track a falling smash with a held mace. Enable Mace Swap V2 to select one for you.", false,
+            range("Fall distance", 16, 5, 80, 1, " dm"),
+            range("Range", 30, 15, 45, 1, " dm"),
+            flag("Auto aim", false),
+            range("Aim FOV", 90, 10, 180, 5, "°"),
+            range("Turn speed", 150, 30, 360, 5, "°/s"),
+            flag("Hostile mobs", false),
+            flag("Chestplate", false),
+            range("Equip lead", 4, 2, 10, 1, " ticks"),
+            flag("Re-equip elytra", true),
+            range("Retry delay", 6, 2, 16, 1, " ticks"));
+    public static final Module MACE_V2 = add(COMBAT, "Mace Swap V2", "Click during a fall to select a mace and strike. Auto Mace can start the same sequence.", false,
+            range("Fall distance", 16, 5, 80, 1, " dm"),
+            choice("Prefer", 0, "Density", "Breach", "Wind Burst", "First mace"),
+            choice("Attack window", 0, "Smash", "Ground", "Any"),
+            choice("Start with", 0, "Weapons", "Sword", "Axe", "Spear", "Any item"),
+            choice("Return item", 0, "Original or slot", "Sword", "Axe", "Spear", "Totem"),
+            range("Switch delay", 1, 1, 5, 1, " ticks"),
+            range("Return delay", 3, 1, 10, 1, " ticks"),
+            flag("Switch back", true),
+            range("Return slot", 0, 0, 9, 1, ""),
+            flag("Stun slam", false),
+            range("Stun delay", 2, 1, 6, 1, " ticks"),
+            flag("Spear follow-up", false),
+            range("Min spear speed", 12, 0, 40, 1, " dm/t"));
+    public static final Module DIVE_BOMB = action(COMBAT, "Dive Bomb", "Bind a key to look up and throw a pearl then a wind charge. Offhand mode needs a prepared charge.", -1,
+            choice("Mode", 0, "Hotbar", "Offhand"),
+            flag("Auto jump", true),
+            range("Delay", 2, 1, 8, 1, " ticks"),
+            flag("Switch back", true));
+    public static final Module SPEAR_ASSIST = add(COMBAT, "Spear Assist", "Guide your view toward a visible player while holding a spear.", false,
+            range("Range", 50, 20, 90, 5, " dm"),
+            range("Field of view", 60, 10, 180, 5, "°"),
+            range("Yaw speed", 90, 10, 240, 5, "°/s"),
+            range("Pitch speed", 45, 0, 180, 5, "°/s"),
+            choice("Priority", 0, "Crosshair", "Nearest", "Health"),
+            flag("Hold use", true));
+    public static final Module TOTEM_HIT = add(COMBAT, "Totem Hit", "Attack with a main-hand totem to use a hotbar sword and return.", false,
+            flag("Knockback only", true),
+            range("Delay", 1, 1, 5, 1, " ticks"),
+            flag("Switch back", true));
+    public static final Module REPLENISH = add(KIT, "Replenish", "Top up matching hotbar stacks while your inventory is open. Leaves your selected slot alone.", false,
+            range("Threshold", 25, 5, 90, 5, "%"),
+            range("Delay", 6, 3, 20, 1, " ticks"),
+            flag("Blocks only", false));
+
+    public static final Module OFFHAND = add(HUD,"Offhand","Show your offhand stack, remaining uses and cooldown.",false,
+        flag("Hide empty",true),flag("Cooldown bar",true));
+    public static final Module PEARL_READY = add(COMBAT,"Pearl Ready","Notify when your ender pearl cooldown finishes.",false);
+    public static final Module BOW_READY = add(COMBAT,"Bow Ready","Notify once per full bow draw.",false);
+    public static final Module BUFF_WARNINGS = add(COMBAT,"Buff Warnings","Warn before strength, speed and fire resistance expire.",false,
+        range("Seconds left",5,1,30,1," s"));
+    public static final Module AIM_V4 = add(COMBAT,"Aim Assist V4", "Damp small corrections near the crosshair and accelerate toward larger errors.",false,
+        range("Range",40,20,60,1," dm"),range("Yaw FOV",70,10,180,5,"°"),range("Pitch FOV",45,10,180,5,"°"),
+        range("Yaw speed",75,5,240,5,"°/s"),range("Pitch speed",35,0,180,5,"°/s"),
+        choice("Priority",0,"Crosshair","Nearest","Health"),choice("Aim point",0,"Nearest interior","Center","Chest"),
+        flag("Keep target",true),flag("Weapons only",true),flag("Hold attack",false),
+        range("Fine control",55,10,100,5,"%"));
+    public static final Module TRIGGER_V3 = add(COMBAT,"Trigger Bot V3", "Set the attack cooldown separately for each weapon type.",false,
+        range("Reaction",3,0,10,1," ticks"),choice("Critical hits",1,"Off","Smart","Only"),flag("Hold attack",false),flag("Players",true),flag("Hostile mobs",false),flag("Invisible",false),flag("Weapons only",true),
+        flag("Skip shields",false),flag("Wait hurt",false),flag("Crit mode on jump only",false),
+        range("Sword",95,50,100,5,"%"),range("Axe",100,50,100,5,"%"),range("Other",100,50,100,5,"%"));
+    public static final Module CRYSTAL_V3 = add(COMBAT,"Crystal Macro V3", "Hold Use for separate break, placement and recovery timings.",false,
+        range("Break delay",0,0,10,1," ticks"),range("Place delay",0,0,10,1," ticks"),flag("Auto obsidian",true),
+        range("Obsidian delay",2,0,10,1," ticks"),flag("Switch back",true),range("Max self damage",8,0,20,1," HP"),flag("Human pace",true),
+        range("After break",1,0,10,1," ticks"),range("Minimum health",12,0,20,1," HP"));
+    public static final Module SHIELD_V2 = add(COMBAT, "Shield Breaker V2", "Pick an axe for a facing shield and return after the strike.", false,
+        flag("Hold attack", true), flag("Switch back", true),
+        range("Return delay",3,1,8,1," ticks"),flag("Facing only",true));
+    public static final Module MACE_V3 = add(COMBAT, "Mace Swap V3", "Estimate Density versus Breach using fall distance and target armor. Disable damage priority for manual preference.", false,
+            range("Fall distance", 16, 5, 80, 1, " dm"),
+            choice("Prefer", 0, "Density", "Breach", "Wind Burst", "First mace"),
+            choice("Attack window", 0, "Smash", "Ground", "Any"),
+            choice("Start with", 0, "Weapons", "Sword", "Axe", "Spear", "Any item"),
+            choice("Return item", 0, "Original or slot", "Sword", "Axe", "Spear", "Totem"),
+            range("Switch delay", 1, 1, 5, 1, " ticks"),
+            range("Return delay", 3, 1, 10, 1, " ticks"),
+            flag("Switch back", true),
+            range("Return slot", 0, 0, 9, 1, ""),
+            flag("Stun slam", false),
+            range("Stun delay", 2, 1, 6, 1, " ticks"),
+            flag("Spear follow-up", false),
+            range("Min spear speed", 12, 0, 40, 1, " dm/t"),
+        flag("Damage priority",true));
+    public static final Module LUNGE_V2 = action(KIT, "Spear Lunge V2", "Attack with your spear and optionally follow up on the same target.", -1,
+        flag("Switch back", true),
+        choice("Follow up",1,"Off","Sword","Axe","Mace"),range("Delay",3,1,10,1," ticks"));
+    public static final Module GRAPPLE = action(KIT, "Pearl Grapple", "Throw a pearl and follow with a charge along the chosen pitch.", -1,
+        range("Delay", 2, 1, 6, 1, " ticks"), flag("Switch back", true),
+        choice("Pitch",0,"Current","Up","Diagonal"));
+    public static final Module AUTO_CART = action(COMBAT, "Auto Cart", "Use the targeted rail or place a rail then a TNT minecart.", -1,
+        range("Delay",2,1,8,1," ticks"),flag("Switch back",true));
+    public static final Module WEB = action(COMBAT, "Auto Web", "Place a hotbar cobweb at the aimed block near an opponent.", -1,
+        range("Distance",18,5,35,1," dm"),flag("Switch back",true));
+    public static final Module XBOW = action(COMBAT, "Quick Crossbow", "Fire a loaded crossbow from the hotbar.", -1,flag("Switch back",true));
+    public static final Module GAP = action(KIT, "Quick Gap", "Eat a hotbar golden apple and return.", -1,flag("Switch back",true));
+    public static final Module SMART_POT = add(KIT, "Smart Pot", "Splash healing at low health or refresh missing combat buffs.", false,
+        range("Health",12,2,20,1," HP"),flag("Strength",true),flag("Speed",true),flag("Switch back",true));
+    public static final Module MLG = add(KIT, "Auto MLG", "Look down and try a water bucket on a falling approach to solid ground.", false,
+        range("Fall distance",4,3,12,1," m"),flag("Switch back",true));
+    public static final Module FOV_RING = add(VISUAL, "Aim Visualizer", "Draw the active aim field around the crosshair.", false,
+        range("Fallback FOV",50,10,120,5,"°"));
+    public static final Module IMPACT = add(HUD, "Mace Indicator", "Show estimated smash damage and current fall distance.", false);
+    public static final Module POPS = add(HUD, "Totem Pop Counter", "Track observed totem uses per player until death.", false);
+    public static final Module TARGET_V2 = add(HUD, "Target HUD V2", "Show your opponent’s health, equipment, armor and active effects.", false);
+    public static final Module NUMBERS = add(VISUAL, "Damage Numbers", "Show observed health loss after confirmed melee hits.", false);
+    public static final Module SPARKS = add(VISUAL, "Hit Particles", "Burst of sparks on confirmed melee hits.", false,
+        range("Count",10,4,24,1,""),choice("Color",0,"Accent","Gold","Red"));
+    public static final Module RECAP = add(HUD, "Fight Recap", "Show confirmed hits, hit rate, combo, damage and duration.", false,
+        range("Timeout",12,5,30,1," s"));
+    public static final Module SWING = add(VISUAL, "Custom Swing", "Add a first-person swing arc.", false,
+        range("Angle",24,0,90,2,"°"),range("Lift",8,0,30,1," cm"));
+    public static final Module SMART_REFILL = add(KIT, "Smart Refill", "Replace depleted hotbar stacks from storage while your inventory is open.", false);
+    public static final Module AUTO_ARMOR = add(KIT, "Auto Armor", "Equip stronger armor from storage in the survival inventory. Protects elytra.", false,
+        flag("Empty only",true));
+    public static final Module LAYOUT = action(KIT, "Inventory Profiles", "Bind a key to save or arrange your hotbar by item type in the current kit.", -1,
+        choice("Operation",0,"Save","Apply"),choice("Layout",0,"A","B","C"));
+    public static final Module CYCLE = action(KIT, "Weapon Cycle", "Select the next hotbar weapon.", -1,
+        flag("Include spear",true),flag("Include mace",true));
+    public static final Module ARMOR_WARN = add(KIT, "Armor Warning", "Notify once when an armor piece drops below its durability threshold.", false,
+        range("Threshold",15,5,50,5,"%"));
+    public static final Module DEATH_POINT = add(HUD, "Death Waypoint", "Remember the latest death in this session and show distance in its dimension.", false);
+    public static final Module ISLAND = add(HUD, "Dynamic Island", "Expand for notifications and hide overlapping HUD panels during play.", true,
+        range("Width",360,260,520,10," px"),range("Height",52,40,80,2," px"),flag("Hide overlap",true));
+
+    public static final Module ANCHOR_V2 = action(KIT, "Anchor Macro V2", "Charge and detonate with separate delays. Optionally stop at a charged anchor.", -1,
+        range("Delay",2,1,8,1," ticks"),range("Detonate delay",3,1,10,1," ticks"),flag("Charge only",false),range("Minimum health",12,0,20,1," HP"),flag("Switch back",true));
+    public static final Module HIT_CRYSTAL = add(COMBAT, "Auto Hit Crystal", "Break a crystal under your crosshair after a confirmed melee hit.", false,
+        range("Window",10,2,24,1," ticks"),range("Max self damage",6,0,20,1," HP"));
+    public static final Module TOTEM_V2 = add(COMBAT, "Auto Inventory Totem V2", "Refill the offhand with a health condition, reserve and adjustable wait.", false,
+        range("Delay",2,1,10,1," ticks"),range("Health",20,1,40,1," HP"),range("Reserve",0,0,6,1,""),flag("Hotbar totems",false),flag("Close after refill",true));
+    public static final Module OPT_V2 = add(COMBAT, "Crystal Optimizer V2", "Skip rendering recently hit crystals for a short confirmation window. Keeps their server state.", false,
+        range("Timeout",4,1,10,1," ticks"));
+    public static final Module AUTO_MACE_V2 = add(COMBAT, "Auto Mace V2", "Automatically select a hotbar mace for a smash. Axe stun and return work independently of Mace Swap.", false,
+        range("Fall distance", 16, 5, 80, 1, " dm"),
+            range("Range", 30, 15, 45, 1, " dm"),
+            flag("Auto aim", false),
+            range("Aim FOV", 90, 10, 180, 5, "°"),
+            range("Turn speed", 150, 30, 360, 5, "°/s"),
+            flag("Hostile mobs", false),
+            flag("Chestplate", false),
+            range("Equip lead", 4, 2, 10, 1, " ticks"),
+            flag("Re-equip elytra", true),
+            range("Retry delay", 6, 2, 16, 1, " ticks"),
+            flag("Stun slam",true),flag("Switch back",true),range("Stun delay",2,1,6,1," ticks"),range("Switch delay",1,1,5,1," ticks"),range("Return delay",3,1,10,1," ticks"),choice("Prefer",0,"Density","Breach","Wind Burst","First mace"));
+    public static final Module SILENT_AIM = add(COMBAT, "Silent Aim", "Redirect a missed melee click to a visible player within reach, keeping the camera still.", false,
+        range("Cone",8,1,30,1,"°"),flag("Weapons only",true),flag("Ready only",true));
+    public static final Module ATMOSPHERIC = add(VISUAL, "Atmospheric Particles", "Drifting snow, embers or soft motes around you.", false,
+        choice("Effect",0,"Snow","Embers","Motes"),range("Density",48,8,120,4,""),range("Speed",100,25,200,5,"%"));
+    public static final Module SWING_V2 = add(VISUAL, "Swing Animation V2", "Smooth first-person weapon arcs with configurable twist and travel.", false,
+        choice("Style",0,"Sweep","Thrust","Spin"),range("Angle",44,0,180,2,"°"),range("Travel",14,0,40,1," cm"));
+    public static final Module FARM = add(VISUAL, "No Farm Lag", "Cull distant farm animals, dropped items and XP orbs in crowded areas.", false,
+        range("Distance",12,4,48,1," m"),range("Threshold",30,5,120,5,""),flag("Animals",true),flag("Items",true));
+    public static final Module FINDER = add(VISUAL, "Spawner Finder V2", "Track normal and trial spawners in loaded chunks with coordinates and distance.", false,
+        range("Range",64,16,128,8," m"),flag("Alerts",true),flag("Trial",true));
+    public static final Module PEARL_V2 = action(KIT, "Pearl Catch V2", "Catch your upward pearl using a timed hotbar charge or a prepared offhand charge.", -1,
+        range("Delay",1,1,8,1," ticks"),range("Pitch",90,55,90,5,"°"),flag("Offhand charge",false),flag("Switch back",true));
+    public static final Module TRAILS_V2 = add(VISUAL, "Trails V2", "Fading tracers behind you and nearby players with adjustable width.", false,
+        range("Duration",3,1,8,1," s"),range("Width",3,1,8,1," px"),flag("Others",true),flag("Glow",true));
+    public static final Module AUTO_SPEAR = add(COMBAT, "Auto Spear", "Select a hotbar spear and strike a visible target while moving fast.", false,
+        range("Min speed",6,1,35,1," dm/t"),flag("Hold attack",true),flag("Switch back",true));
+    public static final Module SCAFFOLD = add(MOVEMENT, "Scaffold", "Place a held building block beneath the next step while walking.", false,
+        range("Delay",3,1,10,1," ticks"),flag("Only sneaking",false));
+    public static final Module AREA = hold(KIT, "Auto Area Miner", "Hold a bind to mine a visible rectangular patch starting at the aimed face.", -1,
+        range("Width",3,1,7,2," blocks"),range("Height",3,1,5,2," blocks"),flag("Match block",true));
+    public static final Module FLIP = add(KIT, "Auto Auction Flipper", "Scan auction prices, highlight deals and calculate resale value. Purchases require confirmation.", false,
+        choice("Item",0,"Diamond","Netherite ingot","Elytra","Totem","End crystal"),range("Buy ceiling",500,10,10000,10," coins"),range("Sell price",700,10,10000,10," coins"),range("Fee",5,0,30,1,"%"));
+    public static final Module BUILDER = hold(KIT, "Auto Builder", "Hold a bind to build a line, floor, or wall from the targeted face with your held block.", -1,
+        choice("Shape",0,"Line","Floor","Wall"),range("Length",4,1,12,1," blocks"),range("Size",3,1,8,1," blocks"),range("Delay",3,1,10,1," ticks"));
+    public static final Module SWORD_BOT = add(COMBAT, "Sword PvP Bot", "Track, approach, strafe and time sword strikes. Movement keys take priority.", false,
+        range("Range",6,3,12,1," m"),range("Turn speed",210,30,360,5,"°/s"),flag("Approach",true),flag("Strafe",true),flag("Hostile mobs",false));
+    public static final Module AC_ALERT = add(SETTINGS, "AC Alert", "Notify on repeated server position corrections. These can also be caused by lag.", false,
+        range("Corrections",3,1,8,1,""),range("Window",5,2,20,1," s"));
+    public static final Module CUSTOM_SKIN = add(VISUAL, "Custom Skin", "Use a local 64 x 64 PNG at config/lon-skin.png for your own player. Toggle to reload.", false,
+        choice("Model",0,"Original","Classic","Slim"));
+
+    private static final Module[][] groups = {
+        {AUTO_MACE_V2,AUTO_MACE},{OPT_V2,OPTIMIZER},{TOTEM_V2,INVENTORY_TOTEM,AUTO_TOTEM},
+        {SWING_V2,SWING},{TRAILS_V2,TRAIL},{FINDER,SPAWNERS},
+        {AIM_V4,AIM_V3,AIM_V2,AIM_ASSIST}, {SWORD_BOT,TRIGGER_V3,TRIGGER_V2,TRIGGER_BOT,KILL_AURA,AUTO_CLICKER},
+        {CRYSTAL_V3,CRYSTAL_MACRO,CRYSTAL_AURA,ANCHOR_AURA}, {MACE_V3,MACE_V2,MACE_SWAP},
+        {SHIELD_V2,SHIELD_BREAKER}, {TARGET_V2,TARGET}, {SMART_POT,AUTO_POT}
+    };
+    public static void exclusive(Module preferred) {
+        for (Module[] group:groups) {
+            Module keep=null;
+            for (Module m:group) if (m.isEnabled() && (keep==null || m==preferred)) keep=m;
+            for (Module m:group) if (m!=keep && m.isEnabled()) m.setEnabled(false);
+        }
+    }
+
     public static boolean hud(Module module) { return HUD_STYLE.isEnabled() && module.isEnabled(); }
 
     public static void toggle(Module module) {
         module.toggle();
         if (module.isEnabled()) {
-            if (module == AIM_V2) AIM_ASSIST.setEnabled(false);
-            if (module == AIM_ASSIST) AIM_V2.setEnabled(false);
+            exclusive(module);
             if (module == INVENTORY_TOTEM) AUTO_TOTEM.setEnabled(false);
             if (module == AUTO_TOTEM) INVENTORY_TOTEM.setEnabled(false);
-            if (module == CRYSTAL_MACRO) { ANCHOR_AURA.setEnabled(false); CRYSTAL_AURA.setEnabled(false); }
-            if (module == CRYSTAL_AURA || module == ANCHOR_AURA) CRYSTAL_MACRO.setEnabled(false);
-            if (module == CRYSTAL_AURA) ANCHOR_AURA.setEnabled(false);
-            if (module == ANCHOR_AURA) CRYSTAL_AURA.setEnabled(false);
-            if (module == KILL_AURA || module == TRIGGER_V2 || module == TRIGGER_BOT || module == AUTO_CLICKER) {
-                if (module != KILL_AURA) KILL_AURA.setEnabled(false);
-                if (module != TRIGGER_V2) TRIGGER_V2.setEnabled(false);
-                if (module != TRIGGER_BOT) TRIGGER_BOT.setEnabled(false);
-                if (module != AUTO_CLICKER) AUTO_CLICKER.setEnabled(false);
-            }
         }
     }
 }

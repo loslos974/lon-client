@@ -21,7 +21,7 @@ public final class Canvas {
         this.height = height;
         density = scale;
         opacity = 1;
-        count = 0;
+        count = theme = 0;
         unclip();
     }
 
@@ -32,6 +32,27 @@ public final class Canvas {
     public void opacity(float alpha) { opacity = Math.clamp(alpha, 0f, 1f); }
     public static int alpha(int color, float factor) {
         return color & 0xffffff | Math.round((color >>> 24) * Math.clamp(factor, 0f, 1f)) << 24;
+    }
+    // A panel is a contiguous batch. Drop the entire batch when the island covers it.
+    public void discardSince(int start) { if(start>=0 && start<=count)count=start; }
+    private int theme;
+    public void theme(int style) { theme=style; }
+    private int ink(int color) {
+        if(theme==0)return color;
+        int rgb=color&0xffffff;
+        int tinted=switch(rgb) {
+            case 0x10141c,0x0b101a -> theme==1?0x06100c:0xf8f9fb;
+            case 0x141923,0x1a202c,0x253243 -> theme==1?0x0b2117:0xe4edff;
+            case 0x242d3b,0x333e4c -> theme==1?0x163c26:0xcbdcf7;
+            case 0x2a3242,0x384051 -> theme==1?0x1e6b3a:0x8cacdf;
+            case 0xf2f6fb -> theme==1?0xd8ffe6:0x0c2355;
+            case 0xb1bdcf -> theme==1?0x9de6b6:0x27477e;
+            case 0x8b99af,0x66738a -> theme==1?0x7dcaa0:0x46608c;
+            case 0xffcd7b -> theme==1?rgb:0x894900;
+            case 0xff827f -> theme==1?rgb:0xb52a45;
+            default -> rgb;
+        };
+        return color&0xff000000 | tinted;
     }
     public int quads() { return count; }
 
@@ -48,6 +69,7 @@ public final class Canvas {
         vertices[i + 6] = x3; vertices[i + 7] = y3;
         vertices[i + 8] = u / Atlas.WIDTH; vertices[i + 9] = v / Atlas.HEIGHT;
         vertices[i + 10] = u2 / Atlas.WIDTH; vertices[i + 11] = v2 / Atlas.HEIGHT;
+        if(theme!=0){top=ink(top);bottom=ink(bottom);}
         colors[count * 2] = opacity == 1 ? top : alpha(top, opacity);
         colors[count * 2 + 1] = opacity == 1 ? bottom : alpha(bottom, opacity);
         count++;

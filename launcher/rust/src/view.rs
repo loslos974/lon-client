@@ -595,16 +595,16 @@ impl App {
             let lines = {
                 [
                     (
-                        "Lon 11  ·  Fabric 1.21.11",
-                        "V2 combat, a keyboard map and custom HUD and menu editors.",
+                        "Lon 11 v1.1.0  ·  Fabric 1.21.11",
+                        "Auto Mace V2, Sword PvP Bot, Auto Spear and new crystal tools.",
                     ),
                     (
-                        "HUD editor",
-                        "Open Right Alt, then Edit HUD to place and scale widgets.",
+                        "Building and visuals",
+                        "Try Auto Builder, Area Miner, Trails V2 and the new Block Overlay.",
                     ),
                     (
-                        "Dual-version launcher",
-                        "Keep Lon 26.2 and Lon 11 in separate game folders.",
+                        "Play on 1.21.11",
+                        "Play loads the matching installed JAR or falls back to source.",
                     ),
                 ]
             };
@@ -617,6 +617,10 @@ impl App {
             let hot = self.control(r, Action::Page(0));
             f.panel(r, d(10), if hot { 0xff25b7de } else { 0xff0886ae }, 0);
             f.center(r, d(15), 700, INK, "Choose version");
+            let r = [left + d(212), top + d(243), d(190), d(44)];
+            let hot = self.control(r, Action::ReleaseJar);
+            f.panel(r, d(10), if hot { 0xff25b7de } else { 0xff184254 }, 0);
+            f.center(r, d(15), 700, INK, "Show 1.21.11 JAR");
         } else {
             let count = if n == 4 {
                 self.events.len()

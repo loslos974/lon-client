@@ -1,0 +1,510 @@
+package com.example.examplemod.client.module;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import static com.example.examplemod.client.module.ModuleManager.*;
+
+/** One visible slot owner. Every selection precedes its use by at least one client tick. */
+public final class MaceActions {
+    private MaceActions() {}
+    private enum Phase { IDLE, AXE, SPEAR, SMASH, SWORD, RETURN, PLATE, CHECK_PLATE, WINGS, PEARL, CHARGE, VIEW }
+    private static Phase phase = Phase.IDLE;
+    private static LocalPlayer actor;
+    private static LivingEntity victim;
+    private static Module owner;
+    private static int origin, selected, due, timeout, retry, wings = -1, wingsUntil;
+    private static boolean requested, automatic, back, turning, requireFall, requireGround;
+    private static float pitch, lastPitch;
+    private static ItemStack equipped;
+    private static final AimTracker spear = new AimTracker();
+
+    public static void requestDive() { bind(Minecraft.getInstance().player); requested = actor != null; }
+    public static boolean busy() { return phase != Phase.IDLE; }
+    private static boolean skip(LivingEntity e) { return com.example.examplemod.client.ExampleModClient.instance.combat.filtered(e); }
+    private static void notice(String text) { com.example.examplemod.client.ExampleModClient.instance.notice(text); }
+
+    private static boolean blocked() {
+        var lon=com.example.examplemod.client.ExampleModClient.instance;
+        return lon==null || !lon.handsAvailable();
+    }
+
+    private static int level(ItemStack stack, ResourceKey<Enchantment> key) {
+        var holder = actor.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
+        return EnchantmentHelper.getItemEnchantmentLevel(holder, stack);
+    }
+
+    private static int find(java.util.function.Predicate<ItemStack> accepts) {
+        for (int i=0; i<9; i++) if (accepts.test(actor.getInventory().getItem(i))) return i;
+        return -1;
+    }
+
+    private static Module autoOptions() { return AUTO_MACE_V2.isEnabled() ? AUTO_MACE_V2 : AUTO_MACE; }
+    private static Module swapOptions() { return MACE_V3.isEnabled() ? MACE_V3 : MACE_V2; }
+
+    // Approximation before toughness, resistance, criticals and server modifiers.
+    public static double smashDamage(LocalPlayer p, ItemStack mace, LivingEntity enemy) {
+        double fall=p.fallDistance;
+        double bonus=fall>1.5 ? 4*Math.min(3,fall)+2*Math.clamp(fall-3,0d,5d)+Math.max(0,fall-8) : 0;
+        int density=0, breach=0;
+        if (mace.is(Items.MACE)) {
+            var lookup=p.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+            density=EnchantmentHelper.getItemEnchantmentLevel(lookup.getOrThrow(Enchantments.DENSITY),mace);
+            breach=EnchantmentHelper.getItemEnchantmentLevel(lookup.getOrThrow(Enchantments.BREACH),mace);
+        }
+        double raw=6+bonus+(bonus>0?.5*fall*density:0);
+        double armor=enemy==null?0:enemy.getArmorValue();
+        double reduction=Math.min(20,Math.max(armor*.2,armor-raw*.5))/25;
+        return raw*(1-reduction*Math.max(0,1-.15*breach));
+    }
+
+    private static int mace(LivingEntity target,Module settings) {
+        int first = -1;
+        double best = -1;
+        boolean damage=settings==MACE_V3 && MACE_V3.on("Damage priority");
+        var key = switch (settings.value("Prefer")) {
+            case 1 -> Enchantments.BREACH;
+            case 2 -> Enchantments.WIND_BURST;
+            default -> Enchantments.DENSITY;
+        };
+        for (int i=0; i<9; i++) {
+            var item = actor.getInventory().getItem(i);
+            if (!item.is(Items.MACE)) continue;
+            if (!damage && settings.value("Prefer")==3) return i;
+            double score = damage ? smashDamage(actor,item,target) : level(item,key);
+            if (score>best) { first=i; best=score; }
+        }
+        return first;
+    }
+
+    private static boolean eligible(LivingEntity e) {
+        return e != null && e != actor && e.level()==actor.level() && e.isAlive() && !e.isRemoved()
+            && !e.isSpectator() && !e.isInvisible() && !skip(e)
+            && (e instanceof Player other && !other.isCreative() || e instanceof Monster)
+            && actor.level().clip(new ClipContext(actor.getEyePosition(),e.getBoundingBox().getCenter(),
+                ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,actor)).getType()==HitResult.Type.MISS;
+    }
+
+    private static LivingEntity hit(Minecraft mc) {
+        if (!(mc.hitResult instanceof EntityHitResult h) || !(h.getEntity() instanceof LivingEntity e)) return null;
+        double reach = actor.entityInteractionRange();
+        return eligible(e) && actor.getEyePosition().distanceToSqr(h.getLocation()) <= reach*reach ? e : null;
+    }
+
+    private static boolean falling() {
+        return !actor.onGround() && !actor.isFallFlying() && !actor.getAbilities().flying && !actor.isPassenger()
+            && !actor.isInWater() && !actor.isInLava() && !actor.onClimbable() && actor.getDeltaMovement().y < 0;
+    }
+
+    private static boolean facingShield(LivingEntity e) {
+        return e.isBlocking() && e.getLookAngle().dot(actor.position().subtract(e.position()))>0;
+    }
+
+    private static void begin(Module module, LivingEntity target, boolean restore) {
+        owner=module;
+        victim=target;
+        origin=selected=actor.getInventory().getSelectedSlot();
+        back=restore;
+        timeout=actor.tickCount+35;
+        automatic=false;
+    }
+
+    private static void select(int slot, Phase next, int wait) {
+        selected=slot;
+        actor.getInventory().setSelectedSlot(slot);
+        phase=next;
+        due=actor.tickCount+Math.max(1,wait);
+    }
+
+    private static void finish(boolean restore) {
+        if (busy() && restore && back && actor.getInventory().getSelectedSlot()==selected)
+            actor.getInventory().setSelectedSlot(origin);
+        if (turning && Math.abs(actor.getXRot()-lastPitch)<3) actor.setXRot(pitch);
+        turning=false;
+        phase=Phase.IDLE;
+        owner=null;
+        victim=null;
+    }
+
+    public static void reset() {
+        actor=null;
+        victim=null;
+        owner=null;
+        wings=-1;
+        equipped=null;
+        turning=requested=false;
+        retry=refillAfter=0;
+        phase=Phase.IDLE;
+        spear.reset();
+    }
+
+    private static void bind(LocalPlayer p) {
+        if (actor!=p) { reset(); actor=p; }
+    }
+
+    /** Intercept a click only if a complete replacement action can start. */
+    public static boolean intercept(Minecraft mc) {
+        if (mc.player==null || mc.gameMode==null || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) return false;
+        bind(mc.player);
+        if (busy() && selected!=actor.getInventory().getSelectedSlot()) { finish(false); wings=-1; equipped=null; retry=actor.tickCount+10; return false; }
+        if (busy()) return phase==Phase.AXE || phase==Phase.SPEAR || phase==Phase.SMASH || phase==Phase.SWORD;
+        if ((!swapOptions().isEnabled() && !TOTEM_HIT.isEnabled()) || actor.isUsingItem() || blocked()) return false;
+        var e=hit(mc);
+        if (e==null) return false;
+        var stack=actor.getMainHandItem();
+        if (TOTEM_HIT.isEnabled() && stack.is(Items.TOTEM_OF_UNDYING)) {
+            int sword=find(s->s.is(ItemTags.SWORDS) && (!TOTEM_HIT.on("Knockback only") || level(s,Enchantments.KNOCKBACK)>0));
+            if (sword<0) return false;
+            begin(TOTEM_HIT,e,TOTEM_HIT.on("Switch back"));
+            select(sword,Phase.SWORD,TOTEM_HIT.value("Delay"));
+            return true;
+        }
+        if (!swapOptions().isEnabled() || mc.options.keyUse.isDown()) return false;
+        boolean window=switch (swapOptions().value("Attack window")) {
+            case 1 -> actor.onGround();
+            case 2 -> true;
+            default -> falling() && actor.fallDistance>=swapOptions().value("Fall distance")*.1;
+        };
+        boolean allowed=switch (swapOptions().value("Start with")) {
+            case 1 -> stack.is(ItemTags.SWORDS);
+            case 2 -> stack.is(ItemTags.AXES);
+            case 3 -> stack.is(ItemTags.SPEARS);
+            case 4 -> true;
+            default -> stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(ItemTags.SPEARS) || stack.is(Items.MACE);
+        };
+        return window && allowed && startSmash(mc,e,false);
+    }
+
+    private static int returnSlot(int original) {
+        int preferred=switch (swapOptions().value("Return item")) {
+            case 1 -> find(s->s.is(ItemTags.SWORDS));
+            case 2 -> find(s->s.is(ItemTags.AXES));
+            case 3 -> find(s->s.is(ItemTags.SPEARS));
+            case 4 -> find(s->s.is(Items.TOTEM_OF_UNDYING));
+            default -> -1;
+        };
+        if (preferred>=0) return preferred;
+        int fixed=swapOptions().value("Return slot");
+        return fixed>0 ? fixed-1 : original;
+    }
+
+    private static boolean startSmash(Minecraft mc, LivingEntity e, boolean auto) {
+        Module settings=auto && AUTO_MACE_V2.isEnabled() ? AUTO_MACE_V2 : swapOptions();
+        boolean swap=settings.isEnabled();
+        int slot=swap ? mace(e,settings) : actor.getInventory().getSelectedSlot();
+        if (slot<0 || !actor.getInventory().getItem(slot).is(Items.MACE)) return false;
+        boolean shield=facingShield(e);
+        int axe=shield && swap && settings.on("Stun slam") ? find(s->s.is(ItemTags.AXES)) : -1;
+        if (shield && axe<0) return false;
+        boolean doubleHit=swap && settings!=AUTO_MACE_V2 && swapOptions().on("Spear follow-up") && actor.getMainHandItem().is(ItemTags.SPEARS)
+                && actor.getDeltaMovement().length()>=swapOptions().value("Min spear speed")*.1;
+        begin(auto ? autoOptions() : swapOptions(),e,swap && settings.on("Switch back"));
+        automatic=auto;
+        requireFall=auto || swapOptions().value("Attack window")==0;
+        requireGround=!auto && swapOptions().value("Attack window")==1;
+        if (back && settings!=AUTO_MACE_V2) origin=returnSlot(origin);
+        if (shield) select(axe,Phase.AXE,1);
+        else if (doubleHit) select(selected,Phase.SPEAR,1);
+        else if (slot==selected) {
+            phase=Phase.SMASH;
+            strike(mc);
+        } else select(slot,Phase.SMASH,settings.value("Switch delay"));
+        return true;
+    }
+
+    private static void strike(Minecraft mc) {
+        if (victim!=hit(mc) || (phase!=Phase.SWORD && ((requireFall && !falling()) || (requireGround && !actor.onGround())))) {
+            finish(true); return;
+        }
+        var held=actor.getMainHandItem();
+        boolean valid=switch(phase) {
+            case AXE -> held.is(ItemTags.AXES);
+            case SPEAR -> held.is(ItemTags.SPEARS);
+            case SWORD -> held.is(ItemTags.SWORDS);
+            case SMASH -> held.is(Items.MACE) && !facingShield(victim);
+            default -> false;
+        };
+        if (!valid) { finish(true); return; }
+        mc.gameMode.attack(actor,victim);
+        actor.swing(InteractionHand.MAIN_HAND);
+        Module settings=owner==AUTO_MACE_V2 ? owner : swapOptions();
+        if (phase==Phase.SPEAR || phase==Phase.AXE) {
+            int slot=mace(victim,settings);
+            if (slot<0) { finish(true); return; }
+            select(slot,Phase.SMASH,settings.value(phase==Phase.AXE?"Stun delay":"Switch delay"));
+            return;
+        }
+        retry=actor.tickCount+(automatic?autoOptions().value("Retry delay"):3);
+        due=actor.tickCount+(owner==TOTEM_HIT?2:settings.value("Return delay"));
+        phase=Phase.RETURN;
+    }
+
+    private static boolean use(Minecraft mc, InteractionHand hand) {
+        if (actor.getCooldowns().isOnCooldown(actor.getItemInHand(hand))) return false;
+        if (!mc.gameMode.useItem(actor,hand).consumesAction()) return false;
+        actor.swing(hand);
+        return true;
+    }
+
+    private static void dive(Minecraft mc) {
+        int pearl=find(s->s.is(Items.ENDER_PEARL));
+        int charge=find(s->s.is(Items.WIND_CHARGE));
+        boolean off=DIVE_BOMB.value("Mode")==1;
+        if (pearl<0 || (off ? !actor.getOffhandItem().is(Items.WIND_CHARGE) : charge<0)) {
+            notice(off?"Need a hotbar pearl and offhand charge":"Need a pearl and wind charge in the hotbar");
+            return;
+        }
+        if (actor.getCooldowns().isOnCooldown(actor.getInventory().getItem(pearl)) ||
+                actor.getCooldowns().isOnCooldown(off?actor.getOffhandItem():actor.getInventory().getItem(charge))) {
+            notice("Dive Bomb · item cooling down");
+            return;
+        }
+        begin(DIVE_BOMB,null,DIVE_BOMB.on("Switch back"));
+        turning=true;
+        pitch=lastPitch=actor.getXRot();
+        select(pearl,Phase.PEARL,1);
+    }
+
+    private static void throwStep(Minecraft mc) {
+        if (Math.abs(actor.getXRot()-lastPitch)>3) { turning=false; finish(true); return; }
+        float goal=phase==Phase.VIEW?pitch:-90f;
+        lastPitch+=Math.clamp(goal-lastPitch,-36f,36f);
+        actor.setXRot(lastPitch);
+        if (lastPitch!=goal) return;
+        if (phase==Phase.VIEW) { finish(true); return; }
+        boolean off=DIVE_BOMB.value("Mode")==1;
+        if (phase==Phase.PEARL) {
+            if (!actor.getMainHandItem().is(Items.ENDER_PEARL)) { finish(true); return; }
+            if (DIVE_BOMB.on("Auto jump") && actor.onGround()) actor.jumpFromGround();
+            if (!use(mc,InteractionHand.MAIN_HAND)) { finish(true); return; }
+            if (!off) {
+                int charge=find(s->s.is(Items.WIND_CHARGE));
+                if (charge<0) {finish(true);return;}
+                select(charge,Phase.CHARGE,DIVE_BOMB.value("Delay"));
+                return;
+            }
+        }
+        var hand=off?InteractionHand.OFF_HAND:InteractionHand.MAIN_HAND;
+        if (!actor.getItemInHand(hand).is(Items.WIND_CHARGE) || !use(mc,hand)) notice("Dive Bomb · charge unavailable");
+        phase=Phase.VIEW;
+        due=actor.tickCount+1;
+    }
+
+    // Estimate the closest pass using relative velocity. Only a live crosshair hit can trigger an attack.
+    private static LivingEntity approach(Minecraft mc, int ticks) {
+        var nearby=mc.level.getEntitiesOfClass(LivingEntity.class,actor.getBoundingBox().inflate(22));
+        var eye=actor.getEyePosition();
+        double best=Double.POSITIVE_INFINITY;
+        LivingEntity result=null;
+        for (var e:nearby) {
+            if (!(e instanceof Player) && !(autoOptions().on("Hostile mobs") && e instanceof Monster)) continue;
+            if (!eligible(e)) continue;
+            Vec3 gap=e.getBoundingBox().getCenter().subtract(eye);
+            Vec3 motion=actor.getDeltaMovement().subtract(e.getDeltaMovement());
+            double t=Math.clamp(gap.dot(motion)/Math.max(.001,motion.lengthSqr()),0.0,(double)ticks);
+            double miss=gap.subtract(motion.scale(t)).lengthSqr();
+            double range=autoOptions().value("Range")*.1+.65;
+            if (miss>range*range || gap.y>0 || gap.dot(actor.getLookAngle())<0) continue;
+            double score=miss+.08*t;
+            if (score<best) { best=score; result=e; }
+        }
+        return result;
+    }
+
+    private static boolean chest(ItemStack stack) {
+        var gear=stack.get(DataComponents.EQUIPPABLE);
+        return gear!=null && gear.slot()==EquipmentSlot.CHEST && !stack.is(Items.ELYTRA);
+    }
+
+    private static boolean prepareFlight(Minecraft mc) {
+        if (!actor.isFallFlying() || !autoOptions().on("Chestplate") || wings>=0
+                || actor.getDeltaMovement().y>-.12 || !actor.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) return false;
+        int slot=find(MaceActions::chest);
+        if (slot<0 || approach(mc,autoOptions().value("Equip lead"))==null) return false;
+        begin(autoOptions(),null,true);
+        select(slot,Phase.PLATE,1);
+        return true;
+    }
+
+    private static void equipment(Minecraft mc) {
+        var held=actor.getMainHandItem();
+        var armor=actor.getItemBySlot(EquipmentSlot.CHEST);
+        if (phase==Phase.PLATE) {
+            if (!actor.isFallFlying() || !chest(held) || !armor.is(Items.ELYTRA)
+                    || approach(mc,autoOptions().value("Equip lead"))==null || !use(mc,InteractionHand.MAIN_HAND)) {
+                finish(true); return;
+            }
+            phase=Phase.CHECK_PLATE;
+            due=actor.tickCount+1;
+        } else if (phase==Phase.CHECK_PLATE) {
+            if (held.is(Items.ELYTRA) && chest(armor)) {
+                if (autoOptions().on("Re-equip elytra")) {
+                    wings=selected; wingsUntil=actor.tickCount+120; equipped=armor.copy();
+                }
+                finish(true);
+            } else if (actor.tickCount-due>=4) finish(true);
+        } else {
+            if (held.is(Items.ELYTRA) && actor.onGround() && equipped!=null && armor.is(equipped.getItem()))
+                use(mc,InteractionHand.MAIN_HAND);
+            wings=-1; equipped=null;
+            phase=Phase.RETURN;
+            due=actor.tickCount+1;
+        }
+    }
+
+    private static void aimAt(LivingEntity e) {
+        Vec3 v=e.getBoundingBox().getCenter().subtract(actor.getEyePosition());
+        float yaw=(float)Math.IEEEremainder(Math.toDegrees(Math.atan2(-v.x,v.z))-actor.getYRot(),360);
+        float pitchDelta=(float)-Math.toDegrees(Math.atan2(v.y,v.horizontalDistance()))-actor.getXRot();
+        if (Math.hypot(yaw,pitchDelta)>autoOptions().value("Aim FOV")*.5) return;
+        float limit=autoOptions().value("Turn speed")*.05f;
+        turn(Math.clamp(yaw*.5f,-limit,limit),Math.clamp(pitchDelta*.5f,-limit,limit));
+    }
+
+    private static float yawLeft, pitchLeft, secondsLeft;
+    private static void turn(float yaw, float pitchDelta) {
+        yawLeft=yaw;
+        pitchLeft=pitchDelta;
+        secondsLeft=.05f;
+    }
+
+    public static void frame(Minecraft mc, boolean allowed, float dt) {
+        if (secondsLeft<=0) return;
+        if (!allowed || busy() || mc.player==null || mc.player!=actor || mc.screen!=null
+                || AIM_ASSIST.isEnabled() || AIM_V2.isEnabled() || (AIM_V3.isEnabled() || AIM_V4.isEnabled()) || KILL_AURA.isEnabled()) {
+            secondsLeft=0;
+            return;
+        }
+        float portion=Math.clamp(dt/secondsLeft,0f,1f);
+        actor.setYRot(actor.getYRot()+yawLeft*portion);
+        actor.setXRot(Math.clamp(actor.getXRot()+pitchLeft*portion,-90f,90f));
+        yawLeft*=1-portion;
+        pitchLeft*=1-portion;
+        secondsLeft=Math.max(0f,secondsLeft-dt);
+    }
+
+    private static void spearAim(Minecraft mc) {
+        if (!SPEAR_ASSIST.isEnabled() || !actor.getMainHandItem().is(ItemTags.SPEARS)
+                || SPEAR_ASSIST.on("Hold use") && !mc.options.keyUse.isDown() || (AIM_ASSIST.isEnabled() || AIM_V2.isEnabled() || (AIM_V3.isEnabled() || AIM_V4.isEnabled()))) {
+            spear.reset();
+            return;
+        }
+        int fov=SPEAR_ASSIST.value("Field of view");
+        var options=new AimTracker.Settings(SPEAR_ASSIST.value("Range")*.1,fov,fov,
+                SPEAR_ASSIST.value("Yaw speed"),SPEAR_ASSIST.value("Pitch speed"),SPEAR_ASSIST.value("Priority"),0,true);
+        var delta=spear.track(mc,options,MaceActions::skip,.05);
+        if (delta!=null) turn(delta.yaw(),delta.pitch());
+    }
+
+    private static int refillAfter;
+    private static void replenish(Minecraft mc) {
+        if (!REPLENISH.isEnabled() || !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)
+                || actor.isCreative() || actor.containerMenu!=actor.inventoryMenu || !actor.inventoryMenu.getCarried().isEmpty()
+                || actor.tickCount<refillAfter || actor.isUsingItem() || !mc.isWindowActive()) return;
+        refillAfter=actor.tickCount+REPLENISH.value("Delay");
+        var inv=actor.getInventory();
+        for(int i=0;i<9;i++) {
+            var stack=inv.getItem(i);
+            if(i==inv.getSelectedSlot() || stack.isEmpty() || stack.getMaxStackSize()<2
+                    || REPLENISH.on("Blocks only") && !(stack.getItem() instanceof net.minecraft.world.item.BlockItem)
+                    || stack.getCount()*100>stack.getMaxStackSize()*REPLENISH.value("Threshold")) continue;
+            for(int j=9;j<36;j++) {
+                var source=inv.getItem(j);
+                if(source.isEmpty() || !ItemStack.isSameItemSameComponents(stack,source))continue;
+                var from=actor.inventoryMenu.getSlot(j);
+                var to=actor.inventoryMenu.getSlot(36+i);
+                if (from.container!=inv || to.container!=inv || !from.mayPickup(actor) || !to.mayPlace(source))return;
+                pickup(mc,j);
+                if(ItemStack.isSameItemSameComponents(actor.inventoryMenu.getCarried(),stack)) pickup(mc,36+i);
+                if(!actor.inventoryMenu.getCarried().isEmpty()) pickup(mc,j);
+                return;
+            }
+        }
+    }
+    private static void pickup(Minecraft mc,int slot) {
+        mc.gameMode.handleInventoryMouseClick(actor.inventoryMenu.containerId,slot,0,net.minecraft.world.inventory.ClickType.PICKUP,actor);
+    }
+
+    public static boolean tick(Minecraft mc, boolean available) {
+        secondsLeft=0;
+        if (mc.player==null || mc.level==null || mc.gameMode==null || !mc.player.isAlive() || mc.player.isSpectator()) {
+            reset(); return false;
+        }
+        bind(mc.player);
+        int now=actor.tickCount;
+        boolean dive=requested;
+        requested=false;
+        if (mc.screen!=null || !available || !mc.isWindowActive() || mc.isPaused() || actor.containerMenu!=actor.inventoryMenu
+                || !actor.inventoryMenu.getCarried().isEmpty()) {
+            if (busy()) finish(true);
+            wings=-1; equipped=null;
+            spear.reset();
+            if (available && !mc.isPaused()) replenish(mc);
+            return false;
+        }
+        if (busy() && selected!=actor.getInventory().getSelectedSlot()) {
+            finish(false); wings=-1; equipped=null; retry=now+10; return false;
+        }
+        if (!autoOptions().isEnabled() || !autoOptions().on("Re-equip elytra") || now>wingsUntil) { wings=-1; equipped=null; }
+        if (busy()) {
+            if (!owner.isEnabled() || now>timeout || actor.isUsingItem() || mc.options.keyUse.isDown()) {
+                finish(true); return true;
+            }
+            if (now<due) return true;
+            switch (phase) {
+                case AXE,SPEAR,SMASH,SWORD -> strike(mc);
+                case PEARL,CHARGE,VIEW -> throwStep(mc);
+                case PLATE,CHECK_PLATE,WINGS -> equipment(mc);
+                case RETURN -> finish(true);
+                default -> {}
+            }
+            return true;
+        }
+        if (dive && DIVE_BOMB.isEnabled() && !actor.isUsingItem() && !mc.options.keyUse.isDown()) {
+            dive(mc); return busy();
+        }
+        if (!autoOptions().isEnabled() && !SPEAR_ASSIST.isEnabled()) return false;
+        if (!KILL_AURA.isEnabled()) spearAim(mc);
+        if (!autoOptions().isEnabled() || actor.isUsingItem() || mc.options.keyUse.isDown()
+                || mc.options.keyAttack.isDown() || KILL_AURA.isEnabled()) return false;
+        if (wings>=0 && actor.onGround()) {
+            if (actor.getInventory().getItem(wings).is(Items.ELYTRA)
+                    && equipped!=null && actor.getItemBySlot(EquipmentSlot.CHEST).is(equipped.getItem())) {
+                begin(autoOptions(),null,true);
+                select(wings,Phase.WINGS,1); return true;
+            }
+            wings=-1; equipped=null;
+        }
+        if (now<retry || (!falling() && !actor.isFallFlying()) || (!actor.getMainHandItem().is(Items.MACE)
+                && ((!AUTO_MACE_V2.isEnabled() && !swapOptions().isEnabled()) || find(stack->stack.is(Items.MACE))<0))) return false;
+        if (prepareFlight(mc)) return true;
+        if (!falling()) return false;
+        var target=hit(mc);
+        if (target instanceof Monster && !autoOptions().on("Hostile mobs")) target=null;
+        if (target==null && autoOptions().on("Auto aim") && !((AIM_ASSIST.isEnabled() || AIM_V2.isEnabled() || (AIM_V3.isEnabled() || AIM_V4.isEnabled())))) {
+            var predicted=approach(mc,3);
+            if (predicted!=null) aimAt(predicted);
+        }
+        if (target==null || actor.fallDistance<autoOptions().value("Fall distance")*.1) return false;
+        double range=autoOptions().value("Range")*.1;
+        if (actor.getEyePosition().distanceToSqr(mc.hitResult.getLocation())>range*range) return false;
+        return startSmash(mc,target,true);
+    }
+}

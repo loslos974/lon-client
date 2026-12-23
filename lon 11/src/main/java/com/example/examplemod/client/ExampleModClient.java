@@ -1,6 +1,7 @@
 package com.example.examplemod.client;
 
 import com.example.examplemod.client.module.Module;
+import com.example.examplemod.client.module.MaceActions;
 import com.example.examplemod.client.render.UiRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -33,9 +34,14 @@ public final class ExampleModClient implements ClientModInitializer {
     private final com.example.examplemod.client.module.SurvivalFlyModule flight = new com.example.examplemod.client.module.SurvivalFlyModule();
     private final Mining mining = new Mining();
     private final com.example.examplemod.client.module.AutoTrapModule trap = new com.example.examplemod.client.module.AutoTrapModule();
+    private final AuctionFlip auctions=new AuctionFlip();
+    public final SiteWork site=new SiteWork();
+    public final LocalEffects effects=new LocalEffects();
+    public final DuelControl duel=new DuelControl(this);
     public final Combat combat = new Combat(config);
     public final InventoryTools inventory = new InventoryTools(this);
     public final HandActions hands = new HandActions(this);
+    public final FightStats fights=new FightStats();
     public final Hud hud = new Hud(this);
     private final boolean[] pressed = new boolean[Module.mouseBind(GLFW.GLFW_MOUSE_BUTTON_LAST) + 1];
     private UiRenderer renderer;
@@ -47,6 +53,7 @@ public final class ExampleModClient implements ClientModInitializer {
         config.load();
         ItemDetails.register();
         notes.register();
+        auctions.register(); auctions.registerListing();
         var hunger = new com.example.examplemod.client.module.AntiHungerModule();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(hunger::serverTick);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(hunger::closed);
@@ -62,7 +69,7 @@ public final class ExampleModClient implements ClientModInitializer {
             config.flush();
             if (renderer != null) { renderer.close(); renderer = null; }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> reset());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {reset(); fights.forgetDeath();});
         ClientTickEvents.START_CLIENT_TICK.register(this::tick);
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player != null && mc.level != null && !mc.isPaused()) hud.tick(mc);
@@ -108,12 +115,18 @@ public final class ExampleModClient implements ClientModInitializer {
         return false;
     }
 
+    public boolean handsAvailable() {
+        return !view.detached && !hands.busy() && !crystal.active() && !trap.active() && !invTotem.wantsHotbar();
+    }
+
     private void tick(Minecraft mc) {
         if (lastPlayer != mc.player || lastLevel != mc.level) {
             reset();
             lastPlayer = mc.player;
             lastLevel = mc.level;
         }
+        effects.tick(mc);
+        auctions.tick(mc);
         while (menuKey.consumeClick()) {
             if (mc.screen == null && mc.level != null && mc.player != null) mc.setScreen(new ClickGuiScreen(this));
         }
@@ -122,7 +135,7 @@ public final class ExampleModClient implements ClientModInitializer {
         for (int i = 0; i < MODULES.size(); i++) {
             Module m = MODULES.get(i);
             if (m.mode == Module.Mode.HOLD) {
-                m.setHeld(canPlay && m.isKeyDown(mc.getWindow().handle()));
+                m.setHeld(canPlay && m.isKeyDown(mc.getWindow()));
                 continue;
             }
             int key = m.getKeyCode();
@@ -151,14 +164,26 @@ public final class ExampleModClient implements ClientModInitializer {
             requested=null;
         }
         canPlay &= !view.detached;
-        if (!hands.busy() && (canPlay || invTotem.wantsHotbar() || mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) {
+        if (!MaceActions.busy() && !hands.busy() && (canPlay || invTotem.wantsHotbar() || mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) {
             invTotem.tick(mc);
             canPlay=playing(mc) && !view.detached;
         }
+        boolean arranging=inventory.kitTick(mc,handsAvailable() && !MaceActions.busy());
         if (!canPlay) {
+            site.reset(mc);
+            MaceActions.tick(mc, !arranging && handsAvailable() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
             if (mc.player != null) { mining.tick(mc,false); trap.restore(mc); }
             if (crystal.active()) crystal.stop(mc);
             hands.abort(mc, mc.player != null && mc.player.isAlive());
+            combat.suspend();
+            return;
+        }
+        if (requested==DIVE_BOMB) {
+            MaceActions.requestDive();
+            requested=null;
+        }
+        if (site.tick(mc,requested==null && handsAvailable() && !MaceActions.busy() && !mc.player.isUsingItem() && !mc.options.keyUse.isDown())) {combat.suspend();return;}
+        if (MaceActions.tick(mc, requested==null && handsAvailable())) {
             combat.suspend();
             return;
         }
@@ -169,14 +194,18 @@ public final class ExampleModClient implements ClientModInitializer {
         if(!hands.busy() && requested==null)crystal.tick(mc);
         else if(crystal.active())crystal.stop(mc);
         boolean handBusy = crystal.active() || hands.tick(mc, requested);
-        combat.tick(mc, handBusy);
+        combat.tick(mc, handBusy || duel.tick(mc,!handBusy));
     }
     public void frame(Minecraft mc) {
         boolean active = playing(mc) && !view.detached;
         if (active) hands.frame(mc);
-        combat.frame(mc, active && !trap.active() && !hands.busy() && !crystal.active());
+        duel.frame(mc);
+        combat.frame(mc, active && !duel.tracking(mc) && !MaceActions.busy() && !trap.active() && !hands.busy() && !crystal.active());
     }
     private void reset() {
+        site.reset(Minecraft.getInstance());
+        duel.reset();effects.reset();auctions.reset();
+        MaceActions.reset(); fights.reset();
         notes.reset(); view.clear(); flight.restore();
         mining.clear(); trap.clear();
         invTotem.reset(); crystal.clear(); com.example.examplemod.client.module.macro.MacroCombat.reset();

@@ -82,7 +82,7 @@ public final class HudEditorScreen extends Screen {
         }
         selected = lon.hud.at(x, y);
         if (selected == null) return true;
-        if (event.button() == 1) { selected.widget.toggle(); lon.config.changed(); }
+        if (event.button() == 1) { com.example.examplemod.client.module.ModuleManager.toggle(selected.widget); lon.config.changed(); }
         else if (event.button() == 0) { dragging = selected; dx = x - selected.x; dy = y - selected.y; }
         return true;
     }
@@ -114,7 +114,7 @@ public final class HudEditorScreen extends Screen {
                 case GLFW.GLFW_KEY_RIGHT -> position(selected, selected.x + n, selected.y);
                 case GLFW.GLFW_KEY_UP -> position(selected, selected.x, selected.y - n);
                 case GLFW.GLFW_KEY_DOWN -> position(selected, selected.x, selected.y + n);
-                case GLFW.GLFW_KEY_SPACE -> { selected.widget.toggle(); lon.config.changed(); }
+                case GLFW.GLFW_KEY_SPACE -> { com.example.examplemod.client.module.ModuleManager.toggle(selected.widget); lon.config.changed(); }
             }
         }
         return true;

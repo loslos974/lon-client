@@ -105,14 +105,8 @@ public final class ClientProfiles {
         }
         // Earlier builds saved the one-shot macro as armed by default. Do not activate a held macro on migration.
         if (!data.containsKey(prefix+"crystal_macro.Break delay")) CRYSTAL_MACRO.setEnabled(false);
-        if (AIM_V2.isEnabled()) AIM_ASSIST.setEnabled(false);
+        exclusive(null);
         if (INVENTORY_TOTEM.isEnabled()) AUTO_TOTEM.setEnabled(false);
-        if (CRYSTAL_MACRO.isEnabled()) {CRYSTAL_AURA.setEnabled(false); ANCHOR_AURA.setEnabled(false);}
-        if (KILL_AURA.isEnabled()) TRIGGER_V2.setEnabled(false);
-        if (TRIGGER_V2.isEnabled()) {TRIGGER_BOT.setEnabled(false);AUTO_CLICKER.setEnabled(false);}
-        if (KILL_AURA.isEnabled()) TRIGGER_BOT.setEnabled(false);
-        if (KILL_AURA.isEnabled() || TRIGGER_BOT.isEnabled()) AUTO_CLICKER.setEnabled(false);
-        if (CRYSTAL_AURA.isEnabled()) ANCHOR_AURA.setEnabled(false);
     }
 
     private void put(String key, Object value) { data.setProperty(key, value.toString()); }
@@ -155,7 +149,15 @@ public final class ClientProfiles {
         changed();
     }
     public void setColor(int index) { color = Math.clamp(index, 0, COLORS.length - 1); changed(); }
-    public int color() { return COLORS[color]; }
+    String kitValue(String key) { return data.getProperty(prefix()+key,""); }
+    void kitValue(String key,String value) { put(prefix()+key,value); changed(); }
+    public int color() {
+        return switch(HUD_STYLE.value("Style")) {
+            case 1 -> 0xff3dff78;
+            case 2 -> 0xff0038b8;
+            default -> COLORS[color];
+        };
+    }
     public int guiScale() { return guiScale; }
     public void resize(int percent) { guiScale = Math.clamp(percent, 75, 135); changed(); }
     public Anchor anchor(Module widget) { return anchors.get(widget); }

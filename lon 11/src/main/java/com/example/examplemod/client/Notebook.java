@@ -41,7 +41,7 @@ public final class Notebook {
             return InteractionResult.PASS;
         });
         ScreenEvents.AFTER_INIT.register((mc,screen,width,height)->{
-            if(!CHEST.isEnabled() || !(screen instanceof AbstractContainerScreen<?> chest) || !storage(chest.getMenu()))return;
+            if(AuctionFlip.auction(screen.getTitle().getString()) || !CHEST.isEnabled() || !(screen instanceof AbstractContainerScreen<?> chest) || !storage(chest.getMenu()))return;
             int top=Math.max(2,height/2-24-(chest.getMenu().slots.size()-36)/9*9-60);
             for(int n=0;n<2;n++) {
                 int op=n+1;

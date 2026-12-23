@@ -33,6 +33,11 @@ public final class LonGameCheck implements FabricClientGameTest {
     }
 
     @Override public void runTest(ClientGameTestContext ctx) {
+        check(AuctionFlip.parse("Buy Now: $1,234.00")==1234 && AuctionFlip.parse("Cost: 250 coins")==250,
+                "auction whole coin prices");
+        check(AuctionFlip.parse("Price: -1")==-1 && AuctionFlip.parse("Price: 22.50")==-1
+                && AuctionFlip.parse("Price: 1,234,567,890")==-1 && AuctionFlip.parse("Price: 1 /pay somebody")==-1
+                && !AuctionFlip.auction("Chest"), "reject malformed auctions");
         ctx.waitForScreen(TitleScreen.class);
         var input = ctx.getInput();
         input.resizeWindow(1440, 850);
@@ -280,7 +285,7 @@ public final class LonGameCheck implements FabricClientGameTest {
             check(ctx.computeOnClient(mc->mc.player.getInventory().getSelectedSlot()==0),"crystal release returns weapon");
             ctx.runOnClient(mc->{
                 CRYSTAL_MACRO.setEnabled(false);
-                for (var module:java.util.List.of(APPLE,CPS_TEST,STAFF,VANISH,STORAGE,SPAWNERS,TRAIL,PERFORMANCE,NO_RENDER,BLOCK_OVERLAY,BLOCKS_ESP,ITEM_ESP,STEP))
+                for (var module:java.util.List.of(APPLE,CPS_TEST,STAFF,VANISH,STORAGE,FINDER,TRAILS_V2,ATMOSPHERIC,SWING_V2,FARM,PERFORMANCE,NO_RENDER,BLOCK_OVERLAY,BLOCKS_ESP,ITEM_ESP,STEP))
                     module.setEnabled(true);
                 BLOCKS_ESP.setting("Block").set(2);
             });
@@ -303,6 +308,35 @@ public final class LonGameCheck implements FabricClientGameTest {
                 if(ctx.computeOnClient(mc->!ExampleModClient.instance.hands.busy()))break;
             }
             check(charge && ctx.computeOnClient(mc->mc.player.getInventory().getSelectedSlot()==0),"insta charge visible swap and return");
+            ctx.waitTicks(30);
+            server.runCommand("tp @p 50.5 -60 50.5 0 40");
+            server.runCommand("item replace entity @p hotbar.6 with minecraft:stone 16");
+            var cell=new net.minecraft.core.BlockPos(50,-60,52);
+            ctx.waitTicks(8);
+            ctx.runOnClient(mc->{
+                mc.player.getInventory().setSelectedSlot(6);
+                ExampleModClient.instance.config.bind(BUILDER,GLFW.GLFW_KEY_U);
+                ExampleModClient.instance.config.bind(AREA,GLFW.GLFW_KEY_I);
+                BUILDER.setting("Length").set(1);
+                AREA.setting("Width").set(1);
+                AREA.setting("Height").set(1);
+            });
+            ctx.waitTicks(4);
+            check(ctx.computeOnClient(mc->mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit &&
+                    hit.getBlockPos().relative(hit.getDirection()).equals(cell) && mc.player.getMainHandItem().is(Items.STONE)),
+                    "builder setup and target");
+            input.holdKey(GLFW.GLFW_KEY_U);
+            ctx.waitTicks(8);
+            check(ctx.computeOnClient(mc->BUILDER.isActive()), "builder hold binding");
+            input.releaseKey(GLFW.GLFW_KEY_U);
+            check(ctx.computeOnClient(mc->mc.level.getBlockState(cell).is(net.minecraft.world.level.block.Blocks.STONE)),
+                    "builder places held block");
+            ctx.waitTicks(4);
+            input.holdKey(GLFW.GLFW_KEY_I);
+            ctx.waitTicks(8);
+            input.releaseKey(GLFW.GLFW_KEY_I);
+            check(ctx.computeOnClient(mc->mc.level.getBlockState(cell).isAir() && mc.player.getInventory().getSelectedSlot()==6),
+                    "area miner clears target without changing slots");
             ctx.runOnClient(mc->ExampleModClient.instance.notes.open(TIMELINE));
             ctx.waitTicks(8);
             check(ctx.computeOnClient(mc->mc.screen instanceof NotebookScreen),"timeline opens");
