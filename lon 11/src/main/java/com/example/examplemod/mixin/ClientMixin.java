@@ -29,7 +29,8 @@ abstract class ClientMixin {
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
     private boolean lon11$keepEating(KeyMapping key, Operation<Boolean> original) {
         var lon = ExampleModClient.instance;
-        if (lon != null && lon.hands.eating() && key == Minecraft.getInstance().options.keyUse) return true;
+        var mc=Minecraft.getInstance();
+        if (lon != null && key == mc.options.keyUse && (lon.hands.eating() || lon.chargingTrident(mc))) return true;
         return original.call(key);
     }
     @Inject(method="continueAttack", at=@At("HEAD"), cancellable=true)

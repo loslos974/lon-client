@@ -66,6 +66,22 @@ public final class MaceActions {
     public static boolean silentEnabled() {
         return AUTO_MACE_V3.isEnabled() && AUTO_MACE_V3.on("Auto aim") && AUTO_MACE_V3.on("Silent Aim");
     }
+    private static int aimFov() {
+        return silentEnabled() ? AUTO_MACE_V3.value("Silent FOV") : autoOptions().value("Aim FOV");
+    }
+    private static boolean insideCone(Vec3 offset) {
+        int degrees=aimFov();
+        return degrees==360 || offset.normalize().dot(viewDirection())>=Math.cos(Math.toRadians(degrees*.5));
+    }
+    private static Vec3 aimPoint(LivingEntity e) {
+        Vec3 center=e.getBoundingBox().getCenter();
+        if (!silentEnabled()) return center;
+        return switch(AUTO_MACE_V3.value("Aim Point")) {
+            case 0 -> center.add(0,e.getBbHeight()*.44,0);
+            case 1 -> center.add(0,e.getBbHeight()*.30,0);
+            default -> center;
+        };
+    }
     private static Vec3 viewDirection() {
         var silent=ExampleModClient.instance.silent;
         return silent.maceTurn()?silent.maceView():actor.getLookAngle();
@@ -343,16 +359,19 @@ public final class MaceActions {
         for (var e:nearby) {
             if (!(e instanceof Player) && !(autoOptions().on("Hostile mobs") && e instanceof Monster)) continue;
             if (!eligible(e)) continue;
-            Vec3 gap=e.getBoundingBox().getCenter().subtract(eye);
+            Vec3 gap=aimPoint(e).subtract(eye);
             Vec3 motion=actor.getDeltaMovement().subtract(e.getDeltaMovement());
             double t=Math.clamp(gap.dot(motion)/Math.max(.001,motion.lengthSqr()),0.0,(double)ticks);
             double miss=gap.subtract(motion.scale(t)).lengthSqr();
             double range=autoOptions().value("Range")*.1+.65;
-            if (miss>range*range || gap.y>0 || gap.dot(viewDirection())<0) continue;
+            if (miss>range*range || gap.y>0 || (autoOptions()!=AUTO_MACE_V3 && gap.dot(viewDirection())<0)) continue;
+            if (silentEnabled() && AUTO_MACE_V3.on("Visibility Check") &&
+                actor.level().clip(new ClipContext(eye,aimPoint(e),ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE,actor)).getType()!=HitResult.Type.MISS) continue;
             double score=miss+.08*t;
             if(predictive()) {
                 double angle=Math.toDegrees(Math.acos(Math.clamp(gap.normalize().dot(viewDirection()),-1d,1d)));
-                if(angle>autoOptions().value("Aim FOV")*.5)continue;
+                if(angle>aimFov()*.5)continue;
                 score+=angle*.025;
                 if (e==tracked)score*=.6;
             }
@@ -404,7 +423,7 @@ public final class MaceActions {
 
     private static LivingEntity tracked;
     private static void aimAt(LivingEntity e) {
-        Vec3 v=e.getBoundingBox().getCenter().subtract(actor.getEyePosition());
+        Vec3 v=aimPoint(e).subtract(actor.getEyePosition());
         boolean first=predictive();
         if(first){
             tracked=e;
@@ -417,11 +436,25 @@ public final class MaceActions {
         if (first) {
             // Near the vertical axis, yaw can flip by 180 degrees for a tiny lateral offset.
             if(v.horizontalDistance()<e.getBbWidth()*.4)yaw=0;
-            if(v.normalize().dot(viewDirection())<Math.cos(Math.toRadians(autoOptions().value("Aim FOV")*.5)))return;
+            if(!insideCone(v))return;
         } else if (Math.hypot(yaw,pitchDelta)>autoOptions().value("Aim FOV")*.5) return;
         float limit=autoOptions().value("Turn speed")*.05f;
         float gain=first?.87f:.5f;
         if(silentEnabled() && !ExampleModClient.instance.silent.beginMaceTurn(Minecraft.getInstance()))return;
+        if(silentEnabled()) {
+            if(AUTO_MACE_V3.value("Rotation")==1) {
+                gain=1;
+                limit=180;
+            }
+            if(AUTO_MACE_V3.on("Humanize")) {
+                double sensitivity=Minecraft.getInstance().options.sensitivity().get()*.6+.2;
+                float unit=(float)(sensitivity*sensitivity*sensitivity*1.2);
+                gain=Math.min(gain,.65f);
+                yaw=Math.round(yaw*gain/unit)*unit;
+                pitchDelta=Math.round(pitchDelta*gain/unit)*unit;
+                gain=1;
+            }
+        }
         turn(Math.clamp(yaw*gain,-limit,limit),Math.clamp(pitchDelta*gain,-limit,limit));
     }
 
@@ -442,6 +475,10 @@ public final class MaceActions {
         float portion=Math.clamp(dt/secondsLeft,0f,1f);
         actor.setYRot(actor.getYRot()+yawLeft*portion);
         actor.setXRot(Math.clamp(actor.getXRot()+pitchLeft*portion,-90f,90f));
+        if (silentEnabled() && ExampleModClient.instance.silent.maceTurn() && AUTO_MACE_V3.on("Reveal Pose")) {
+            actor.setYBodyRot(actor.getYRot());
+            actor.setYHeadRot(actor.getYRot());
+        }
         yawLeft*=1-portion;
         pitchLeft*=1-portion;
         secondsLeft=Math.max(0f,secondsLeft-dt);
@@ -546,7 +583,8 @@ public final class MaceActions {
         if (!autoOptions().isEnabled() && !SPEAR_ASSIST.isEnabled()) return false;
         if (!KILL_AURA.isEnabled()) spearAim(mc);
         if (!autoOptions().isEnabled() || actor.isUsingItem() || mc.options.keyUse.isDown()
-                || mc.options.keyAttack.isDown() || KILL_AURA.isEnabled()) return false;
+                || (mc.options.keyAttack.isDown() && !(silentEnabled() && AUTO_MACE_V3.value("Activation")==1))
+                || KILL_AURA.isEnabled()) return false;
         if (wings>=0 && actor.onGround()) {
             if (actor.getInventory().getItem(wings).is(Items.ELYTRA)
                     && equipped!=null && actor.getItemBySlot(EquipmentSlot.CHEST).is(equipped.getItem())) {
@@ -557,13 +595,13 @@ public final class MaceActions {
         }
         if (now<retry || (!falling() && !actor.isFallFlying()) || (!actor.getMainHandItem().is(Items.MACE)
                 && ((!integratedSwap(autoOptions()) && !swapOptions().isEnabled()) || find(stack->stack.is(Items.MACE))<0))) return false;
+        if (silentEnabled() && AUTO_MACE_V3.value("Activation")==1 && !mc.options.keyAttack.isDown()) return false;
         if (prepareFlight(mc)) return true;
         if (!falling()) return false;
         var target=hit(mc);
         if (target instanceof Monster && !autoOptions().on("Hostile mobs")) target=null;
+        if(target!=null && silentEnabled() && !insideCone(aimPoint(target).subtract(actor.getEyePosition()))) target=null;
         if(target!=null && ExampleModClient.instance.silent.maceTurn()) {
-            Vec3 direction=target.getBoundingBox().getCenter().subtract(actor.getEyePosition()).normalize();
-            if(direction.dot(viewDirection())<Math.cos(Math.toRadians(AUTO_MACE_V3.value("Aim FOV")*.5)))return false;
             keepMaceView=true;
         }
         if (target==null && autoOptions().on("Auto aim") && !((AIM_ASSIST.isEnabled() || AIM_V2.isEnabled() || (AIM_V3.isEnabled() || AIM_V4.isEnabled())))) {
@@ -574,6 +612,7 @@ public final class MaceActions {
         if (target==null || actor.fallDistance<autoOptions().value("Fall distance")*.1) return false;
         double range=autoOptions().value("Range")*.1;
         if (!predictive() && actor.getEyePosition().distanceToSqr(mc.hitResult.getLocation())>range*range) return false;
+        if(silentEnabled() && AUTO_MACE_V3.on("Ready only") && actor.getAttackStrengthScale(0)<.99f)return false;
         return startSmash(mc,target,true);
     }
 }

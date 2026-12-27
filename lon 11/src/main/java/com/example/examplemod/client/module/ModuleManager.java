@@ -390,8 +390,15 @@ public final class ModuleManager {
     public static final Module AUTO_MACE_V3 = add(COMBAT, "Auto Mace V3", "Predict moving targets with V1 speed, stun shields with an axe and switch to your preferred mace.", false,
             range("Fall distance", 16, 5, 80, 1, " dm"),
             range("Range", 30, 15, 45, 1, " dm"),
-            flag("Auto aim", true),flag("Silent Aim",false),range("Look ahead",5,1,8,1," ticks"),
-            range("Aim FOV", 140, 10, 180, 5, "°"),
+            flag("Auto aim", true),flag("Silent Aim",false),
+            range("Silent FOV",140,10,360,5,"°"),flag("Show cone",false),
+            choice("Aim Point",2,"Head","Neck","Body"),flag("Humanize",false),
+            flag("Reveal Pose",false),flag("Ready only",false),
+            choice("Activation",0,"Always","Hold attack"),
+            choice("Rotation",0,"Smooth","Direct"),
+            flag("Visibility Check",true),
+            range("Look ahead",5,1,8,1," ticks"),
+            range("Aim FOV", 140, 10, 360, 5, "°"),
             range("Turn speed", 320, 30, 540, 5, "°/s"),
             flag("Hostile mobs", false),
             flag("Chestplate", false),
@@ -399,6 +406,10 @@ public final class ModuleManager {
             flag("Re-equip elytra", true),
             range("Retry delay", 6, 2, 16, 1, " ticks"),
             flag("Stun slam",true),flag("Switch back",true),range("Stun delay",2,1,6,1," ticks"),range("Switch delay",1,1,5,1," ticks"),range("Return delay",3,1,10,1," ticks"),choice("Prefer",0,"Density","Breach","Wind Burst","First mace"));
+    public static final Module AUTO_FIREWORK = add(KIT,"Auto Firework","Boost while gliding with rockets in either hand.",false,
+            range("Delay",30,2,100,1," ticks"),flag("Restock",true));
+    public static final Module AUTO_TRIDENT = add(KIT,"Auto Trident","Charge and release a held Riptide trident while wet.",false,
+            range("Charge ticks",10,10,20,1," ticks"),range("Min durability",20,0,80,5,"%"));
     public static final Module SILENT_AIM = add(COMBAT, "Silent Aim", "Lock a player in your field of view. Choose how the camera, body and movement follow.", false,
         range("Range",45,20,60,1,"dm"),range("FOV",90,10,180,1,"°"),flag("Show cone",true),
         choice("Aim Point",1,"Head","Neck","Body"),flag("Visibility Check",true),

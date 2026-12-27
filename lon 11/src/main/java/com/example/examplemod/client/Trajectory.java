@@ -138,23 +138,26 @@ public final class Trajectory {
     public void draw(Minecraft mc, Canvas c, float partial, int accent) {
         var opponent = TARGET_ESP.isEnabled() ? combat.target() : null;
         var fights=ExampleModClient.instance.fights;
-        boolean cone=SILENT_AIM.isEnabled() && SILENT_AIM.on("Show cone") && mc.screen==null;
+        boolean maceCone=com.example.examplemod.client.module.MaceActions.silentEnabled() && AUTO_MACE_V3.on("Show cone");
+        boolean cone=(maceCone || SILENT_AIM.isEnabled() && SILENT_AIM.on("Show cone")) && mc.screen==null;
         var field=ExampleModClient.instance.field;
         if (!cone && !field.projects() && !fights.projecting() && opponent == null && count == 0 && players.isEmpty() && !visuals.visible() && ExampleModClient.instance.notes.destination==null) return;
         var camera = mc.gameRenderer.getMainCamera();
         float fov = ((ProjectionAccessor) mc.gameRenderer).lon11$fov(camera, partial, true);
         if(cone){
-            int degrees=SILENT_AIM.value("FOV");
-            float radius=(float)(c.height*.5*Math.tan(Math.toRadians(degrees*.5))/Math.tan(Math.toRadians(Math.max(1,fov)*.5)));
+            int degrees=maceCone ? AUTO_MACE_V3.value("Silent FOV") : SILENT_AIM.value("FOV");
+            float radius=degrees>=180 ? Float.POSITIVE_INFINITY :
+                (float)(c.height*.5*Math.tan(Math.toRadians(degrees*.5))/Math.tan(Math.toRadians(Math.max(1,fov)*.5)));
             float max=Math.min(c.width,c.height)*.465f;
             float r=Math.clamp(radius,4f,max);
-            int tint=ExampleModClient.instance.silent.locked()?0xff66ffb6:accent;
+            var silent=ExampleModClient.instance.silent;
+            int tint=(maceCone?silent.maceTurn():silent.locked())?0xff66ffb6:accent;
             c.ring(c.width*.5f,c.height*.5f,r,3,0x51081627);
             c.ring(c.width*.5f,c.height*.5f,r,1.3f,alpha(tint,.8f));
             if(radius>max){
                 float labelX=c.width*.5f+r*.64f,labelY=c.height*.5f-r*.64f;
                 c.round(labelX-45,labelY-10,90,20,10,0xc0111e2a);
-                c.center(degrees+"° · scaled",labelX,labelY,12,tint,true);
+                c.center(degrees==360?"360° · all":degrees+"° · scaled",labelX,labelY,12,tint,true);
             }
         }
         origin = camera.position();

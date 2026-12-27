@@ -214,6 +214,10 @@ public final class ExampleModClient implements ClientModInitializer {
             requested=null;
         }
         if (site.tick(mc,requested==null && handsAvailable() && !MaceActions.busy() && !mc.player.isUsingItem() && !mc.options.keyUse.isDown())) {silent.endMaceTurn();combat.suspend();return;}
+        if (flightKit.tick(mc,requested==null && handsAvailable() && !MaceActions.busy() && !crystal.active())) {
+            combat.suspend();
+            return;
+        }
         if (MaceActions.tick(mc, requested==null && handsAvailable())) {
             combat.suspend();
             return;
@@ -227,6 +231,8 @@ public final class ExampleModClient implements ClientModInitializer {
         boolean handBusy = crystal.active() || hands.tick(mc, requested);
         combat.tick(mc, handBusy || duel.tick(mc,!handBusy));
     }
+    private final FlightKit flightKit=new FlightKit();
+    public boolean chargingTrident(Minecraft mc) { return flightKit.holding(mc); }
     public void frame(Minecraft mc) {
         boolean active = playing(mc) && !view.detached;
         if (active) hands.frame(mc);
