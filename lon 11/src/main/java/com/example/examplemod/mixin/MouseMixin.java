@@ -13,6 +13,14 @@ import static com.example.examplemod.client.module.ModuleManager.ZOOM;
 
 @Mixin(MouseHandler.class)
 abstract class MouseMixin {
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method="turnPlayer",
+        at=@At(value="INVOKE",target="Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
+    private void lon11$turn(net.minecraft.client.player.LocalPlayer player,double dx,double dy,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        var lon=ExampleModClient.instance;
+        if(lon!=null && lon.silent.camera()) lon.silent.applyRotationDelta(dx,dy);
+        else original.call(player,dx,dy);
+    }
     @org.spongepowered.asm.mixin.Shadow private double accumulatedDX;
     @org.spongepowered.asm.mixin.Shadow private double accumulatedDY;
     @Inject(method="handleAccumulatedMovement", at=@At("HEAD"))

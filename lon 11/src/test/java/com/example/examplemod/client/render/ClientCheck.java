@@ -88,8 +88,12 @@ public final class ClientCheck {
         for (int i = 0; i < 48; i++) b = GuiMotion.damp(b, 1, 1f / 240, .08f);
         require(Math.abs(a - b) < .001f, "Motion depends on FPS");
         Atlas atlas = new Atlas();
+        require(atlas.importedIcons == 16, "Corz icons and world textures decoded into the UI atlas");
         Canvas c = new Canvas(atlas);
         BufferedImage mask = atlas.takePixels();
+        var cross=atlas.icons.get(Icon.CLOSE);
+        require((mask.getRGB(cross.x()+24,cross.y()+24)>>>24)>128
+                && (mask.getRGB(cross.x()+24,cross.y()+9)>>>24)<80, "Close icon has a transparent background");
         final boolean[] opened = {false};
         Menu menu = new Menu(p, () -> opened[0] = true, () -> {});
         for (int i = 0; i < 20; i++) {
@@ -98,6 +102,11 @@ public final class ClientCheck {
         }
         require(c.quads() > 300 && c.quads() < 4000, "Menu batch size " + c.quads());
         render(c, mask, "menu.png");
+        HUD_STYLE.setting("Style").set(3);
+        for(int i=0;i<16;i++){c.begin(1100,680,1);menu.draw(c,350,330,.016f,1);}
+        render(c,mask,"liquid-glass.png");
+        HUD_STYLE.setting("Style").set(0);
+        c.begin(1100,680,1);menu.draw(c,0,0,.016f,1);
         float x = (c.width - Menu.WIDTH) / 2, y = (c.height - Menu.HEIGHT) / 2;
         menu.click(x + 507, y + 146, 0);
         require(AIM_ASSIST.isEnabled(), "Toggle click");

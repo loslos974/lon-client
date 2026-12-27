@@ -39,10 +39,21 @@ public final class Style {
             case VISUAL -> Icon.EYE;
             case HUD -> Icon.HUD;
             case SETTINGS -> Icon.GEAR;
+            case BUILDING -> Icon.EDIT;
+            case UTILITY -> Icon.BOLT;
         };
     }
 
     public static void toggle(Canvas c, float x, float y, float value, int accent) {
+        if(c.glass()){
+            c.round(x,y-9,32,18,9,lerpArgb(0x55a9c4dd,0xe643c2ff,value));
+            c.round(x+1,y-8,30,7,4,0x26ffffff);
+            float cx=x+9+14*value;
+            c.circle(cx,y+1,7.6f,0x59002343);
+            c.circle(cx,y,7,0xf4ffffff);
+            c.circle(cx-1,y-2,4,0x8adcf6ff);
+            return;
+        }
         c.round(x, y - 9, 32, 18, 9, lerpArgb(0xff394356, accent, value));
         c.circle(x + 9 + 14 * value, y, 6, lerpArgb(0xffd9e1ed, 0xff101d22, value));
     }

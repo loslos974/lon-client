@@ -120,7 +120,10 @@ public final class Trajectory {
         if (MOTION.isEnabled() && TARGET_ESP.on("Pulse")) {
             r *= 1 + .07f * (float)Math.sin((mc.player.tickCount + partial) * .24);
         }
-        if (TARGET_ESP.value("Style") == 0) {
+        if (TARGET_ESP.value("Style") >= 2) {
+            c.rotated(TARGET_ESP.value("Style")==2?Icon.TARGET_MARK:Icon.AIM_MARK,x,y,r*2.5f,
+                    MOTION.isEnabled()?.35*Math.sin((mc.player.tickCount+partial)*.08):0,accent);
+        } else if (TARGET_ESP.value("Style") == 0) {
             c.ring(x, y, r, 4, 0x99061018);
             c.ring(x, y, r, 2, accent);
         } else {
@@ -135,13 +138,30 @@ public final class Trajectory {
     public void draw(Minecraft mc, Canvas c, float partial, int accent) {
         var opponent = TARGET_ESP.isEnabled() ? combat.target() : null;
         var fights=ExampleModClient.instance.fights;
-        if (!fights.projecting() && opponent == null && count == 0 && players.isEmpty() && !visuals.visible() && ExampleModClient.instance.notes.destination==null) return;
+        boolean cone=SILENT_AIM.isEnabled() && SILENT_AIM.on("Show cone") && mc.screen==null;
+        var field=ExampleModClient.instance.field;
+        if (!cone && !field.projects() && !fights.projecting() && opponent == null && count == 0 && players.isEmpty() && !visuals.visible() && ExampleModClient.instance.notes.destination==null) return;
         var camera = mc.gameRenderer.getMainCamera();
         float fov = ((ProjectionAccessor) mc.gameRenderer).lon11$fov(camera, partial, true);
+        if(cone){
+            int degrees=SILENT_AIM.value("FOV");
+            float radius=(float)(c.height*.5*Math.tan(Math.toRadians(degrees*.5))/Math.tan(Math.toRadians(Math.max(1,fov)*.5)));
+            float max=Math.min(c.width,c.height)*.465f;
+            float r=Math.clamp(radius,4f,max);
+            int tint=ExampleModClient.instance.silent.locked()?0xff66ffb6:accent;
+            c.ring(c.width*.5f,c.height*.5f,r,3,0x51081627);
+            c.ring(c.width*.5f,c.height*.5f,r,1.3f,alpha(tint,.8f));
+            if(radius>max){
+                float labelX=c.width*.5f+r*.64f,labelY=c.height*.5f-r*.64f;
+                c.round(labelX-45,labelY-10,90,20,10,0xc0111e2a);
+                c.center(degrees+"° · scaled",labelX,labelY,12,tint,true);
+            }
+        }
         origin = camera.position();
         projection.set(mc.gameRenderer.getProjectionMatrix(fov)).rotate(camera.rotation().conjugate(rotation));
         if (fights.projecting()) fights.draw(this,c,accent,fov);
         visuals.draw(this,mc,c,partial,accent);
+        if(field.projects())field.draw(this,mc,c,partial,accent);
         if (opponent != null) drawTarget(mc,c,opponent,partial,accent);
         var notes=ExampleModClient.instance.notes;
         if(notes.destination!=null) {

@@ -92,7 +92,8 @@ public final class Hud {
         new Box(COOLDOWNS), new Box(EFFECTS), new Box(MODULE_LIST), new Box(KEYSTROKES), new Box(COORDS), new Box(LOW_HEALTH),
         new Box(SHIELD_STATUS), new Box(DURABILITY), new Box(APPLE), new Box(CPS_TEST), new Box(STAFF), new Box(VANISH),
         new Box(SESSION), new Box(VITALS), new Box(HOTKEYS), new Box(OFFHAND),
-        new Box(TARGET_V2), new Box(IMPACT), new Box(POPS), new Box(RECAP), new Box(DEATH_POINT));
+        new Box(TARGET_V2), new Box(IMPACT), new Box(POPS), new Box(RECAP), new Box(DEATH_POINT),
+        new Box(BLOCK_INFO),new Box(MATERIALS),new Box(PORTAL_COORDS),new Box(COMPASS),new Box(BRIDGE_HUD));
     private final java.util.Map<net.minecraft.world.item.Item,Integer> previous = new java.util.HashMap<>();
     private final java.util.Map<net.minecraft.world.item.Item,Integer> totals = new java.util.HashMap<>();
     private boolean seeded, wasFull;
@@ -327,6 +328,11 @@ public final class Hud {
             else if (m==POPS) readout(c,box,popLine,"Opponent  ·  2 pops",c.width-220,155,205);
             else if (m==RECAP) readout(c,box,recapLine,"6/8 hits  ·  75%  ·  ×4  ·  18 HP  ·  12s",c.width/2-156,c.height-102,312);
             else if (m==DEATH_POINT) readout(c,box,deathLine,"Death  ·  120, 80, 340  ·  186 m",15,c.height-150,287);
+            else if (m==BLOCK_INFO) readout(c,box,lon.field.block,"Stone  ·  1.5  ·  Harvestable",c.width-284,c.height-196,269);
+            else if (m==MATERIALS) readout(c,box,lon.field.material,"132 × Stone  ·  2 stacks + 4",c.width-284,c.height-157,269);
+            else if (m==PORTAL_COORDS) readout(c,box,lon.field.portal,"Nether  ·  30 / -201",15,c.height-192,214);
+            else if (m==COMPASS) compass(mc,c,box);
+            else if (m==BRIDGE_HUD) readout(c,box,Bridge.supply(),"Legit  ·  96 blocks",c.width/2-104,c.height-184,208);
             else if (m == COOLDOWNS) timers(c, box);
             else if (m == EFFECTS) effects(c, box);
             else if (m == MODULE_LIST) modules(c, box);
@@ -367,6 +373,21 @@ public final class Hud {
         }
     }
 
+    private static final String[] bearings={"N","NE","E","SE","S","SW","W","NW"};
+    private void compass(Minecraft mc,Canvas c,Box b){
+        float heading=(mc.gameRenderer.getMainCamera().yRot()%360+540)%360;
+        panel(c,b,c.width/2-136,95,272,37);
+        float center=b.x+136;
+        for(int i=-8;i<=8;i++){
+            int mark=Math.round(heading/9)+i;
+            float offset=(mark*9-heading)*1.8f;
+            if(Math.abs(offset)>121||Math.abs(offset)<26)continue;
+            if(mark%5==0)c.center(bearings[Math.floorMod(mark/5,8)],center+offset,b.y+18,12,TEXT,true);
+            else c.fill(center+offset,b.y+16,1,5,0x95b5d3ef);
+        }
+        c.center(Math.round(heading)%360+"°",center,b.y+18,14,accent,true);
+    }
+
     private void readout(Canvas c,Box b,String value,String sample,float x,float y,float w) {
         if(value.isEmpty() && !editing)return;
         panel(c,b,x,y,w,34);
@@ -378,7 +399,7 @@ public final class Hud {
         float w=Math.min(islandW,c.width-12),x=(c.width-w)/2,y=12,h=islandH;
         float row=y+ISLAND.value("Height")*.5f;
         int style=HUD_STYLE.value("Style");
-        float radius=style==0?Math.min(h*.5f,26):6;
+        float radius=style==0 || style==3?Math.min(h*.5f,22):6;
         c.shadow(x,y+4,w,h,13,0x60000000);
         c.round(x-1,y-1,w+2,h+2,radius+1,alpha(accent,.65f));
         c.round(x,y,w,h,radius,BASE);
@@ -415,7 +436,7 @@ public final class Hud {
             c.round(b.x, b.y, w, h, 9, RAIL);
         } else {
             c.shadow(b.x, b.y + 2, w, h, 8, 0x3d000000);
-            c.round(b.x, b.y, w, h, HUD_STYLE.value("Style")==0?9:4, panelBg);
+            c.round(b.x, b.y, w, h, c.glass()?12:HUD_STYLE.value("Style")==0?9:4, panelBg);
             HudSkin.edge(c,b.x,b.y,w,h,false);
         }
     }

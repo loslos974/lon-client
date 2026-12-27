@@ -8,6 +8,10 @@ final class HudSkin {
     static void edge(Canvas c,float x,float y,float w,float h,boolean emblem) {
         int style=HUD_STYLE.value("Style");
         if(style==0)return;
+        if(style==3){
+            c.lens(x,y,w,h,emblem?Math.min(h*.5f,22):12);
+            return;
+        }
         if(style==1) {
             for(float row=3;row<h-2;row+=Math.max(5,h/20))c.fill(x+2,y+row,w-4,1,0x123dff78);
             c.fill(x,y+3,2,h-6,0xff3dff78);

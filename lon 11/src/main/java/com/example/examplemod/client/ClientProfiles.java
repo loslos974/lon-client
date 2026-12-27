@@ -105,6 +105,11 @@ public final class ClientProfiles {
         }
         // Earlier builds saved the one-shot macro as armed by default. Do not activate a held macro on migration.
         if (!data.containsKey(prefix+"crystal_macro.Break delay")) CRYSTAL_MACRO.setEnabled(false);
+        if (!data.containsKey(prefix+"anchor_macro.Mode")) ANCHOR_MACRO.setEnabled(false);
+        if (!data.containsKey(prefix+"auto_mace.Look ahead") && !AUTO_MACE.isEnabled()) {
+            for(var setting:AUTO_MACE.settings)if(setting.label.equals("Auto aim") || setting.label.equals("Aim FOV")
+                    || setting.label.equals("Turn speed"))setting.set(setting.initial);
+        }
         exclusive(null);
         if (INVENTORY_TOTEM.isEnabled()) AUTO_TOTEM.setEnabled(false);
     }
@@ -155,6 +160,7 @@ public final class ClientProfiles {
         return switch(HUD_STYLE.value("Style")) {
             case 1 -> 0xff3dff78;
             case 2 -> 0xff0038b8;
+            case 3 -> 0xff77d8ff;
             default -> COLORS[color];
         };
     }

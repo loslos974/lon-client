@@ -10,7 +10,11 @@
     "client": ["com.example.examplemod.client.ExampleModClient"]
   },
   "mixins": ["lon.mixins.json"],
-  "license": "MIT",
+  "jars": [
+    {"file":"META-INF/jars/opsec-1.21.11+v1.1.7.1.jar"},
+    {"file":"META-INF/jars/ViaFabricPlus-4.4.15.jar"}
+  ],
+  "license": ["MIT", "LicenseRef-Corz-All-Rights-Reserved", "ISC", "GPL-3.0-only"],
   "depends": {
     "fabricloader": ">=0.19.5",
     "fabric-api": ">=0.141.3",

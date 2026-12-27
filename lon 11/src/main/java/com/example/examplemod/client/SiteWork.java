@@ -48,7 +48,51 @@ public final class SiteWork {
         original=mc.level.getBlockState(start).getBlock();
         Direction face=hit.getDirection();
         Direction forward=p.getDirection();
-        if(next==AREA) {
+        if(next==VEIN) {
+            var state=mc.level.getBlockState(start);
+            String id=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(original).getPath();
+            if(VEIN.on("Ores only") && !id.endsWith("_ore") && !id.equals("ancient_debris")){
+                complete("Select an ore vein");return;
+            }
+            if(!p.hasCorrectToolForDrops(state)){complete("Use a suitable mining tool");return;}
+            // Bounded flood fill. The normal mining loop still requires a clear ray for every block.
+            var visited=new java.util.HashSet<BlockPos>();
+            int limit=VEIN.value("Limit");
+            visited.add(start);
+            cells.add(start);
+            for(int i=0;i<cells.size() && cells.size()<limit;i++){
+                BlockPos from=cells.get(i);
+                for(BlockPos cursor:BlockPos.betweenClosed(from.offset(-1,-1,-1),from.offset(1,1,1))){
+                    BlockPos pos=cursor.immutable();
+                    if(!VEIN.on("Diagonals") && from.distManhattan(pos)!=1)continue;
+                    if(!visited.add(pos)||!mc.level.hasChunkAt(pos)||!p.isWithinBlockInteractionRange(pos,0))continue;
+                    if(mc.level.getBlockState(pos).is(original))cells.add(pos);
+                    if(cells.size()>=limit)break;
+                }
+            }
+        } else if(next==BED_DEFEND){
+            var bed=mc.level.getBlockState(start);
+            if(!(original instanceof net.minecraft.world.level.block.BedBlock) || !(held instanceof BlockItem block)
+                    || !block.getBlock().defaultBlockState().isCollisionShapeFullBlock(mc.level,start)){
+                complete("Hold a solid block and aim at a bed");return;
+            }
+            Direction dir=bed.getValue(net.minecraft.world.level.block.BedBlock.FACING);
+            if(bed.getValue(net.minecraft.world.level.block.BedBlock.PART)==net.minecraft.world.level.block.state.properties.BedPart.HEAD)
+                dir=dir.getOpposite();
+            BlockPos other=start.relative(dir);
+            if(!mc.level.getBlockState(other).is(original)){complete("Bed incomplete");return;}
+            int layers=BED_DEFEND.value("Layers");
+            var seen=new java.util.LinkedHashSet<BlockPos>();
+            for(int layer=1;layer<=layers;layer++){
+                for(int y=0;y<=layer;y++)for(BlockPos half:java.util.List.of(start,other)){
+                    for(int a=-layer;a<=layer;a++)for(int b=-layer;b<=layer;b++){
+                        BlockPos pos=half.offset(a,y,b);
+                        if(Math.min(pos.distManhattan(start),pos.distManhattan(other))==layer)seen.add(pos);
+                    }
+                }
+            }
+            cells.addAll(seen);
+        } else if(next==AREA) {
             int w=AREA.value("Width")/2,h=AREA.value("Height")/2;
             boolean flat=face.getAxis().isVertical();
             Direction across=(flat?forward:face).getClockWise();
@@ -72,17 +116,21 @@ public final class SiteWork {
         return mc.level.clip(new ClipContext(eye,point,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,mc.player));
     }
 
-    private static boolean place(Minecraft mc,BlockPos cell) {
+    static boolean place(Minecraft mc,BlockPos cell) {
         var p=mc.player;
-        if(!(p.getMainHandItem().getItem() instanceof BlockItem) || !mc.level.hasChunkAt(cell)
+        if(!(p.getMainHandItem().getItem() instanceof BlockItem item) || !mc.level.hasChunkAt(cell)
                 || !mc.level.getWorldBorder().isWithinBounds(cell) || !mc.level.getBlockState(cell).canBeReplaced()
-                || p.getBoundingBox().intersects(new AABB(cell)))return false;
+                || p.getBoundingBox().intersects(new AABB(cell)) && !item.getBlock().defaultBlockState().getCollisionShape(mc.level,cell).isEmpty())return false;
         for(Direction face:Direction.values()) {
             var support=cell.relative(face.getOpposite());
             var state=mc.level.getBlockState(support);
-            if(!state.isFaceSturdy(mc.level,support,face) || state.hasBlockEntity() || !p.isWithinBlockInteractionRange(support,0))continue;
+            boolean bed=state.getBlock() instanceof net.minecraft.world.level.block.BedBlock && p.isShiftKeyDown() && BED_DEFEND.isActive();
+            boolean farm=state.is(net.minecraft.world.level.block.Blocks.FARMLAND) && face==Direction.UP && HARVEST.isActive();
+            if(!p.isWithinBlockInteractionRange(support,0))continue;
+            if(!bed && !farm && (!state.isFaceSturdy(mc.level,support,face) || state.hasBlockEntity()
+                    || state.getBlock() instanceof net.minecraft.world.level.block.BedBlock))continue;
             Vec3 point=Vec3.atCenterOf(support).add(face.getStepX()*.499,face.getStepY()*.499,face.getStepZ()*.499);
-            var seen=ray(mc,point);
+            var seen=ray(mc,bed||farm?Vec3.atCenterOf(support):point);
             if(seen.getType()!=HitResult.Type.BLOCK || !seen.getBlockPos().equals(support) || seen.getDirection()!=face)continue;
             if(mc.gameMode.useItemOn(p,InteractionHand.MAIN_HAND,seen).consumesAction()) {
                 p.swing(InteractionHand.MAIN_HAND);
@@ -106,7 +154,7 @@ public final class SiteWork {
     }
 
     boolean tick(Minecraft mc,boolean free) {
-        Module next=AREA.isActive()?AREA:BUILDER.isActive()?BUILDER:null;
+        Module next=VEIN.isActive()?VEIN:BED_DEFEND.isActive()?BED_DEFEND:AREA.isActive()?AREA:BUILDER.isActive()?BUILDER:null;
         if(next!=job || !free || mc.options.keyAttack.isDown()) {
             reset(mc);
             if(!free || mc.options.keyAttack.isDown())return false;
@@ -120,12 +168,12 @@ public final class SiteWork {
             mining=null;complete("Stopped · selection changed");return true;
         }
         if(p.tickCount<due)return true;
-        if(job==BUILDER) {
+        if(job==BUILDER || job==BED_DEFEND) {
             for(var it=cells.iterator();it.hasNext();) {
                 BlockPos cell=it.next();
                 if(!mc.level.hasChunkAt(cell) || !mc.level.getBlockState(cell).canBeReplaced()) {it.remove();continue;}
                 if(place(mc,cell)) {
-                    it.remove(); count++; due=p.tickCount+BUILDER.value("Delay");return true;
+                    it.remove(); count++; due=p.tickCount+job.value("Delay");return true;
                 }
             }
         } else {
@@ -134,7 +182,7 @@ public final class SiteWork {
                 var state=mc.level.getBlockState(cell);
                 if(!mc.level.hasChunkAt(cell) || !p.isWithinBlockInteractionRange(cell,0) || state.isAir()
                         || state.hasBlockEntity() || state.getDestroySpeed(mc.level,cell)<0
-                        || AREA.on("Match block") && !state.is(original) || cell.equals(p.blockPosition().below())) {
+                        || (job==VEIN || AREA.on("Match block")) && !state.is(original) || cell.equals(p.blockPosition().below())) {
                     if(cell.equals(mining)){mining=null;if(state.isAir())count++;}
                     it.remove();continue;
                 }

@@ -8,7 +8,8 @@ import java.awt.geom.Path2D;
 public enum Icon {
     LON, SWORD, BOX, MOVE, EYE, HUD, GEAR, STAR, KEY, SEARCH, CLOSE, BACK, NEXT, DOWN,
     PLUS, MINUS, CHECK, RESET, MOUSE, HEART, SHIELD, PEARL, TOTEM, GEM, POT, APPLE, NETWORK,
-    CURSOR, CLOCK, PERSON, HELMET, CHEST, LEGS, BOOTS, ARROW, FOCUS, BOLT, WIND, EDIT, LINK, CROSS;
+    CURSOR, CLOCK, PERSON, HELMET, CHEST, LEGS, BOOTS, ARROW, FOCUS, BOLT, WIND, EDIT, LINK, CROSS,
+    TARGET_MARK, AIM_MARK, BLOOM;
 
     private static Path2D.Float path(int... coords) {
         Path2D.Float path = new Path2D.Float();
@@ -73,7 +74,8 @@ public enum Icon {
             case LEGS -> g.draw(path(5, 4, 19, 4, 19, 21, 14, 21, 12, 11, 10, 21, 5, 21, 5, 4));
             case BOOTS -> g.draw(path(4, 4, 13, 4, 13, 13, 20, 16, 20, 20, 4, 20, 4, 4));
             case ARROW -> g.fill(path(2, 20, 12, 2, 22, 20, 12, 16));
-            case FOCUS -> { g.drawOval(4, 4, 16, 16); g.fillOval(10, 10, 4, 4); for (int i = 0; i < 4; i++) {
+            case BLOOM -> g.fillOval(3,3,18,18);
+            case FOCUS, TARGET_MARK, AIM_MARK -> { g.drawOval(4, 4, 16, 16); g.fillOval(10, 10, 4, 4); for (int i = 0; i < 4; i++) {
                 g.drawLine(12, 2, 12, 6); g.rotate(Math.PI / 2, 12, 12);
             }}
             case BOLT -> g.fill(path(14, 1, 4, 14, 11, 14, 10, 23, 21, 9, 14, 9));

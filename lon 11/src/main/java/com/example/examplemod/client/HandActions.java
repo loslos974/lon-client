@@ -74,6 +74,18 @@ public final class HandActions {
         owner = module; prior = selected = p.getInventory().getSelectedSlot();
         due = p.tickCount; deadline = due + 45;
         step = Step.USE; block = null; target = null;
+        if (module==AUTO_SPEAR && module.value("Mode")==1) {
+            int slot=module.value("Spear Slot")-1;
+            if (!p.getInventory().getItem(slot).has(net.minecraft.core.component.DataComponents.PIERCING_WEAPON)) {
+                module.setEnabled(false);
+                lon.notice("Auto Spear · put a spear in slot "+(slot+1));
+                return reject("Spear missing");
+            }
+            selected=slot;
+            if (selected!=prior) p.getInventory().setSelectedSlot(slot);
+            due=p.tickCount+1;
+            return true;
+        }
         if (shield() || module == MACE_SWAP || module == LUNGE_V2 || module==AUTO_SPEAR) {
             target = Combat.underCursor(mc);
             if (target == null || lon.combat.protectedPlayer(target)) return reject("Aim at an opponent");
@@ -92,6 +104,7 @@ public final class HandActions {
             due++;
         }
         if (crystal() || anchor()) {
+            if (module==ANCHOR_V2) due+=module.value("Switch Delay");
             if (crystal() && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystal entity) {
                 block = entity.blockPosition().below();
                 step = Step.BREAK;
@@ -134,6 +147,7 @@ public final class HandActions {
             abort(mc, true);
             return true;
         }
+        if (!busy() && action==null && AUTO_SPEAR.isEnabled() && AUTO_SPEAR.value("Mode")==1) action=AUTO_SPEAR;
         if (!busy() && lon.inventory.totem(mc)) return true;
         if (!busy() && action != null) {
             if (!request(mc, action)) return false;
@@ -222,6 +236,15 @@ public final class HandActions {
 
     private void useStep(Minecraft mc) {
         LocalPlayer p = mc.player;
+        if (owner==AUTO_SPEAR && owner.value("Mode")==1) {
+            var weapon=p.getMainHandItem().get(net.minecraft.core.component.DataComponents.PIERCING_WEAPON);
+            if (weapon!=null) {
+                mc.gameMode.piercingAttack(weapon);
+                p.swing(InteractionHand.MAIN_HAND);
+            }
+            finish(mc);
+            return;
+        }
         if (owner == MACE_SWAP || shield() || lunge()) {
             if (owner != LUNGE_SWAP && (target == null || target != Combat.underCursor(mc) || !target.isAlive()
                     || !p.isWithinEntityInteractionRange(target, 0) || lon.combat.protectedPlayer(target)
@@ -259,6 +282,13 @@ public final class HandActions {
         else if (owner==AUTO_EAT) { if (!select(mc, InventoryTools::food)) return; }
         else if (owner == AUTO_POT || owner == POT_CLUTCH) { if (!offhand && !select(mc, InventoryTools::heal)) return; }
         else if (owner == FAST_XP) { if (!select(mc, Items.EXPERIENCE_BOTTLE)) return; }
+        else if (owner == ROCKET) {
+            if(!p.isFallFlying()){lon.notice("Start gliding first");finish(mc);return;}
+            if(!select(mc,s->{
+                var fireworks=s.get(net.minecraft.core.component.DataComponents.FIREWORKS);
+                return s.is(Items.FIREWORK_ROCKET) && fireworks!=null && fireworks.explosions().isEmpty();
+            }))return;
+        }
         else if (owner == KEY_WIND || owner == INSTA_CHARGE || step == Step.SECOND) { if (!offCharge && !select(mc, Items.WIND_CHARGE)) return; }
         else if (!select(mc, Items.ENDER_PEARL)) return;
         if (steering && Math.abs(p.getXRot() - pitchTarget) > (owner==MLG?9f:1f)) return;
@@ -385,8 +415,25 @@ public final class HandActions {
                     return;
                 }
                 if(owner==ANCHOR_V2 && owner.on("Charge only")) { finish(mc);return; }
-                if (!select(mc, s -> !s.is(Items.GLOWSTONE) && !s.is(Items.RESPAWN_ANCHOR))) return;
+                if (owner==ANCHOR_V2 && owner.on("Use totem")) {
+                    int slot=owner.value("Totem Slot")-1;
+                    if(!mc.player.getInventory().getItem(slot).is(Items.TOTEM_OF_UNDYING)) {
+                        lon.notice("Anchor paused · totem missing in slot "+(slot+1));
+                        finish(mc);
+                        return;
+                    }
+                    if(selected!=slot) {
+                        mc.player.getInventory().setSelectedSlot(slot);
+                        selected=slot;
+                        due=mc.player.tickCount+1;
+                        return;
+                    }
+                } else if (!select(mc, s -> !s.is(Items.GLOWSTONE) && !s.is(Items.RESPAWN_ANCHOR))) return;
                 place(mc, hit);
+                if (owner==ANCHOR_V2 && owner.on("Swap Back To Anchor")) {
+                    int back=find(mc.player,Items.RESPAWN_ANCHOR);
+                    if(back>=0)prior=back;
+                }
                 finish(mc); return;
             }
         }
@@ -412,8 +459,15 @@ public final class HandActions {
         resetAction();
     }
     private void resetAction() {
+        if (owner==AUTO_SPEAR && owner.value("Mode")==1) {
+            owner.setEnabled(false);
+            lon.config.changed();
+        }
         owner = null; target = null; block = null; step = null;
         selected = prior = -1; steering = false; ownAttack = false;
     }
     public void clear() { resetAction(); retryAfter = potAfter = 0; clock.reset(); }
+    public boolean spearJump() {
+        return owner==AUTO_SPEAR && step==Step.USE && owner.value("Mode")==1 && owner.on("Jump");
+    }
 }

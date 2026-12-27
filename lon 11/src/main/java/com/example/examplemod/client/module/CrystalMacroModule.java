@@ -25,15 +25,18 @@ public final class CrystalMacroModule  {
     private static final int COUNTER_CAP = 1000;
     private static final int WEAPON_SETTLE_TICKS = 2;
 
-    private Module options = ModuleManager.CRYSTAL_MACRO;
+    private final Module options = ModuleManager.CRYSTAL_V3;
+    private final com.example.examplemod.client.module.anubis.CrystalMacroModule original =
+            new com.example.examplemod.client.module.anubis.CrystalMacroModule();
     private boolean engaged, waitForRelease;
-    public boolean active() { return engaged || waitForRelease || ownSlot!=-1; }
+    public boolean active() { return original.active() || engaged || waitForRelease || ownSlot!=-1; }
     public void stop(Minecraft mc) {
+        if(original.active())original.stop();
         if (mc.player!=null && !mc.player.isDeadOrDying()) restoreSlot(mc,mc.player);
         clear();
     }
-    public void clear(){resetState();waitForRelease=false;}
-    public void manual(){if(active()){resetState();waitForRelease=true;}}
+    public void clear(){original.clear();resetState();waitForRelease=false;}
+    public void manual(){if(original.active())original.manual();else if(active()){resetState();waitForRelease=true;}}
     private int savedSlot = -1;
     private int ownSlot = -1;
     private int ticksSinceAction = COUNTER_CAP;
@@ -50,8 +53,13 @@ public final class CrystalMacroModule  {
     private int pendingObsidianAge = COUNTER_CAP;
 
     public void tick(Minecraft client) {
-        Module current=ModuleManager.CRYSTAL_V3.isEnabled()?ModuleManager.CRYSTAL_V3:ModuleManager.CRYSTAL_MACRO;
-        if (current!=options) { if(active())stop(client); options=current; }
+        if(!options.isEnabled()){
+            if(engaged || waitForRelease || ownSlot!=-1)stop(client);
+            original.tick();
+            return;
+        }
+        if(original.active())original.stop();
+        Module current=options;
         if (current==ModuleManager.CRYSTAL_V3 && client.player!=null
                 && client.player.getHealth()+client.player.getAbsorptionAmount()<options.value("Minimum health")) {
             if (active()) stop(client);
@@ -133,6 +141,7 @@ public final class CrystalMacroModule  {
     }
 
     public void noteCrystalAttack(EndCrystal crystal) {
+        if (ModuleManager.CRYSTAL_MACRO.isEnabled()) { original.onAttack(crystal);return; }
         if (crystal.level().isClientSide()) {
             this.pendingBreakId = crystal.getId();
             this.pendingBreakAge = 0;
@@ -307,7 +316,7 @@ public final class CrystalMacroModule  {
             ? crystal : null;
     }
 
-    private static EndCrystal crystalOn(Minecraft client, BlockPos base) {
+    public static EndCrystal crystalOn(Minecraft client, BlockPos base) {
         for (Entity entity : client.level.entitiesForRendering()) {
             if (entity instanceof EndCrystal crystal && crystal.isAlive()
                 && crystal.blockPosition().equals(base.above())) {

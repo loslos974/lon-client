@@ -97,9 +97,21 @@ final class AuctionFlip {
         return total;
     }
 
+    // Adapted from Corz AutoAuctionFlipper.hasInventoryRoomFor. Confirm again if the deal changes.
+    private boolean hasInventoryRoomFor(Minecraft mc, Item item) {
+        var inventory=mc.player.getInventory();
+        for (int i=0;i<36;i++) {
+            ItemStack stack=inventory.getItem(i);
+            if(stack.isEmpty()) return true;
+            if(stack.is(item) && stack.getCount()<stack.getMaxStackSize()
+                    && ItemStack.isSameItemSameComponents(stack,item.getDefaultInstance()))return true;
+        }
+        return false;
+    }
+
     private void select(Minecraft mc) {
         if(!FLIP.isEnabled() || mc.player==null || mc.gameMode==null || menu!=mc.player.containerMenu ||
-                !menu.getCarried().isEmpty() || !same(offer,best())) {armed=null;return;}
+                !menu.getCarried().isEmpty() || !hasInventoryRoomFor(mc,wanted()) || !same(offer,best())) {armed=null;return;}
         if (!same(armed,offer) || age>expires) {
             armed=offer;expires=age+80;
             button.setMessage(Component.literal("Confirm slot "+(offer.index+1)+" · $"+offer.price+" · est +"+offer.gain));
@@ -117,6 +129,12 @@ final class AuctionFlip {
         var p=mc.player;
         if(menu!=null && (mc.screen==null || menu!=p.containerMenu)) {menu=null;button=null;armed=offer=null;}
         if(menu!=null && age%5==0) {
+            if(!hasInventoryRoomFor(mc,wanted())) {
+                button.active=false;
+                armed=offer=null;
+                button.setMessage(Component.literal("Make room in your inventory"));
+                return;
+            }
             offer=best();
             button.active=offer!=null && menu.getCarried().isEmpty();
             if(age>expires || !same(armed,offer)) {

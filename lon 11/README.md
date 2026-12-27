@@ -2,7 +2,68 @@
 
 A lightweight, client-only PvP edition of Lon for Minecraft 1.21.11. It uses Java 21, Fabric Loader 0.19.5 and [Fabric API 0.141.3+1.21.11](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.3%2B1.21.11/). The original 26.2 client remains available separately.
 
-## New in 1.1.0
+## Local 1.2.0 build
+
+Use `lon-11-1.2.0+1.21.11.jar` with Fabric API on 1.21.11. OpSec 1.1.7.1 and ViaFabricPlus 4.4.15 are nested inside Lon. Avoid installing separate copies of those mods. Keep the two original release archives in `vendor/` when rebuilding.
+
+### Building
+
+Press **Right Alt → Building → Autism Scaffold**. Select **Legit** to bridge from your steps, **Rage** for up to five blocks ahead, or **Telly** for jump bridging. Put solid blocks in the hotbar. A filter can limit placement to stone, planks or wool, or exclude glass. Leave **Switch back** on to restore the previous visible slot. Enable **Bridge HUD** to see the usable block count and low supply warning. The original **Movement → Scaffold**, Tower and Autism Scaffold are mutually exclusive.
+
+All new toggle modules start off. Assign actions and held modules a key in the module settings or Keyboard page. Bindings are saved per kit. Press **Edit HUD** to move Bridge HUD, Block Info, Material Counter, Compass and Portal Coordinates.
+
+| Building tools | How to use them |
+| --- | --- |
+| Vein Miner | Hold on exposed ore with a suitable tool. Stops at the scan limit, reach boundary or an obstructed block. |
+| Bed Defender | Aim at the bed with a solid block. Sneak and hold the bind to place against the bed. Repeat from another side for hidden faces. |
+| Tower | Center on a block, hold a full building block and jump. |
+| Auto Torch | Carry torches on the hotbar. Walk onto a dark floor with two clear cells above it. |
+| Block Refill | Keep extra matching stacks in your inventory. |
+| Block Picker | Press to select a matching block. Inventory swaps are optional. |
+| Ruler | Press at both corners. Sneak and press to clear the measurement. |
+| Light Overlay | Red crosses mark dark floors. They do not check every spawning condition. |
+| Break Indicators | Show your mining progress and nearby break events reported by the server. |
+| Break Delay, Safe Mine, Build Height | Tune the pause between breaks, protect your footing unless sneaking, or redirect a top-face click at the world ceiling. |
+| Block Info, Material Counter | Inspect a targeted block or count the blocks matching your selected item. |
+| Chunk Borders | Show the current chunk's boundary with optional corner posts. |
+| Crop Overlay, Auto Harvest | Green dots mark mature crops. Hold the harvest bind on a ripe crop with its matching seeds selected to replant in Survival. |
+
+### Utility
+
+| Utility tools | How to use them |
+| --- | --- |
+| Auto Fish | Cast manually, keep the rod selected and let the module reel and recast after bites. |
+| Auto Respawn | Choose a delay. Hardcore worlds are excluded. |
+| Auto Mount, Auto Shear, Auto Breed | Hold a bind while facing a boat or minecart empty-handed, or hold shears or food near compatible animals. |
+| Mending Assist | Hold the bind with XP bottles selected while looking down. Stops at the repair goal for worn and offhand Mending gear. |
+| Parkour, Fast Climb, No Jump Delay, Air Jump, Auto Surface | Jump at ledges, speed up ladder movement, remove landing cooldown, press jump again in the air or swim up on low air. Server movement rules may limit these. |
+| Mob ESP | Filter nearby labels by creature type, visibility and range. |
+| Time Changer, Weather Changer, FOV Lock | Change local sky time, precipitation and field of view. |
+| Compass, Portal Coordinates | Show heading and converted Overworld or Nether coordinates. |
+| Sound Radar, Projectile Warning, Falling Block Alert | Show incoming server sound events, predicted arrow and trident impacts, and falling blocks above you. Predictions are estimates. |
+| Auto Doors | Move forward while looking at a closed wooden door with both hands empty. |
+| Elytra Boost | Press while gliding to use a non-explosive hotbar rocket. |
+
+### Earlier features
+
+**Combat → Auto Mace V3** combines V1 predictive aiming with V2's visible weapon swaps. Put a mace and an axe in your hotbar for Stun Slam. Enabling V3 disables Auto Mace V1 and V2. Enable Auto aim and Silent Aim in V3 to keep your camera independent during predictive turns and Stun Slam. The standalone Silent Aim module can stay off. Hotbar changes remain visible.
+
+- Press Right Alt and open **Interface → HUD Layout → Style → Liquid Glass** for translucent panels, moving highlights and eased sliders.
+- Enable **Silent Aim → Show cone** to display the targeting field. Green indicates a lock. Wide cones are scaled to fit and labeled.
+- **Auto Mace** uses a live reach check and predicts motion on descent. Hold the mace and enable **Auto aim**. Adjust **Look ahead** and **Aim FOV** to tune tracking.
+- Select **Block Overlay → Renderer → Anubis** for a sliding outline with mining progress. The overlay uses Lon’s projection renderer.
+- **Anchor Macro** and **Crystal Macro** use the Anubis 1.21.11 sequences. Hold use with an anchor or a supported crystal setup. Anchor defaults to guarded placement. Check your settings before enabling. Slot changes are visible.
+
+## Previous 1.1.1 build
+
+See [the port notes](CORZ-PORT.md) for source attribution, limitations and review findings.
+
+- **Silent Aim** now locks a player and checks whether the selected aim ray intersects the target within melee reach. The default needs a weapon and a fully charged attack. Select **Silent Turn** for a separate camera, **Body** to follow the lock visibly, **Packet** to keep the local view or **Move Fix** to compensate directional input. Disable **Hit Target** for tracking alone.
+- **Auto Hit Crystal** can scan nearby crystals or wait for a melee hit. **Auto Spear** now has a one-shot mode. Pick a spear slot and assign a bind. **Anchor Macro V2** and **Auto Inventory Totem V2** can share a reserve totem slot.
+- **Pearl Catch V3** warns about incoming pearls. V2 still launches your own pearl and wind charge.
+- Open **Swing Animation V2** for Corz swing modes. Choose **Lon** to use the old Style, Angle and Travel sliders. **Trails V2** includes ribbons, lines and dots. **Target ESP** adds Target and Reticle textures.
+
+## Features introduced in 1.1.0
 
 Press **Right Alt** and **Ctrl+F** to search. Middle-click a module to bind it. Hotbar changes use the visible selected slot.
 
@@ -20,7 +81,7 @@ Press **Right Alt** and **Ctrl+F** to search. Middle-click a module to bind it. 
 - Turn on **Crystal Macro** and hold Use on a valid position with obsidian and crystals in the hotbar. Release to return when Switch back is on. Adjust break, placement and obsidian delays independently. Self-damage is an estimate.
 - Choose **Keyboard** for the 100%, 75% and 60% maps. Select a module and left-click a key to bind. Right-click a bound key to clear it. **Edit HUD** moves widgets. On the title screen, **Edit UI** moves menu buttons, then **Done** saves the layout.
 - Find **Waypoints**, **Restock** or **Net Timeline** in search and click Open. Tools share a sidebar. Turn on Storage Memory or Villager Notes before visiting a container or merchant to record it locally. Saved notes are separated by world and dimension under config/lon11-notes.
-- [Port coverage](PORT_STATUS.md) · [Keyboard](docs/keyboard.png) · [Title editor](docs/title-edit.png) · [Tools](docs/tools.png)
+- [Keyboard](docs/keyboard.png) · [Title editor](docs/title-edit.png) · [Tools](docs/tools.png)
 
 ## Start playing
 
@@ -28,7 +89,7 @@ Open **Lon Client** on the desktop. Choose **1.21.11** in Supported Versions or 
 
 - **Play local** starts Fabric 1.21.11 in this project's `run` directory. Choose **Account**, type a 3-16 character player name and press Enter. Select a saved name to switch. Names are saved in launcher/desktop/players.json and shared across both versions. The default is LonPlayer. Changing names can affect which player data Minecraft loads. Open the shortcuts below the version card to see your local worlds, mods, screenshots, activity and settings.
 - **Online play** requires a Minecraft account in a signed-in launcher. Lon manages local profiles only. The pack remains available separately.
-- To use an existing Fabric 1.21.11 instance, put [the mod JAR](https://github.com/loslos974/lon-client/releases/tag/v1.1.0-lon11) and Fabric API for 1.21.11 in that instance's `mods` folder. Keep a single copy of Lon. Play loads the matching release JAR from the Lon 11 project root. With no installed release it runs from source. The `run/mods` folder does not need another Lon JAR.
+- To use an existing Fabric 1.21.11 instance, put the installed mod JAR and Fabric API for 1.21.11 in that instance's `mods` folder. Keep a single copy of Lon. Play loads the matching release JAR from the Lon 11 project root. With no installed release it runs from source. The `run/mods` folder does not need another Lon JAR.
 
 The local and imported installations have separate settings and saves. The launcher's **Settings → Reduce motion** stops the background movement, sparks and button animations. Drag the top edge area to move the window. Press Escape to leave a launcher page.
 
@@ -61,7 +122,7 @@ All six additions start off. Use the search field in Right Alt to enable them.
 
 **Duel**, **Crystal** and **Mace** are independent saved profiles. Use the Keyboard map or Bind list to assign actions without a default key. Profiles, favorites, HUD positions and friends are in `config/lon11.properties` in the running instance. Friend records are shared between the three profiles. Enable **Interface → Animations** to adjust in-game motion.
 
-The source contains 177 entries across Combat, Items, Movement, Visuals, HUD and Interface. Automatic targeting and attacks start off. Switches use the actual selected hotbar slot. An action waits after switching, and manual selection takes priority over the automatic return. Crystal and anchor sequences use the block under your crosshair.
+The source contains 220 entries across Combat, Items, Movement, Visuals, HUD, Interface, Building and Utility. Automatic targeting and attacks start off. Switches use the actual selected hotbar slot. An action waits after switching, and manual selection takes priority over the automatic return. Crystal and anchor sequences use the block under your crosshair.
 
 ## HUD styles and Dynamic Island
 

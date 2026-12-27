@@ -33,7 +33,7 @@ public final class AutoInventoryTotemModule {
             return;
         }
         if (this.step == Step.IDLE) {
-            if (!client.player.getOffhandItem().isEmpty() || this.findTotem(client) < 0) {
+            if (client.player.getOffhandItem().isEmpty() ? this.findTotem(client)<0 : spareSource(client)<0) {
                 return;
             }
             if (client.screen == null) {
@@ -54,10 +54,20 @@ public final class AutoInventoryTotemModule {
         }
 
         if (this.step == Step.WAITING_TO_SWAP) {
+            if (options==ModuleManager.TOTEM_V2 && options.on("Clicks Only When Idle")
+                    && (client.options.keyUse.isDown() || client.options.keyAttack.isDown())) return;
             if (this.waitTicks-- > 0) {
                 return;
             }
             if (!client.player.getOffhandItem().isEmpty()) {
+                int source=spareSource(client);
+                if(source>=0) {
+                    client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId,source,
+                            options.value("Totem Slot")-1,ClickType.SWAP,client.player);
+                    this.step=Step.WAITING_FOR_SERVER;
+                    this.waitTicks=10;
+                    return;
+                }
                 this.finish(client);
                 return;
             }
@@ -80,6 +90,16 @@ public final class AutoInventoryTotemModule {
         } else if (this.waitTicks-- <= 0) {
             this.finish(client);
         }
+    }
+
+    private int spareSource(Minecraft client) {
+        if(options!=ModuleManager.TOTEM_V2 || !options.on("Reserve Slot"))return -1;
+        var bag=client.player.getInventory();
+        int slot=options.value("Totem Slot")-1;
+        // Keep the user's existing hotbar contents and the active hand intact.
+        if(!bag.getItem(slot).isEmpty() || bag.getSelectedSlot()==slot)return -1;
+        for(int i=9;i<36;i++)if(bag.getItem(i).is(Items.TOTEM_OF_UNDYING))return i;
+        return -1;
     }
 
     private int findTotem(Minecraft client) {

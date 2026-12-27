@@ -31,14 +31,20 @@ public final class LocalEffects {
     }
 
     private static boolean farm(Entity e) {
-        return FARM.on("Items") && (e instanceof ItemEntity || e instanceof ExperienceOrb)
-                || FARM.on("Animals") && e instanceof Animal && !e.hasCustomName() && !e.isPassenger() && !e.isVehicle();
+        // Adapted from Corz NoFarmLag.canBase, with Lon's distance policy kept separately.
+        if (e instanceof ItemEntity) return FARM.on("Items");
+        if (e instanceof ExperienceOrb) return FARM.on("XP Orbs");
+        if (e instanceof net.minecraft.world.entity.item.FallingBlockEntity) return FARM.on("Falling Blocks");
+        if (e instanceof net.minecraft.world.entity.item.PrimedTnt) return FARM.on("TNT");
+        return FARM.on("Animals") && e instanceof Animal && !e.hasCustomName() && !e.isPassenger() && !e.isVehicle();
     }
 
     public boolean hidden(Entity entity) {
         if(OPT_V2.isEnabled() && entity instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal
                 && crystals.getOrDefault(entity,-1)>entity.tickCount)return true;
-        if(!crowded || !FARM.isEnabled() || !farm(entity))return false;
+        if(!FARM.isEnabled() || !farm(entity))return false;
+        if(FARM.value("Mode")==1)return true;
+        if(!crowded)return false;
         var p=Minecraft.getInstance().player;
         int range=FARM.value("Distance");
         return p!=null && entity.distanceToSqr(p)>range*range;

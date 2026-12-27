@@ -9,4 +9,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface KeyMappingClickAccessor {
     @Accessor("clickCount")
     int lonClient$clickCount();
+    @Accessor("clickCount")
+    void lonClient$setClicks(int count);
 }

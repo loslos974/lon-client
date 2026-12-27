@@ -33,6 +33,20 @@ public final class LonGameCheck implements FabricClientGameTest {
     }
 
     @Override public void runTest(ClientGameTestContext ctx) {
+        check(ctx.computeOnClient(mc->{
+            var setting=SWING_V2.setting("Swing mode");
+            try {
+                for(int style=0;style<18;style++) {
+                    setting.set(style);
+                    for(var arm:net.minecraft.world.entity.HumanoidArm.values())for(int i=0;i<=16;i++) {
+                        var pose=new com.mojang.blaze3d.vertex.PoseStack();
+                        SwingStyles.render(pose,arm,i/16f);
+                        if(!pose.last().pose().isFinite())return false;
+                    }
+                }
+                return true;
+            } finally {setting.set(setting.initial);}
+        }),"18 Corz swing transforms on both hands");
         check(AuctionFlip.parse("Buy Now: $1,234.00")==1234 && AuctionFlip.parse("Cost: 250 coins")==250,
                 "auction whole coin prices");
         check(AuctionFlip.parse("Price: -1")==-1 && AuctionFlip.parse("Price: 22.50")==-1
@@ -87,6 +101,10 @@ public final class LonGameCheck implements FabricClientGameTest {
             ctx.waitForScreen(ClickGuiScreen.class);
             ctx.waitTicks(15);
             ctx.takeScreenshot("clickgui");
+            ctx.runOnClient(mc->HUD_STYLE.setting("Style").set(3));
+            ctx.waitTicks(8);
+            ctx.takeScreenshot("glass-menu");
+            ctx.runOnClient(mc->HUD_STYLE.setting("Style").set(0));
             input.resizeWindow(960, 540);
             ctx.waitTicks(12);
             ctx.takeScreenshot("compact");
@@ -240,8 +258,20 @@ public final class LonGameCheck implements FabricClientGameTest {
             ctx.runOnClient(mc->{AUTO_TOTEM.setEnabled(false);AUTO_SPRINT.setEnabled(false);AUTO_POT.setEnabled(false);INVENTORY_TOTEM.setEnabled(true);});
             ctx.waitTicks(20);
             check(ctx.computeOnClient(mc->mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)&&mc.screen==null),"inventory totem refill");
+            server.runCommand("item replace entity @p hotbar.8 with minecraft:air");
+            server.runCommand("item replace entity @p inventory.6 with minecraft:totem_of_undying");
             ctx.runOnClient(mc->{
                 INVENTORY_TOTEM.setEnabled(false);
+                TOTEM_V2.setting("Reserve Slot").set(1);
+                TOTEM_V2.setting("Health").set(40);
+                TOTEM_V2.setEnabled(true);
+            });
+            ctx.waitTicks(20);
+            check(ctx.computeOnClient(mc->mc.player.getInventory().getItem(8).is(Items.TOTEM_OF_UNDYING)
+                    && mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) && mc.screen==null),"reserve totem in empty hotbar slot");
+            ctx.runOnClient(mc->{
+                TOTEM_V2.setEnabled(false);
+                TOTEM_V2.settings.forEach(s->s.set(s.initial));
                 var enemy=new net.minecraft.client.player.RemotePlayer(mc.level,new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Practice"));
                 enemy.setId(900003);
                 enemy.setPos(mc.player.getX(),mc.player.getY(),mc.player.getZ()+2.6);
@@ -253,6 +283,46 @@ public final class LonGameCheck implements FabricClientGameTest {
             check(ctx.computeOnClient(mc->mc.player.getYRot()>14),"aim v2 idle");
             for(int i=0;i<10;i++){ctx.runOnClient(mc->ExampleModClient.instance.combat.follow.noteMouseInput(1,0));ctx.waitTicks(1);}
             check(ctx.computeOnClient(mc->mc.player.getYRot()<14),"aim v2 follows active mouse");
+            ctx.runOnClient(mc->{
+                AIM_V2.setEnabled(false);
+                mc.player.setYRot(22); mc.player.setXRot(0);
+                SILENT_AIM.setting("Weapons only").set(0);
+                SILENT_AIM.setEnabled(true);
+            });
+            ctx.waitTicks(8);
+            check(ctx.computeOnClient(mc->ExampleModClient.instance.silent.camera()
+                    && Math.abs(mc.player.getYRot())<2
+                    && Math.abs(mc.gameRenderer.getMainCamera().yRot()-22)<2),"silent turn keeps the view independent");
+            ctx.takeScreenshot("silent-cone");
+            ctx.runOnClient(mc->SILENT_AIM.setting("Rotation").set(2));
+            ctx.waitTicks(8);
+            check(ctx.computeOnClient(mc->Math.abs(mc.player.getYRot()-22)<2
+                    && Math.abs(ExampleModClient.instance.silent.sendYaw(22))<2),"packet mode releases camera and tracks target");
+            check(ctx.computeOnClient(mc->{
+                SILENT_AIM.setting("Hit Target").set(0);
+                if(ExampleModClient.instance.silent.attack(mc))return false;
+                SILENT_AIM.setting("Hit Target").set(1);
+                SILENT_AIM.setting("Ready only").set(0);
+                return ExampleModClient.instance.silent.attack(mc);
+            }),"locked hit respects the switch and reaches the practice target");
+            ctx.runOnClient(mc->{
+                SILENT_AIM.setting("Rotation").set(3);
+                SILENT_AIM.setting("FOV").set(160);
+                mc.player.setYRot(64);
+            });
+            ctx.waitTicks(9);
+            check(ctx.computeOnClient(mc->{
+                var raw=new net.minecraft.world.entity.player.Input(true,false,false,false,false,false,false);
+                var corrected=ExampleModClient.instance.silent.movement(raw);
+                return corrected.right() && Math.abs(mc.player.getYRot()-64)<2;
+            }),"move fix preserves camera-relative forward movement");
+            ctx.runOnClient(mc->SILENT_AIM.setting("Rotation").set(1));
+            ctx.waitTicks(9);
+            check(ctx.computeOnClient(mc->Math.abs(mc.player.getYRot())<2 && !ExampleModClient.instance.silent.camera()),"body rotation");
+            ctx.runOnClient(mc->SILENT_AIM.setting("Activation").set(1));
+            ctx.waitTicks(3);
+            check(ctx.computeOnClient(mc->!ExampleModClient.instance.silent.locked()),"on-click idle unlock");
+            ctx.runOnClient(mc->{SILENT_AIM.setEnabled(false);SILENT_AIM.settings.forEach(s->s.set(s.initial));});
             ctx.runOnClient(mc->{mc.level.removeEntity(900003,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);AIM_V2.setEnabled(false);});
             server.runCommand("difficulty normal");
             server.runCommand("execute at @p run summon minecraft:husk ~ ~ ~2.4 {NoAI:1b,Silent:1b}");
@@ -281,19 +351,27 @@ public final class LonGameCheck implements FabricClientGameTest {
             }
             input.releaseMouse(1);ctx.waitTicks(4);
             check(base,"held crystal auto obsidian");
-            check(placed && broken,"held crystal place and break");
+            check(placed,"held crystal placement");
+            check(broken,"held crystal break");
             check(ctx.computeOnClient(mc->mc.player.getInventory().getSelectedSlot()==0),"crystal release returns weapon");
             ctx.runOnClient(mc->{
                 CRYSTAL_MACRO.setEnabled(false);
                 for (var module:java.util.List.of(APPLE,CPS_TEST,STAFF,VANISH,STORAGE,FINDER,TRAILS_V2,ATMOSPHERIC,SWING_V2,FARM,PERFORMANCE,NO_RENDER,BLOCK_OVERLAY,BLOCKS_ESP,ITEM_ESP,STEP))
                     module.setEnabled(true);
                 BLOCKS_ESP.setting("Block").set(2);
+                FINDER.setting("Beam").set(1);
+                FINDER.setting("Tracers").set(1);
+                BLOCK_OVERLAY.setting("Color").set(2);
+                HUD_STYLE.setting("Style").set(3);
+                TRAILS_V2.setting("Mode").set(1);
+                ATMOSPHERIC.setting("Effect").set(3);
             });
             server.runCommand("setblock 42 -60 44 minecraft:chest");
             server.runCommand("setblock 39 -60 45 minecraft:spawner");
             ctx.waitTicks(25);
             check(ctx.computeOnClient(mc->mc.player.maxUpStep()>=1),"step height");
             ctx.takeScreenshot("extended-hud");
+            ctx.runOnClient(mc->HUD_STYLE.setting("Style").set(0));
             ctx.runOnClient(mc->FREECAM.setEnabled(true));ctx.waitTicks(5);
             check(ctx.computeOnClient(mc->ExampleModClient.instance.view.flying && !mc.options.getCameraType().isFirstPerson()),"free camera engaged");
             ctx.runOnClient(mc->FREECAM.setEnabled(false));ctx.waitTicks(4);
@@ -337,11 +415,65 @@ public final class LonGameCheck implements FabricClientGameTest {
             input.releaseKey(GLFW.GLFW_KEY_I);
             check(ctx.computeOnClient(mc->mc.level.getBlockState(cell).isAir() && mc.player.getInventory().getSelectedSlot()==6),
                     "area miner clears target without changing slots");
+            server.runCommand("item replace entity @p hotbar.7 with minecraft:diamond_spear");
+            ctx.waitTicks(5);
+            ctx.runOnClient(mc->{
+                AUTO_SPEAR.setting("Spear Slot").set(8);
+                AUTO_SPEAR.setting("Mode").set(1);
+                AUTO_SPEAR.setEnabled(true);
+            });
+            boolean spear=false;
+            for(int i=0;i<10;i++) {
+                ctx.waitTicks(1);
+                spear|=ctx.computeOnClient(mc->mc.player.getInventory().getSelectedSlot()==7);
+            }
+            check(spear && ctx.computeOnClient(mc->!AUTO_SPEAR.isEnabled() && mc.player.getInventory().getSelectedSlot()==6),
+                    "one-shot spear selects visibly and returns");
             ctx.runOnClient(mc->ExampleModClient.instance.notes.open(TIMELINE));
             ctx.waitTicks(8);
             check(ctx.computeOnClient(mc->mc.screen instanceof NotebookScreen),"timeline opens");
             ctx.takeScreenshot("tools");
             ctx.runOnClient(mc->{mc.setScreen(null);ExampleModClient.instance.config.resetKit();});
+            server.runCommand("gamemode creative @p");
+            server.runCommand("tp @p 60.5 -60 60.5 0 40");
+            server.runCommand("item replace entity @p hotbar.0 with minecraft:respawn_anchor 8");
+            server.runCommand("item replace entity @p hotbar.1 with minecraft:glowstone 8");
+            server.runCommand("item replace entity @p hotbar.2 with minecraft:diamond_sword");
+            server.runCommand("item replace entity @p weapon.offhand with minecraft:air");
+            ctx.waitTicks(10);
+            ctx.runOnClient(mc->{mc.player.getInventory().setSelectedSlot(0);ANCHOR_MACRO.setting("Safe anchor").set(0);ANCHOR_MACRO.setEnabled(true);});
+            input.holdMouse(1);
+            boolean charged=false,detonated=false;
+            for(int i=0;i<35;i++){
+                ctx.waitTicks(1);
+                int anchorCharge=ctx.computeOnClient(mc->{
+                    var block=mc.level.getBlockState(new net.minecraft.core.BlockPos(60,-60,62));
+                    return block.is(net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR)
+                        ?block.getValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE):-1;
+                });
+                if(charged && anchorCharge<0){detonated=true;break;}
+                charged|=anchorCharge>0;
+            }
+            input.releaseMouse(1);ctx.waitTicks(5);
+            check(charged,"anchor charge");
+            check(detonated,"anchor detonation");
+            check(ctx.computeOnClient(mc->mc.player.getInventory().getSelectedSlot()==0),"anchor return");
+            ctx.runOnClient(mc->ANCHOR_MACRO.setEnabled(false));
+            server.runCommand("tp @p 80.5 -60 80.5 0 0");
+            server.runCommand("item replace entity @p hotbar.0 with minecraft:mace");
+            server.runCommand("summon minecraft:husk 80.5 -60 82.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b}");
+            server.runCommand("gamemode survival @p");
+            ctx.waitTicks(12);
+            ctx.runOnClient(mc->{AUTO_MACE.setting("Hostile mobs").set(1); AUTO_MACE.setEnabled(true);});
+            server.runCommand("tp @p 80.5 -54 80.5 18 52");
+            boolean smashed=false;
+            for(int i=0;i<31 && !smashed;i++){
+                ctx.waitTicks(1);
+                smashed=ctx.computeOnClient(mc->mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
+                    mc.player.getBoundingBox().inflate(10)).stream().anyMatch(h->h.hurtTime>0 || h.isDeadOrDying()));
+            }
+            check(smashed,"mace V1 off-center descent");
+            ctx.runOnClient(mc->AUTO_MACE.setEnabled(false));
         }
         System.out.println("LON 11 GAME TEST PASSED");
     }

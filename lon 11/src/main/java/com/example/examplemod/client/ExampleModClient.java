@@ -38,6 +38,10 @@ public final class ExampleModClient implements ClientModInitializer {
     public final SiteWork site=new SiteWork();
     public final LocalEffects effects=new LocalEffects();
     public final DuelControl duel=new DuelControl(this);
+    public final com.example.examplemod.client.module.anubis.SingleAnchorMacroModule anchor=
+            new com.example.examplemod.client.module.anubis.SingleAnchorMacroModule();
+    public final SilentAim silent=new SilentAim(this);
+    private final PearlWarning incoming=new PearlWarning();
     public final Combat combat = new Combat(config);
     public final InventoryTools inventory = new InventoryTools(this);
     public final HandActions hands = new HandActions(this);
@@ -116,9 +120,11 @@ public final class ExampleModClient implements ClientModInitializer {
     }
 
     public boolean handsAvailable() {
-        return !view.detached && !hands.busy() && !crystal.active() && !trap.active() && !invTotem.wantsHotbar();
+        return !anchor.active() && !view.detached && !hands.busy() && !crystal.active() && !trap.active() && !invTotem.wantsHotbar();
     }
 
+    private final Toolbelt tools=new Toolbelt();
+    public final FieldDisplay field=new FieldDisplay();
     private void tick(Minecraft mc) {
         if (lastPlayer != mc.player || lastLevel != mc.level) {
             reset();
@@ -126,6 +132,9 @@ public final class ExampleModClient implements ClientModInitializer {
             lastLevel = mc.level;
         }
         effects.tick(mc);
+        tools.observe(mc);
+        field.tick(mc);
+        incoming.tick(mc);
         auctions.tick(mc);
         while (menuKey.consumeClick()) {
             if (mc.screen == null && mc.level != null && mc.player != null) mc.setScreen(new ClickGuiScreen(this));
@@ -152,6 +161,7 @@ public final class ExampleModClient implements ClientModInitializer {
         }
         Arrays.fill(pressed, false);
         notes.tick(mc);
+        if(requested==RULER){field.measure(mc);requested=null;}
         if(requested!=null && Notebook.tool(requested)) {
             notes.open(requested);
             requested=null;canPlay=false;
@@ -169,7 +179,22 @@ public final class ExampleModClient implements ClientModInitializer {
             canPlay=playing(mc) && !view.detached;
         }
         boolean arranging=inventory.kitTick(mc,handsAvailable() && !MaceActions.busy());
+        boolean working=AREA.isActive() || BUILDER.isActive() || VEIN.isActive() || BED_DEFEND.isActive();
+        if(tools.act(mc,requested,canPlay && !arranging && handsAvailable() && !MaceActions.busy() && !site.mining(),working)){
+            if(Bridge.active())Bridge.clear();
+            silent.reset();combat.suspend();return;
+        }
+        if(requested==PICK_BLOCK)requested=null;
+        if(Bridge.tick(mc,canPlay && !view.detached && requested==null && !arranging && handsAvailable()
+                && !MaceActions.busy() && !working && !site.mining())){
+            silent.reset();
+            combat.suspend();
+            return;
+        }
+        if (!canPlay || requested!=null || arranging || working) silent.reset();
+        else silent.update(mc,false);
         if (!canPlay) {
+            if(anchor.active())anchor.cancel();
             site.reset(mc);
             MaceActions.tick(mc, !arranging && handsAvailable() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
             if (mc.player != null) { mining.tick(mc,false); trap.restore(mc); }
@@ -178,11 +203,17 @@ public final class ExampleModClient implements ClientModInitializer {
             combat.suspend();
             return;
         }
+        if (!ANCHOR_MACRO.isEnabled() && anchor.active())anchor.cancel();
+        if (ANCHOR_MACRO.isEnabled() && (anchor.active() || requested==null && handsAvailable() && !MaceActions.busy())) {
+            boolean running=anchor.active();
+            anchor.tickMacro();
+            if(running || anchor.active()){silent.endMaceTurn();combat.suspend();return;}
+        }
         if (requested==DIVE_BOMB) {
             MaceActions.requestDive();
             requested=null;
         }
-        if (site.tick(mc,requested==null && handsAvailable() && !MaceActions.busy() && !mc.player.isUsingItem() && !mc.options.keyUse.isDown())) {combat.suspend();return;}
+        if (site.tick(mc,requested==null && handsAvailable() && !MaceActions.busy() && !mc.player.isUsingItem() && !mc.options.keyUse.isDown())) {silent.endMaceTurn();combat.suspend();return;}
         if (MaceActions.tick(mc, requested==null && handsAvailable())) {
             combat.suspend();
             return;
@@ -200,11 +231,13 @@ public final class ExampleModClient implements ClientModInitializer {
         boolean active = playing(mc) && !view.detached;
         if (active) hands.frame(mc);
         duel.frame(mc);
-        combat.frame(mc, active && !duel.tracking(mc) && !MaceActions.busy() && !trap.active() && !hands.busy() && !crystal.active());
+        combat.frame(mc, active && !Bridge.active() && !silent.locked() && !duel.tracking(mc) && !trap.active() && !hands.busy() && !crystal.active());
     }
     private void reset() {
+        tools.clear();field.clear();
         site.reset(Minecraft.getInstance());
-        duel.reset();effects.reset();auctions.reset();
+        Bridge.clear();anchor.clear();silent.reset();duel.reset();effects.reset();auctions.reset();
+        incoming.reset();
         MaceActions.reset(); fights.reset();
         notes.reset(); view.clear(); flight.restore();
         mining.clear(); trap.clear();

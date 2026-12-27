@@ -37,9 +37,43 @@ public final class Canvas {
     public void discardSince(int start) { if(start>=0 && start<=count)count=start; }
     private int theme;
     public void theme(int style) { theme=style; }
+    public boolean glass(){return theme==3;}
+    public void lens(float x,float y,float w,float h,float radius) {
+        if(w<5 || h<5)return;
+        float r=Math.min(radius,Math.min(w,h)*.5f);
+        round(x,y,w,h,r,0x20d2f1ff);
+        float span=Math.max(1,w-r*2);
+        fill(x+r,y,span,1,0x89ffffff);
+        fill(x+r,y+h-1,span,1,0x486fcfff);
+        if(h>2*r) {
+            gradient(x,y+r,1,h-2*r,0x84ffffff,0x14caefff);
+            gradient(x+w-1,y+r,1,h-2*r,0x17ddffff,0x619fe4ff);
+        }
+        for(int k=0;k<4;k++){
+            float cx=(k==0 || k==3)?x+w-r:x+r,cy=k<2?y+h-r:y+r;
+            for(int i=0;i<6;i++){
+                double a=(k+i/6d)*Math.PI*.5,b=a+Math.PI/12;
+                line(cx+r*(float)Math.cos(a),cy+r*(float)Math.sin(a),cx+r*(float)Math.cos(b),cy+r*(float)Math.sin(b),
+                    1,k==2?0x95ffffff:k==0?0x527ecfff:0x39ffffff);
+            }
+        }
+        if(span>4)gradient(x+r,y+1,span,Math.min(32,h*.45f),0x17ffffff,0x00ffffff);
+    }
     private int ink(int color) {
         if(theme==0)return color;
         int rgb=color&0xffffff;
+        if(glass()){
+            int opacity=color>>>24;
+            return switch(rgb) {
+                case 0x10141c,0x0b101a -> (opacity*77/100<<24)|0x0b1c33;
+                case 0x141923,0x1a202c,0x253243 -> (opacity*46/100<<24)|0x294364;
+                case 0x242d3b,0x333e4c,0x384051 -> (opacity*42/100<<24)|0x739abc;
+                case 0x2a3242 -> (opacity*26/100<<24)|0xd1edff;
+                case 0x8b99af,0x66738a -> (opacity<<24)|0xb0cbe3;
+                case 0xb1bdcf -> (opacity<<24)|0xd4e7fa;
+                default -> color;
+            };
+        }
         int tinted=switch(rgb) {
             case 0x10141c,0x0b101a -> theme==1?0x06100c:0xf8f9fb;
             case 0x141923,0x1a202c,0x253243 -> theme==1?0x0b2117:0xe4edff;
@@ -123,6 +157,10 @@ public final class Canvas {
         float c = (float) Math.cos(radians) * size / 2, s = (float) Math.sin(radians) * size / 2;
         push(cx - c + s, cy - s - c, cx - c - s, cy - s + c, cx + c - s, cy + s + c, cx + c + s, cy + s - c,
             r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), color, color);
+    }
+    public void face(float x0,float y0,float x1,float y1,float x2,float y2,float x3,float y3,int color) {
+        var r=atlas.solid;
+        push(x0,y0,x1,y1,x2,y2,x3,y3,r.x()+1,r.y()+1,r.x()+3,r.y()+3,color,color);
     }
     public void line(float x0, float y0, float x1, float y1, float width, int color) {
         float length = (float) Math.hypot(x1 - x0, y1 - y0);

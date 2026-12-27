@@ -62,8 +62,10 @@ public final class Atlas {
         for (Icon icon : Icon.values()) {
             Region r = allocate(48, 48);
             Graphics2D child = (Graphics2D) g.create(r.x, r.y, 48, 48);
-            child.scale(2, 2);
-            icon.paint(child);
+            if (!paintResource(child, icon)) {
+                child.scale(2, 2);
+                icon.paint(child);
+            }
             child.dispose();
             icons.put(icon, r);
         }
@@ -79,6 +81,63 @@ public final class Atlas {
             }
         }
         g.dispose();
+    }
+
+    int importedIcons;
+    private boolean paintResource(Graphics2D target, Icon icon) {
+        String file = switch (icon) {
+            case SWORD -> "combat";
+            case MOVE -> "movement";
+            case EYE -> "visual";
+            case HUD -> "configs";
+            case BOX -> "misc";
+            case GEAR -> "settings";
+            case STAR -> "star";
+            case KEY -> "bind";
+            case PERSON -> "socials";
+            case SEARCH -> "search";
+            case CLOSE -> "cross";
+            case CHECK -> "check";
+            case NETWORK -> "network";
+            case TARGET_MARK -> "target";
+            case AIM_MARK -> "aimbot";
+            case BLOOM -> "bloom";
+            default -> null;
+        };
+        if (file == null) return false;
+        try (InputStream stream = Atlas.class.getResourceAsStream("/assets/lon/corz/" + file + ".png")) {
+            if (stream == null) return false;
+            var image = javax.imageio.ImageIO.read(stream);
+            if (image == null || image.getWidth() > 1024 || image.getWidth() != image.getHeight()) return false;
+            while (image.getWidth() > 96) {
+                int size = image.getWidth() / 2;
+                var half = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+                var down = half.createGraphics();
+                down.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                down.drawImage(image, 0, 0, size, size, null);
+                down.dispose();
+                image = half;
+            }
+            if (icon == Icon.CLOSE) {
+                // The white cross sits on an opaque red disc. Use only its white strokes for tinting.
+                for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++) {
+                    int argb=image.getRGB(x,y);
+                    int white=Math.min(argb&255,(argb>>>8)&255);
+                    int coverage=Math.clamp((white-120)*2,0,255)*(argb>>>24)/255;
+                    image.setRGB(x,y,(coverage<<24)|0xffffff);
+                }
+            }
+            target.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            target.drawImage(image, 0, 0, 48, 48, null);
+            target.setComposite(java.awt.AlphaComposite.SrcIn);
+            target.setColor(Color.WHITE);
+            target.fillRect(0, 0, 48, 48);
+            importedIcons++;
+            return true;
+        } catch (java.io.IOException e) {
+            LoggerFactory.getLogger("Lon 11").warn("Using vector fallback for {}", file, e);
+            return false;
+        }
     }
 
     private Font font(String name, int fallback) {

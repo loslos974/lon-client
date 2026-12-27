@@ -9,6 +9,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Camera.class)
 abstract class CameraClipMixin {
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method="setup",
+        at=@At(value="INVOKE",target="Lnet/minecraft/world/entity/Entity;getViewYRot(F)F"))
+    private float lon11$cameraYaw(net.minecraft.world.entity.Entity entity,float partial,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Float> original) {
+        var lon=com.example.examplemod.client.ExampleModClient.instance;
+        return lon!=null && entity==net.minecraft.client.Minecraft.getInstance().player && lon.silent.camera()
+                ? lon.silent.cameraYaw(partial) : original.call(entity,partial);
+    }
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method="setup",
+        at=@At(value="INVOKE",target="Lnet/minecraft/world/entity/Entity;getViewXRot(F)F"))
+    private float lon11$cameraPitch(net.minecraft.world.entity.Entity entity,float partial,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Float> original) {
+        var lon=com.example.examplemod.client.ExampleModClient.instance;
+        return lon!=null && entity==net.minecraft.client.Minecraft.getInstance().player && lon.silent.camera()
+                ? lon.silent.cameraPitch(partial) : original.call(entity,partial);
+    }
     @org.spongepowered.asm.mixin.Shadow protected abstract void setRotation(float yaw,float pitch);
     @org.spongepowered.asm.mixin.Shadow protected abstract void setPosition(net.minecraft.world.phys.Vec3 pos);
     @org.spongepowered.asm.mixin.Shadow protected abstract void move(float forward,float up,float left);

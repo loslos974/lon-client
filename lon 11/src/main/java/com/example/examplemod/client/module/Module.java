@@ -8,7 +8,8 @@ import java.util.Locale;
 /** Lon's toggle, favorite and key binding model. Held binds never latch on focus loss. */
 public final class Module {
     public enum Category {
-        COMBAT("Combat"), KIT("Items"), MOVEMENT("Movement"), VISUAL("Visuals"), HUD("HUD"), SETTINGS("Interface");
+        COMBAT("Combat"), KIT("Items"), MOVEMENT("Movement"), VISUAL("Visuals"), HUD("HUD"), SETTINGS("Interface"),
+        BUILDING("Building"), UTILITY("Utility");
         public final String title;
         Category(String title) { this.title = title; }
     }

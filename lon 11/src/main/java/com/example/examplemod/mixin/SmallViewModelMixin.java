@@ -16,12 +16,18 @@ import static com.example.examplemod.client.module.ModuleManager.*;
 
 @Mixin(ItemInHandRenderer.class)
 abstract class SmallViewModelMixin {
+    @Inject(method="applyItemArmAttackTransform",at=@At("HEAD"),cancellable=true)
+    private void lon11$swing(PoseStack poses,net.minecraft.world.entity.HumanoidArm arm,float progress,CallbackInfo ci) {
+        if (!SWING_V2.isEnabled() || SWING_V2.value("Swing mode")==18) return;
+        com.example.examplemod.client.SwingStyles.render(poses,arm,progress);
+        ci.cancel();
+    }
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void lon11$scale(LivingEntity entity, ItemStack stack, ItemDisplayContext view, PoseStack poses,
                               SubmitNodeCollector collector, int light, CallbackInfo ci) {
         poses.pushPose();
         if (view != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && view != ItemDisplayContext.FIRST_PERSON_LEFT_HAND) return;
-        if ((SWING.isEnabled() || SWING_V2.isEnabled()) && entity.swinging && !entity.isUsingItem()) {
+        if ((SWING.isEnabled() || SWING_V2.isEnabled() && SWING_V2.value("Swing mode")==18) && entity.swinging && !entity.isUsingItem()) {
             boolean right=view==ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
             boolean main=right==(entity.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT);
             if (main==(entity.swingingArm==net.minecraft.world.InteractionHand.MAIN_HAND)) {

@@ -42,12 +42,12 @@ abstract class ClientMixin {
         var lon = ExampleModClient.instance;
         if (lon != null && (lon.view.detached || lon.hands.capturesAttack()
                 || com.example.examplemod.client.module.MaceActions.intercept(Minecraft.getInstance())
-                || lon.duel.redirect(Minecraft.getInstance()))) ci.setReturnValue(false);
+                || lon.silent.attack(Minecraft.getInstance()))) ci.setReturnValue(false);
     }
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void lon11$use(CallbackInfo ci) {
         var lon = ExampleModClient.instance;
-        if (lon != null && (lon.view.detached || lon.hands.capturesUse())) ci.cancel();
+        if (lon != null && (lon.view.detached || lon.anchor.active() || lon.hands.capturesUse())) ci.cancel();
     }
     @Inject(method = "shouldEntityAppearGlowing", at = @At("RETURN"), cancellable = true)
     private void lon11$outline(Entity entity, CallbackInfoReturnable<Boolean> ci) {

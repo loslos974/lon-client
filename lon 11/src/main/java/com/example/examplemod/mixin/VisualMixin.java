@@ -18,6 +18,8 @@ abstract class VisualMixin {
     @ModifyReturnValue(method = "getFov", at = @At("RETURN"))
     private float lon11$zoom(float fov, Camera camera, float partial, boolean world) {
         var lon = ExampleModClient.instance;
+        var lock=com.example.examplemod.client.module.ModuleManager.LOCK_FOV;
+        if(world && lock.isEnabled())fov=lock.value("FOV");
         return world && lon != null ? fov / lon.combat.zoom() : fov;
     }
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)

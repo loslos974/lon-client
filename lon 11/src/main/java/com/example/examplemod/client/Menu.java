@@ -21,9 +21,9 @@ import static com.example.examplemod.client.render.Style.*;
 /** Layout, hit testing and input for the ClickGUI. All positions are in the same scaled space. */
 public final class Menu {
     public static final int WIDTH = 952, HEIGHT = 586;
-    private static final String[] TABS = {"Combat", "Items", "Movement", "Visuals", "HUD", "Interface", "Favorites", "Keyboard", "Friends"};
-    private static final Icon[] ICONS = {Icon.SWORD, Icon.BOX, Icon.MOVE, Icon.EYE, Icon.HUD, Icon.GEAR, Icon.STAR, Icon.KEY, Icon.PERSON};
-    private static final int FAV = 6, BINDS = 7, FRIENDS = 8;
+    private static final String[] TABS = {"Combat", "Items", "Movement", "Visuals", "HUD", "Interface", "Building", "Utility", "Favorites", "Keyboard", "Friends"};
+    private static final Icon[] ICONS = {Icon.SWORD, Icon.BOX, Icon.MOVE, Icon.EYE, Icon.HUD, Icon.GEAR, Icon.EDIT, Icon.BOLT, Icon.STAR, Icon.KEY, Icon.PERSON};
+    private static final int FAV = 8, BINDS = 9, FRIENDS = 10;
     private final ClientProfiles config;
     private final Runnable openEditor, close;
     private final List<Hit> hits = new ArrayList<>();
@@ -58,7 +58,7 @@ public final class Menu {
         selectionY = tabY(0);
     }
 
-    private static float tabY(int i) { return 103 + 40 * i + (i >= FAV ? 45 : 0); }
+    private static float tabY(int i) { return 92 + 35 * i + (i >= FAV ? 34 : 0); }
     private boolean inside(float l, float t, float w, float h) { return mx >= l && my >= t && mx < l + w && my < t + h; }
     private boolean hit(float l, float t, float w, float h, IntConsumer action) {
         hits.add(new Hit(l, t, w, h, action));
@@ -111,10 +111,15 @@ public final class Menu {
         mx = mouseX; my = mouseY;
         filter();
         c.opacity(open);
-        c.fill(0, 0, c.width, c.height, 0x6b030610);
-        c.shadow(x, y + 11, WIDTH, HEIGHT, 42, 0xb6000000);
-        c.round(x - 1, y - 1, WIDTH + 2, HEIGHT + 2, 21, 0xff384051);
+        c.fill(0, 0, c.width, c.height, c.glass()?0x4206233b:0x6b030610);
+        c.shadow(x, y + 11, WIDTH, HEIGHT, 42, c.glass()?0x5600142d:0xb6000000);
+        if(!c.glass())c.round(x - 1, y - 1, WIDTH + 2, HEIGHT + 2, 21, 0xff384051);
         c.round(x, y, WIDTH, HEIGHT, 20, BASE);
+        if(c.glass()){
+            float spot=animate("glass-x",Math.clamp(mouseX-x,120f,WIDTH-120f));
+            c.rotated(Icon.BLOOM,x+spot,y+116,370,0,0x4674ceff);
+            c.rotated(Icon.BLOOM,x+WIDTH-spot,y+HEIGHT-120,330,0,0x324c83fd);
+        }
         c.round(x, y, 181, HEIGHT, 20, RAIL);
         c.fill(x + 152, y, 30, HEIGHT, RAIL);
         c.fill(x + 182, y, 1, HEIGHT, EDGE);
@@ -152,8 +157,8 @@ public final class Menu {
 
     private void navigation(Canvas c) {
         logo(c, x + 24, y + 40, 26, accent);
-        c.text("MODULES", x + 25, y + 85, 11, MUTED, true);
-        c.text("LIBRARY", x + 25, y + 370, 11, MUTED, true);
+        c.text("MODULES", x + 25, y + 76, 11, MUTED, true);
+        c.text("LIBRARY", x + 25, y + 389, 11, MUTED, true);
         selectionY = damp(selectionY, tabY(page), dt, .07f);
         if (search.isBlank()) c.round(x + 12, y + selectionY, 158, 35, 9, lerpArgb(RAIL, accent, .13f));
         for (int i = 0; i < TABS.length; i++) {
@@ -350,6 +355,7 @@ public final class Menu {
     private void drawInspector(Canvas c, float open) {
         float l = x + 556, t = y + 95, w = 374, h = 425;
         c.round(l, t, w, h, 14, RAIL);
+        if(c.glass())c.lens(l,t,w,h,14);
         if (selected == null) {
             c.center("Select a module to edit", l + w / 2, t + h / 2, 15, MUTED, false);
             return;
@@ -430,6 +436,21 @@ public final class Menu {
                         if (b == 1) { s.set(s.initial); config.changed(); }
                         else { drag = s; sliderStart = sx; sliderWidth = sw; drag(mx, my); }
                     });
+                    if(c.glass()){
+                        float part=damp(motion.getOrDefault(s,s.fraction()),s.fraction(),dt,drag==s?.028f:.065f);
+                        motion.put(s,part);
+                        float thumb=sx+sw*part;
+                        float stretch=drag==s?Math.min(8,Math.abs(s.fraction()-part)*sw*.45f):0;
+                        c.round(sx,cy+17,sw,6,3,0x5f98acc8);
+                        c.round(sx,cy+17,sw*part,6,3,0xff39b9ff);
+                        c.round(sx,cy+17,sw*part,2,1,0x9ed8faff);
+                        c.shadow(thumb-11-stretch,cy+13,22+stretch*2,17,8,0x80001533);
+                        c.round(thumb-11-stretch,cy+12,22+stretch*2,16,8,0xe2e9f8ff);
+                        c.round(thumb-8-stretch,cy+13,16+stretch*2,5,3,0xc9ffffff);
+                        c.round(thumb-6,cy+25,12,1,1,0x977ac6ff);
+                        ty+=59;
+                        continue;
+                    }
                     float part = drag == s ? s.fraction() : animate(s, s.fraction());
                     if (drag == s) motion.put(s, part);
                     c.round(sx, cy + 18, sw, 4, 2, EDGE);

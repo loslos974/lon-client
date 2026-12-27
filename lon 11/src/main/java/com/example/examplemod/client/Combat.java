@@ -176,6 +176,7 @@ public final class Combat {
     public void frame(Minecraft mc, boolean canAim) {
         float dt = clock.tick();
         com.example.examplemod.client.module.MaceActions.frame(mc,canAim,dt);
+        canAim &= !com.example.examplemod.client.module.MaceActions.busy();
         float targetZoom = ZOOM.isActive() && mc.screen == null ? ZOOM.value("Magnification") : 1;
         zoom = MOTION.isEnabled() ? GuiMotion.damp(zoom, targetZoom, dt, .075f) : targetZoom;
         if(canAim && AIM_V2.isEnabled() && !mc.player.isUsingItem() && !mc.gameMode.isDestroying()) follow.tick(mc);

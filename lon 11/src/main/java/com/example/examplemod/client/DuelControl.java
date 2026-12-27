@@ -11,7 +11,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import static com.example.examplemod.client.module.ModuleManager.*;
@@ -23,7 +22,7 @@ public final class DuelControl {
     private final GuiMotion.Clock clock=new GuiMotion.Clock();
 
     DuelControl(ExampleModClient lon) { this.lon=lon; }
-    void reset() { opponent=null; confirmedUntil=-1; clock.reset(); }
+    void reset() { opponent=null; confirmedUntil=lastCrystal=-1; lastHitMs=0; clock.reset(); }
     void confirm(int tick) {
         if (HIT_CRYSTAL.isEnabled()) confirmedUntil=tick+HIT_CRYSTAL.value("Window");
     }
@@ -38,24 +37,28 @@ public final class DuelControl {
             && !e.isSpectator() && !e.isInvisible() && !lon.combat.filtered(e) && mc.player.hasLineOfSight(e);
     }
 
-    public boolean redirect(Minecraft mc) {
-        if (!SILENT_AIM.isEnabled() || !available(mc) || mc.hitResult==null
-                || mc.hitResult.getType()!=HitResult.Type.MISS || SWORD_BOT.isEnabled()) return false;
-        var p=mc.player;
-        if (SILENT_AIM.on("Weapons only") && !Combat.weapon(p.getMainHandItem())
-                || SILENT_AIM.on("Ready only") && p.getAttackStrengthScale(0)<.99f) return false;
-        double best=Math.cos(Math.toRadians(SILENT_AIM.value("Cone")));
-        Player chosen=null;
-        for (Player other:mc.level.players()) {
-            if (!p.isWithinEntityInteractionRange(other,0) || !valid(mc,other)) continue;
-            Vec3 delta=other.getBoundingBox().getCenter().subtract(p.getEyePosition());
-            double score=delta.normalize().dot(p.getLookAngle());
-            if(score>best) { chosen=other;best=score; }
+    private int lastCrystal=-1, lastTick;
+    private long lastHitMs;
+
+    // Adapted from the supplied Corz AutoHitCrystal.onReset scan.
+    private EndCrystal nearest(Minecraft mc) {
+        double range=HIT_CRYSTAL.value("Range") / 10.0;
+        Vec3 eyePos = mc.player.getEyePosition();
+        double rangeSquared = range * range;
+        EndCrystal closest = null;
+        double maxValue = Double.MAX_VALUE;
+
+        for (var entity : mc.level.entitiesForRendering()) {
+           if (entity instanceof EndCrystal candidate && candidate.isAlive()) {
+              double squaredDistanceTo = eyePos.distanceToSqr(candidate.position());
+              if (squaredDistanceTo <= rangeSquared && squaredDistanceTo < maxValue
+                      && mc.player.isWithinEntityInteractionRange(candidate,0) && mc.player.hasLineOfSight(candidate)) {
+                 closest = candidate;
+                 maxValue = squaredDistanceTo;
+              }
+           }
         }
-        if(chosen==null)return false;
-        mc.gameMode.attack(p,chosen);
-        p.swing(InteractionHand.MAIN_HAND);
-        return true;
+        return closest;
     }
 
     boolean tick(Minecraft mc,boolean free) {
@@ -63,14 +66,30 @@ public final class DuelControl {
         if(!HIT_CRYSTAL.isEnabled())confirmedUntil=-1;
         if(!free || !available(mc))return false;
         var p=mc.player;
-        if(p.tickCount<=confirmedUntil && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof EndCrystal crystal
-                && crystal.isAlive() && p.isWithinEntityInteractionRange(crystal,0) && p.hasLineOfSight(crystal)) {
-            float damage=CrystalDamage.estimate(crystal.position(),p);
-            if (damage<=HIT_CRYSTAL.value("Max self damage") && !CrystalDamage.endangers(p,damage)) {
-                confirmedUntil=-1;
-                mc.gameMode.attack(p,crystal);
-                p.swing(InteractionHand.MAIN_HAND);
-                return true;
+        if(HIT_CRYSTAL.isEnabled() && !lon.silent.locked() && !p.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)
+                && (System.nanoTime()/1_000_000L)-lastHitMs>=HIT_CRYSTAL.value("Delay")) {
+            EndCrystal crystal=HIT_CRYSTAL.value("Trigger")==0 ? nearest(mc)
+                    : p.tickCount<=confirmedUntil && mc.hitResult instanceof EntityHitResult hit
+                    && hit.getEntity() instanceof EndCrystal hovered ? hovered : null;
+            if(crystal!=null && crystal.isAlive() && p.isWithinEntityInteractionRange(crystal,0) && p.hasLineOfSight(crystal)) {
+                float damage=CrystalDamage.estimate(crystal.position(),p);
+                if (damage<=HIT_CRYSTAL.value("Max self damage") && !CrystalDamage.endangers(p,damage)) {
+                    if(HIT_CRYSTAL.on("Rotate")) {
+                        var delta=crystal.getBoundingBox().getCenter().subtract(p.getEyePosition());
+                        float dy=(float)Math.IEEEremainder(Math.toDegrees(Math.atan2(-delta.x,delta.z))-p.getYRot(),360);
+                        float dp=(float)-Math.toDegrees(Math.atan2(delta.y,delta.horizontalDistance()))-p.getXRot();
+                        p.setYRot(p.getYRot()+Math.clamp(dy,-24f,24f));
+                        p.setXRot(p.getXRot()+Math.clamp(dp,-24f,24f));
+                        boolean ready=lastCrystal==crystal.getId() && lastTick==p.tickCount-1;
+                        lastCrystal=crystal.getId();lastTick=p.tickCount;
+                        if(!ready || Math.abs(dy)>2 || Math.abs(dp)>2)return true;
+                    }
+                    confirmedUntil=-1;
+                    mc.gameMode.attack(p,crystal);
+                    p.swing(InteractionHand.MAIN_HAND);
+                    lastHitMs=(System.nanoTime()/1_000_000L);
+                    return true;
+                }
             }
         }
         if (!SWORD_BOT.isEnabled() || !p.getMainHandItem().is(ItemTags.SWORDS) || mc.options.keyAttack.isDown()) return false;
@@ -95,6 +114,15 @@ public final class DuelControl {
                 && available(mc) && mc.player.getMainHandItem().is(ItemTags.SWORDS) && !mc.options.keyAttack.isDown();
     }
 
+    // Corz SwordPvpBot turn profiles. Apply them to the configured Lon rate.
+    private static float getTurnSpeedMultiplier(String fastSmoothText) {
+        if ("Smooth".equalsIgnoreCase(fastSmoothText)) {
+            return 0.75F;
+        } else {
+            return "Fast".equalsIgnoreCase(fastSmoothText) ? 1.15F : 1.0F;
+        }
+    }
+
     void frame(Minecraft mc) {
         float dt=clock.tick();
         if(!tracking(mc))return;
@@ -102,7 +130,8 @@ public final class DuelControl {
         Vec3 v=opponent.getBoundingBox().getCenter().subtract(p.getEyePosition());
         float yaw=(float)Math.IEEEremainder(Math.toDegrees(Math.atan2(-v.x,v.z))-p.getYRot(),360);
         float pitch=(float)-Math.toDegrees(Math.atan2(v.y,v.horizontalDistance()))-p.getXRot();
-        float step=dt*SWORD_BOT.value("Turn speed"), gain=1-(float)Math.exp(-dt*15);
+        float step=dt*SWORD_BOT.value("Turn speed")*getTurnSpeedMultiplier(SWORD_BOT.setting("Turn profile").display());
+        float gain=1-(float)Math.exp(-dt*15);
         p.setYRot(p.getYRot()+Math.clamp(yaw*gain,-step,step));
         p.setXRot(Math.clamp(p.getXRot()+Math.clamp(pitch*gain,-step,step),-90f,90f));
     }
@@ -112,15 +141,21 @@ public final class DuelControl {
         var p=mc.player;
         if (!p.onGround() || p.getLookAngle().dot(opponent.position().subtract(p.position()).normalize())<.75)return raw;
         double distance=p.distanceTo(opponent);
-        boolean forward=SWORD_BOT.on("Approach") && distance>2.75;
+        boolean aggressive=SWORD_BOT.value("Playstyle")==1;
+        boolean ready=p.getAttackStrengthScale(0)>=.9f;
+        boolean forward=SWORD_BOT.on("Approach") && distance>(aggressive?2.1:ready?2.75:3.45);
+        boolean retreat=SWORD_BOT.on("Approach") && !aggressive && !ready && distance<3.1;
+        boolean jump=SWORD_BOT.on("Jump Reset") && p.hurtTime==9
+                || SWORD_BOT.on("Crit Hits") && !ready && distance<3.4 && p.getAttackStrengthScale(0)>.48f
+                && opponent.getLookAngle().dot(p.position().subtract(opponent.position()).normalize())<-.3;
         boolean side=SWORD_BOT.on("Strafe") && distance<3.2;
-        if(!forward && !side)return raw;
+        if(!forward && !side && !jump && !retreat)return raw;
         boolean left=p.tickCount/16%2==0;
         Vec3 look=Vec3.directionFromRotation(0,p.getYRot());
-        var ahead=p.position().add(look.scale(forward?.85:0)).add(look.cross(new Vec3(0,1,0)).scale(side?(left?-.85:.85):0));
+        var ahead=p.position().add(look.scale(forward?.85:retreat?-.85:0)).add(look.cross(new Vec3(0,1,0)).scale(side?(left?-.85:.85):0));
         var cell=net.minecraft.core.BlockPos.containing(ahead);
         if(!mc.level.getBlockState(cell.below()).isCollisionShapeFullBlock(mc.level,cell.below())
                 || !mc.level.getBlockState(cell).isAir() || !mc.level.getBlockState(cell.above()).isAir())return raw;
-        return new Input(forward,false,side && left,side && !left,false,false,forward);
+        return new Input(forward,retreat,side && left,side && !left,jump,false,forward && !jump);
     }
 }
