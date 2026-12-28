@@ -38,7 +38,7 @@ public final class HandActions {
     private boolean steering, ownAttack;
     private boolean shield() { return owner==SHIELD_BREAKER || owner==SHIELD_V2; }
     private boolean lunge() { return owner==AUTO_SPEAR || owner==LUNGE_SWAP || owner==LUNGE_V2; }
-    private boolean pearlPair() { return owner==PEARL_V2 || owner==PEARL_CATCH || owner==GRAPPLE; }
+    private boolean pearlPair() { return owner==PEARL_V2 || owner==PEARL_CATCH || owner==GRAPPLE || owner==PEARL_BOOST; }
     private boolean axeNeeded(LivingEntity e, LocalPlayer p) {
         return e.isBlocking() && (!SHIELD_V2.isEnabled() || !SHIELD_V2.on("Facing only")
                 || e.getLookAngle().dot(p.position().subtract(e.position()))>0);
@@ -96,7 +96,7 @@ public final class HandActions {
         if (module == INSTA_CHARGE || module == POT_CLUTCH || module == AUTO_POT || module == FAST_XP || module==SMART_POT || module==MLG || pearlPair()) {
             pitchBefore = pitchLast = p.getXRot();
             pitchTarget = pearlPair() ? -90 : 90;
-            if (module==PEARL_V2) pitchTarget=-module.value("Pitch");
+            if (module==PEARL_V2 || module==PEARL_BOOST) pitchTarget=-module.value("Pitch");
             if (module==GRAPPLE) {
                 pitchTarget=switch(module.value("Pitch")) { case 0 -> pitchBefore; case 2 -> -45f; default -> -90f; };
             }
@@ -304,6 +304,9 @@ public final class HandActions {
             step = Step.SECOND;
             if (owner!=PEARL_V2 || !owner.on("Offhand charge")) select(mc, Items.WIND_CHARGE);
             due = p.tickCount + owner.value("Delay");
+        } else if (owner==PEARL_BOOST) {
+            if (owner.on("Open elytra")) lon.requestGlide(p);
+            finish(mc);
         } else if (owner == FAST_XP && owner.isActive()) {
             due = p.tickCount + owner.value("Delay");
             deadline = p.tickCount + 15;

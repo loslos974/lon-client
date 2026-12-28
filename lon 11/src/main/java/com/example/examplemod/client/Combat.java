@@ -42,6 +42,7 @@ public final class Combat {
     private double reach;
     private float zoom = 1;
     private boolean jump;
+    private int lastReset=-100;
 
     public Combat(ClientProfiles config) { this.config = config; }
 
@@ -216,7 +217,10 @@ public final class Combat {
         if (p == null) return;
         if (event.entityId() == p.getId()) {
             combo = 0;
-            if (JUMP_RESET.isEnabled() && event.sourceCauseId() >= 0 && p.onGround() && !p.isInWater()
+            if (AUTO_RESET.isEnabled() && p.onGround() && !p.isInWater() && p.level().getEntity(event.sourceCauseId()) instanceof net.minecraft.world.entity.player.Player other
+                    && other!=p && (p.tickCount<lastReset || p.tickCount-lastReset>=AUTO_RESET.value("Cooldown"))) {
+                jump=true; waitForJump=2; lastReset=p.tickCount;
+            } else if (JUMP_RESET.isEnabled() && event.sourceCauseId() >= 0 && p.onGround() && !p.isInWater()
                     && ThreadLocalRandom.current().nextInt(100) < JUMP_RESET.value("Chance")) {
                 jump = true; waitForJump = 2;
             }
@@ -245,8 +249,9 @@ public final class Combat {
         return true;
     }
     public boolean consumeJump(boolean moving) {
-        if (!jump || !JUMP_RESET.isEnabled() || waitForJump-- <= 0) return false;
-        if (JUMP_RESET.on("Moving only") && !moving) return false;
+        var reset=AUTO_RESET.isEnabled()?AUTO_RESET:JUMP_RESET;
+        if (!jump || !reset.isEnabled() || waitForJump-- <= 0) return false;
+        if (reset.on("Moving only") && !moving) return false;
         jump = false;
         return true;
     }

@@ -16,6 +16,17 @@ import static com.example.examplemod.client.module.ModuleManager.*;
 
 @Mixin(ItemInHandRenderer.class)
 abstract class SmallViewModelMixin {
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method="renderItem",at=@At("HEAD"),argsOnly=true)
+    private ItemStack lon11$glint(ItemStack item) {
+        if(!HAND_SHADER.isEnabled() || item.isEmpty() || item.hasFoil())return item;
+        ItemStack rendered=item.copy();
+        rendered.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,true);
+        return rendered;
+    }
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method="renderItem",at=@At("HEAD"),argsOnly=true,ordinal=0)
+    private int lon11$light(int light) {
+        return com.example.examplemod.client.Studio.light(light);
+    }
     @Inject(method="applyItemArmAttackTransform",at=@At("HEAD"),cancellable=true)
     private void lon11$swing(PoseStack poses,net.minecraft.world.entity.HumanoidArm arm,float progress,CallbackInfo ci) {
         if (!SWING_V2.isEnabled() || SWING_V2.value("Swing mode")==18) return;
@@ -26,6 +37,9 @@ abstract class SmallViewModelMixin {
     private void lon11$scale(LivingEntity entity, ItemStack stack, ItemDisplayContext view, PoseStack poses,
                               SubmitNodeCollector collector, int light, CallbackInfo ci) {
         poses.pushPose();
+        if ((view==ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && entity.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT)
+                || (view==ItemDisplayContext.FIRST_PERSON_LEFT_HAND && entity.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT))
+            com.example.examplemod.client.Studio.pose(poses,stack);
         if (view != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && view != ItemDisplayContext.FIRST_PERSON_LEFT_HAND) return;
         if ((SWING.isEnabled() || SWING_V2.isEnabled() && SWING_V2.value("Swing mode")==18) && entity.swinging && !entity.isUsingItem()) {
             boolean right=view==ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;

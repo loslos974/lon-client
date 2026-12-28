@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class KeyboardMixin {
     @Inject(method = "keyPress", at = @At("HEAD"))
     private void lon11$key(long window, int action, KeyEvent event, CallbackInfo ci) {
+        com.example.examplemod.client.Studio.sound("Keyboard",action);
         var lon = ExampleModClient.instance;
         if (lon != null && action == GLFW.GLFW_PRESS && window == Minecraft.getInstance().getWindow().handle()) lon.key(event.key());
     }

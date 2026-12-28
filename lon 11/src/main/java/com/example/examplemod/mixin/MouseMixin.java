@@ -35,6 +35,7 @@ abstract class MouseMixin {
     }
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void lon11$button(long window, MouseButtonInfo info, int action, CallbackInfo ci) {
+        com.example.examplemod.client.Studio.sound("Mouse",action);
         var lon = ExampleModClient.instance;
         if (action == GLFW.GLFW_PRESS && lon != null && window == Minecraft.getInstance().getWindow().handle()
                 && lon.mouse(info.button())) ci.cancel();
@@ -46,6 +47,7 @@ abstract class MouseMixin {
     }
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void lon11$scroll(long window, double x, double y, CallbackInfo ci) {
+        if (y!=0) com.example.examplemod.client.Studio.sound("Scroll",1);
         var lon = ExampleModClient.instance;
         var mc = Minecraft.getInstance();
         if (lon == null || mc.screen != null || mc.player == null || y == 0) return;

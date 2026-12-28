@@ -34,6 +34,7 @@ public final class Hud {
     private static final int ROW = 24;
     private final ExampleModClient lon;
     private final Trajectory trajectory;
+    private final NowPlaying track=new NowPlaying();
     private final GuiMotion.Clock clock = new GuiMotion.Clock();
     private final int[] durability = new int[4], count = new int[5];
     private final ItemStack[] cooldownItems = {new ItemStack(Items.SHIELD), new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.WIND_CHARGE)};
@@ -93,7 +94,7 @@ public final class Hud {
         new Box(SHIELD_STATUS), new Box(DURABILITY), new Box(APPLE), new Box(CPS_TEST), new Box(STAFF), new Box(VANISH),
         new Box(SESSION), new Box(VITALS), new Box(HOTKEYS), new Box(OFFHAND),
         new Box(TARGET_V2), new Box(IMPACT), new Box(POPS), new Box(RECAP), new Box(DEATH_POINT),
-        new Box(BLOCK_INFO),new Box(MATERIALS),new Box(PORTAL_COORDS),new Box(COMPASS),new Box(BRIDGE_HUD));
+        new Box(BLOCK_INFO),new Box(MATERIALS),new Box(PORTAL_COORDS),new Box(COMPASS),new Box(BRIDGE_HUD),new Box(MUSIC),new Box(REGION));
     private final java.util.Map<net.minecraft.world.item.Item,Integer> previous = new java.util.HashMap<>();
     private final java.util.Map<net.minecraft.world.item.Item,Integer> totals = new java.util.HashMap<>();
     private boolean seeded, wasFull;
@@ -197,6 +198,7 @@ public final class Hud {
         lon.fights.tick(mc);
         combatAlerts(mc);
         trajectory.tick(mc);
+        track.tick(mc);
         travel(mc);
         if (!CPS_TEST.isEnabled()) { testStart=0; testCount=0; }
         if (p.tickCount%20==0 && (STAFF.isEnabled() || VANISH.isEnabled())) updateRoster(mc);
@@ -297,7 +299,10 @@ public final class Hud {
         dt = clock.tick() * (MOTION.isEnabled() ? MOTION.value("Speed") / 100f : 1000);
         accent = lon.config.color();
         panelBg = alpha(0xff0b101a, HUD_STYLE.value("Background") * .01f);
-        if (!editor) trajectory.draw(mc, c, partial, accent);
+        if (!editor) {
+            Studio.grade(c);
+            trajectory.draw(mc,c,partial,accent);
+        }
         if (!editor && !HUD_STYLE.isEnabled()) return;
         c.theme(HUD_STYLE.value("Style"));
         long now = System.nanoTime();
@@ -338,6 +343,12 @@ public final class Hud {
             else if (m == MODULE_LIST) modules(c, box);
             else if (m == HOTKEYS) hotkeys(c, box, mc);
             else if (m == KEYSTROKES) keys(c, box, mc);
+            else if (m == REGION) region(c,box,mc);
+            else if (m == MUSIC) {
+                panel(c,box,15,c.height-252,242,52);
+                c.text(c.fit(track.title,14,true,218),box.x+12,box.y+16,14,accent,true);
+                c.text(c.fit(track.lyric.isEmpty()?"Minecraft audio":track.lyric,12,false,218),box.x+12,box.y+35,12,0xffe1eaff,false);
+            }
             else if (m == COORDS) coordinates(c, box);
             else if (m == SHIELD_STATUS) shield(c,box,mc);
             else if (m == SESSION) {
@@ -713,6 +724,25 @@ public final class Hud {
             c.round(b.x + 134, y - 9, 60, 18, 5, GuiMotion.lerpArgb(EDGE, accent, glow));
             c.center(c.fit(m.getKeyName(), 12, true, 54), b.x + 164, y, 12, GuiMotion.lerpArgb(TEXT, BASE, glow), true);
         }
+    }
+
+    private void region(Canvas c,Box b,Minecraft mc) {
+        int cell=REGION.value("Cell size");
+        float side=cell*3+16;
+        panel(c,b,c.width-side-15,204,side,side+20);
+        double x=mc.player.getX()/512d,z=mc.player.getZ()/512d;
+        int rx=(int)Math.floor(x),rz=(int)Math.floor(z);
+        c.text(c.fit("N   ·   "+rx+", "+rz,11,true,side-12),b.x+7,b.y+13,11,accent,true);
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+            float left=b.x+8+(i+1)*cell,top=b.y+27+(j+1)*cell;
+            c.round(left,top,cell-1,cell-1,3,i==0&&j==0?alpha(accent,.34f):0x392e567b);
+            if(REGION.on("Grid labels"))
+                c.center(c.fit((rx+i)+","+(rz+j),9,false,cell-2),left+cell*.5f,top+cell*.5f,9,0xaadeebff,false);
+        }
+        float px=b.x+8+cell*(1+(float)(x-rx)),py=b.y+27+cell*(1+(float)(z-rz));
+        double a=Math.toRadians(mc.player.getYRot());
+        c.line(px,py,px-9*(float)Math.sin(a),py+9*(float)Math.cos(a),2,accent);
+        c.circle(px,py,3,0xffffffff);
     }
 
     private void keys(Canvas c, Box b, Minecraft mc) {

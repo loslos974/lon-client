@@ -23,6 +23,7 @@ public final class SiteWork {
     private Block original;
     private Item held;
     private int slot, due, count;
+    private int bridgeY=Integer.MIN_VALUE;
     private boolean finished;
     public boolean mining(){return mining!=null;}
 
@@ -143,6 +144,21 @@ public final class SiteWork {
 
     private boolean scaffold(Minecraft mc) {
         var p=mc.player;
+        if(AUTO_BRIDGE.isActive()) {
+            if(p.tickCount<due || p.isPassenger() || !(p.getMainHandItem().getItem() instanceof BlockItem)) return false;
+            Vec3 motion=p.getDeltaMovement().multiply(1,0,1);
+            boolean tower=motion.lengthSqr()<.001 && AUTO_BRIDGE.on("Tower") && mc.options.keyJump.isDown();
+            int mode=AUTO_BRIDGE.value("Mode");
+            if(!tower && (motion.lengthSqr()<.0001 || mode!=2 && !p.onGround()))return false;
+            double lead=tower?0:mode==1?1.19:mode==2?.95:.72;
+            var edge=BlockPos.containing(p.position().add(motion.normalize().scale(lead))).below();
+            if(p.onGround() || tower || bridgeY==Integer.MIN_VALUE)bridgeY=p.getBlockY()-1;
+            if(!tower && mode==2 && !p.onGround())edge=new BlockPos(edge.getX(),bridgeY,edge.getZ());
+            if(!place(mc,edge) && (tower || !place(mc,new BlockPos(p.getBlockX(),edge.getY(),p.getBlockZ()))))return false;
+            due=p.tickCount+AUTO_BRIDGE.value("Delay");
+            return true;
+        }
+        bridgeY=Integer.MIN_VALUE;
         if(!SCAFFOLD.isEnabled() || p.tickCount<due || !p.onGround() || p.isPassenger()
                 || SCAFFOLD.on("Only sneaking") && !p.isShiftKeyDown() || !(p.getMainHandItem().getItem() instanceof BlockItem))return false;
         Vec3 v=p.getDeltaMovement().multiply(1,0,1);

@@ -57,7 +57,7 @@ final class FlightKit {
                 return charging!=null;
             }
         }
-        if (!AUTO_FIREWORK.isEnabled() || !p.isFallFlying() || p.tickCount<nextRocket) return false;
+        if (!AUTO_FIREWORK.isEnabled() || ELYTRA_MACE.isEnabled() && ELYTRA_MACE.on("Boost") || !p.isFallFlying() || p.tickCount<nextRocket) return false;
         InteractionHand hand=main.is(Items.FIREWORK_ROCKET)?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
         ItemStack rockets=p.getItemInHand(hand);
         if (!rockets.is(Items.FIREWORK_ROCKET)) return false;

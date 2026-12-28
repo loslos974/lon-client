@@ -71,6 +71,8 @@ abstract class MovementMixin {
         }
         boolean sprint = !release && (raw.sprint() || (AUTO_SPRINT.isEnabled() || walking && AUTO_WALK.on("Sprint")) && forward && !sneak);
         boolean jump = raw.jump() || lon.hands.spearJump() && mc.player.onGround() || lon.combat.consumeJump(moving)
+            || AUTO_BRIDGE.isActive() && AUTO_BRIDGE.value("Mode")==2 && moving && mc.player.onGround()
+                && mc.player.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem
             || AUTO_JUMP.isEnabled() && mc.player.onGround() && moving && !sneak && !mc.player.isInWater()
                 && (!AUTO_JUMP.on("Sprinting only") || mc.player.isSprinting());
         if(assist && AUTO_SURFACE.isEnabled() && p.isUnderWater() && p.getAirSupply()<=AUTO_SURFACE.value("Air")*20)jump=true;

@@ -235,7 +235,8 @@ public final class ModuleManager {
     public static final Module TIMELINE = action(SETTINGS,"Net Timeline","Compare recent ping and frame rate samples.",-1);
 
     public static final Module PERFORMANCE = add(SETTINGS,"Performance","Adjust the background scan budget for block and storage markers.",false,
-        range("Blocks per tick",400,100,1200,100,""),range("Storage scan gap",30,10,80,5," ticks"),range("Marker limit",48,16,96,8,""));
+        range("Blocks per tick",400,100,1200,100,""),range("Storage scan gap",30,10,80,5," ticks"),range("Marker limit",48,16,96,8,""),
+        flag("Entity culling",true),range("Entity distance",96,24,192,8," m"),range("Item distance",32,8,96,4," m"));
 
     public static final Module AUTO_MACE = add(COMBAT, "Auto Mace", "Lead moving targets on descent and strike within reach. Hold a mace or enable Mace Swap.", false,
             range("Fall distance", 16, 5, 80, 1, " dm"),
@@ -522,13 +523,57 @@ public final class ModuleManager {
     public static final Module FALLING_ALERT = add(UTILITY,"Falling Block Alert","Warn when a falling block is overhead. Includes anvils, sand and gravel.",false,
         range("Height",12,3,30,1," m"));
 
+    public static final Module ELYTRA_MACE=add(COMBAT,"Auto Elytra Mace","Glide toward a target, boost with a held rocket, then dive. Keep chest armor and a mace on your hotbar.",false,
+        range("Search",18,6,32,1," m"),range("Height",8,4,18,1," m"),flag("Boost",true),range("Turn speed",480,90,900,15,"°/s"),
+        range("Range",30,15,45,1," dm"),range("Fall distance",16,5,80,1," dm"),flag("Auto aim",true),range("Aim FOV",180,20,180,5,"°"),
+        range("Look ahead",5,1,8,1," ticks"),flag("Hostile mobs",false),flag("Chestplate",true),range("Equip lead",5,1,10,1," ticks"),flag("Re-equip elytra",true),
+        flag("Stun slam",true),range("Stun delay",1,1,5,1," ticks"),flag("Switch back",true),range("Switch delay",1,1,5,1," ticks"),range("Return delay",3,1,10,1," ticks"),
+        range("Retry delay",5,2,15,1," ticks"),choice("Prefer",0,"Density","Breach","Wind Burst","First mace"));
+    public static final Module ANTI_MACE=add(COMBAT,"Anti Mace","Face falling mace attackers and raise a held shield.",false,
+        range("Range",5,2,10,1," m"),range("Min height",2,1,6,1," m"),range("Shield lead",10,3,20,1," ticks"),flag("Alert",true));
+    public static final Module STUN_SLAM=add(COMBAT,"Auto Stun Slam","Break a facing shield with an axe before the falling mace strike.",false,
+        range("Fall distance",16,5,80,1," dm"),flag("Slam unshielded",false),range("Stun delay",1,1,5,1," ticks"),flag("Switch back",true),
+        range("Range",30,15,45,1," dm"),flag("Hostile mobs",false),range("Switch delay",1,1,5,1," ticks"),range("Return delay",3,1,10,1," ticks"),
+        range("Retry delay",5,2,15,1," ticks"),choice("Prefer",0,"Density","Breach","Wind Burst","First mace"));
+    public static final Module PEARL_BOOST=action(KIT,"Auto Pearl Boost","Aim up, throw a pearl and wind charge, then open equipped wings.",-1,
+        range("Pitch",90,45,90,1,"°"),range("Delay",2,1,6,1," ticks"),flag("Open elytra",true),flag("Switch back",true));
+    public static final Module DOUBLE_ANCHOR=add(KIT,"Double Anchor","Right-click to chain a second anchor at the same spot. Aim at the top face.",false,
+        range("Delay",1,0,5,1," ticks"),flag("Safe anchor",true),choice("If unguarded",1,"Detonate","Cancel"),flag("Switch back",true),flag("Protect loot",true));
+    public static final Module SAFE_ANCHOR=add(KIT,"Safe Anchor","Require leg cover before detonating a single anchor.",false,
+        range("Delay",1,0,5,1," ticks"),flag("Switch back",true),flag("Protect loot",true));
+    public static final Module AUTO_RESET=add(COMBAT,"Auto Jump Reset","Jump on a grounded player hit with an adjustable cooldown.",false,
+        range("Cooldown",6,1,20,1," ticks"),flag("Moving only",false));
+    public static final Module AUTO_BRIDGE=register(new Module(BUILDING,"Auto Bridge","Enable and hold a bind to bridge with the selected block. Jump in place to tower.",false,Module.Mode.HOLD,-1,
+        choice("Mode",0,"Speed","Extend","Jump"),range("Delay",2,1,6,1," ticks"),flag("Tower",true)));
+    public static final Module INSPECT=action(VISUAL,"Weapon Inspect","Bind a key to roll and inspect your main-hand item.",-1,
+        choice("Style",0,"Roll","Flip","Showcase"),range("Duration",14,6,30,1," ds"));
+    public static final Module HAND_SHADER=add(VISUAL,"Shader Hands","Animate the first-person item glint and light.",false,
+        range("Speed",6,1,15,1,""),range("Glow",85,0,100,5,"%"));
+    public static final Module GRADE=add(VISUAL,"Color Grading","Tint the viewport and darken its edges behind the HUD.",false,
+        choice("Palette",0,"Amber","Glacier","Rose","Jade"),range("Tint",12,0,55,1,"%"),range("Vignette",35,0,90,5,"%"));
+    public static final Module CUSTOM_SKY=add(VISUAL,"Custom Sky","Cycle sky colors and adjust star brightness locally.",false,
+        choice("Palette",0,"Aurora","Dusk","Ocean","Ember"),range("Speed",4,0,20,1,""),range("Stars",60,0,100,5,"%"));
+    public static final Module WINGS=add(VISUAL,"Digital Wings","Animated light feathers behind your third-person character.",false,
+        range("Size",100,50,170,5,"%"),range("Speed",6,1,15,1,""),range("Opacity",80,10,100,5,"%"));
+    public static final Module MODELS=add(VISUAL,"Custom Models","Change local player proportions without changing hitboxes.",false,
+        choice("Shape",0,"Mini","Tall","Wide","Float","Cat"),flag("Other players",false));
+    public static final Module MUSIC=add(HUD,"MusicHUD","Current Minecraft track with optional local timed lyrics from config/lon11/lyrics.",false,
+        flag("Lyrics",true),range("Offset",0,-50,50,1," ds"));
+    public static final Module REGION=add(HUD,"Region Map","North-up map of 512-block regions with your position and heading.",false,
+        range("Cell size",32,22,50,2," px"),flag("Grid labels",true));
+    public static final Module GLASS_BODY=add(VISUAL,"Glass","Translucent tinted player and mob bodies with a light sweep.",false,
+        flag("Players",true),flag("Mobs",false),range("Opacity",55,15,95,5,"%"),flag("Sweep",true));
+    public static final Module CREAMY=add(SETTINGS,"Creamy Keys","Local keyboard, mouse and scroll sounds.",false,
+        flag("Keyboard",true),flag("Release",false),flag("Mouse",true),flag("Scroll",true),range("Volume",25,5,100,5,"%"));
+    public static final Module BETTER_MC=add(VISUAL,"Better Minecraft","Reduce camera movement from hits and sprinting.",false,
+        flag("No hurt tilt",true),flag("Steady FOV",true));
     private static final Module[][] groups = {
-        {AUTISM_SCAFFOLD,SCAFFOLD,TOWER},
-        {AUTO_MACE_V3,AUTO_MACE_V2,AUTO_MACE},{OPT_V2,OPTIMIZER},{TOTEM_V2,INVENTORY_TOTEM,AUTO_TOTEM},
+        {AUTISM_SCAFFOLD,SCAFFOLD,TOWER,AUTO_BRIDGE},{AUTO_RESET,JUMP_RESET},
+        {AUTO_MACE_V3,AUTO_MACE_V2,AUTO_MACE,STUN_SLAM,ELYTRA_MACE},{OPT_V2,OPTIMIZER},{TOTEM_V2,INVENTORY_TOTEM,AUTO_TOTEM},
         {SWING_V2,SWING},{TRAILS_V2,TRAIL},{FINDER,SPAWNERS},
         {SILENT_AIM,AIM_V4,AIM_V3,AIM_V2,AIM_ASSIST}, {SWORD_BOT,SILENT_AIM},
         {SWORD_BOT,TRIGGER_V3,TRIGGER_V2,TRIGGER_BOT,KILL_AURA,AUTO_CLICKER},
-        {CRYSTAL_V3,CRYSTAL_MACRO,CRYSTAL_AURA,ANCHOR_AURA,ANCHOR_MACRO}, {MACE_V3,MACE_V2,MACE_SWAP},
+        {CRYSTAL_V3,CRYSTAL_MACRO,CRYSTAL_AURA,ANCHOR_AURA,ANCHOR_MACRO,DOUBLE_ANCHOR,SAFE_ANCHOR}, {MACE_V3,MACE_V2,MACE_SWAP},
         {SHIELD_V2,SHIELD_BREAKER}, {TARGET_V2,TARGET}, {SMART_POT,AUTO_POT}
     };
     public static void exclusive(Module preferred) {

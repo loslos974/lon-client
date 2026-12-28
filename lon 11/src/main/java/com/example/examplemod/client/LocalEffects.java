@@ -40,6 +40,11 @@ public final class LocalEffects {
     }
 
     public boolean hidden(Entity entity) {
+        if(PERFORMANCE.isEnabled() && PERFORMANCE.on("Entity culling")) {
+            var viewer=Minecraft.getInstance().getCameraEntity();
+            int limit=PERFORMANCE.value(entity instanceof net.minecraft.world.entity.item.ItemEntity?"Item distance":"Entity distance");
+            if(viewer!=null && viewer.distanceToSqr(entity)>limit*limit)return true;
+        }
         if(OPT_V2.isEnabled() && entity instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal
                 && crystals.getOrDefault(entity,-1)>entity.tickCount)return true;
         if(!FARM.isEnabled() || !farm(entity))return false;

@@ -161,6 +161,7 @@ public final class ExampleModClient implements ClientModInitializer {
         }
         Arrays.fill(pressed, false);
         notes.tick(mc);
+        if(requested==INSPECT){Studio.inspect(mc);requested=null;}
         if(requested==RULER){field.measure(mc);requested=null;}
         if(requested!=null && Notebook.tool(requested)) {
             notes.open(requested);
@@ -203,8 +204,9 @@ public final class ExampleModClient implements ClientModInitializer {
             combat.suspend();
             return;
         }
-        if (!ANCHOR_MACRO.isEnabled() && anchor.active())anchor.cancel();
-        if (ANCHOR_MACRO.isEnabled() && (anchor.active() || requested==null && handsAvailable() && !MaceActions.busy())) {
+        boolean anchors=ANCHOR_MACRO.isEnabled() || DOUBLE_ANCHOR.isEnabled() || SAFE_ANCHOR.isEnabled();
+        if (!anchors && anchor.active())anchor.cancel();
+        if (anchors && (anchor.active() || requested==null && handsAvailable() && !MaceActions.busy())) {
             boolean running=anchor.active();
             anchor.tickMacro();
             if(running || anchor.active()){silent.endMaceTurn();combat.suspend();return;}
@@ -214,6 +216,9 @@ public final class ExampleModClient implements ClientModInitializer {
             requested=null;
         }
         if (site.tick(mc,requested==null && handsAvailable() && !MaceActions.busy() && !mc.player.isUsingItem() && !mc.options.keyUse.isDown())) {silent.endMaceTurn();combat.suspend();return;}
+        if (defense.tick(mc,requested==null && handsAvailable() && !MaceActions.busy())) {
+            silent.endMaceTurn(); combat.suspend();return;
+        }
         if (flightKit.tick(mc,requested==null && handsAvailable() && !MaceActions.busy() && !crystal.active())) {
             combat.suspend();
             return;
@@ -232,7 +237,9 @@ public final class ExampleModClient implements ClientModInitializer {
         combat.tick(mc, handBusy || duel.tick(mc,!handBusy));
     }
     private final FlightKit flightKit=new FlightKit();
-    public boolean chargingTrident(Minecraft mc) { return flightKit.holding(mc); }
+    private final AirDefense defense=new AirDefense();
+    void requestGlide(net.minecraft.client.player.LocalPlayer player){ defense.glide(player); }
+    public boolean chargingTrident(Minecraft mc) { return flightKit.holding(mc) || defense.holding(mc); }
     public void frame(Minecraft mc) {
         boolean active = playing(mc) && !view.detached;
         if (active) hands.frame(mc);

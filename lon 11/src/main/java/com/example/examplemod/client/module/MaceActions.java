@@ -59,6 +59,8 @@ public final class MaceActions {
     }
 
     private static Module autoOptions() {
+        if (STUN_SLAM.isEnabled()) return STUN_SLAM;
+        if (ELYTRA_MACE.isEnabled()) return ELYTRA_MACE;
         if (AUTO_MACE_V3.isEnabled()) return AUTO_MACE_V3;
         return AUTO_MACE_V2.isEnabled() ? AUTO_MACE_V2 : AUTO_MACE;
     }
@@ -86,7 +88,7 @@ public final class MaceActions {
         var silent=ExampleModClient.instance.silent;
         return silent.maceTurn()?silent.maceView():actor.getLookAngle();
     }
-    private static boolean integratedSwap(Module m) { return m==AUTO_MACE_V2 || m==AUTO_MACE_V3; }
+    private static boolean integratedSwap(Module m) { return m==AUTO_MACE_V2 || m==AUTO_MACE_V3 || m==STUN_SLAM || m==ELYTRA_MACE; }
     private static boolean trackingSlam() {
         return owner==AUTO_MACE_V3 && owner.isEnabled() && owner.on("Auto aim")
             && (phase==Phase.AXE || phase==Phase.SMASH) && victim!=null && falling();
@@ -137,7 +139,7 @@ public final class MaceActions {
     }
 
     private static LivingEntity hit(Minecraft mc) {
-        if(falling() && (AUTO_MACE_V3.isEnabled() || AUTO_MACE.isEnabled() && actor.getMainHandItem().is(Items.MACE))) {
+        if(falling() && (STUN_SLAM.isEnabled() || ELYTRA_MACE.isEnabled() || AUTO_MACE_V3.isEnabled() || AUTO_MACE.isEnabled() && actor.getMainHandItem().is(Items.MACE))) {
             var live=com.example.examplemod.client.module.macro.MacroCombat.pick(mc,actor);
             if(live instanceof EntityHitResult ray && ray.getEntity() instanceof LivingEntity e
                     && eligible(e) && actor.getEyePosition().distanceToSqr(ray.getLocation())<=
@@ -186,6 +188,7 @@ public final class MaceActions {
     }
 
     public static void reset() {
+        flightTarget=null;
         tracked=null;secondsLeft=0;
         actor=null;
         victim=null;
@@ -254,7 +257,8 @@ public final class MaceActions {
         int slot=swap ? mace(e,settings) : actor.getInventory().getSelectedSlot();
         if (slot<0 || !actor.getInventory().getItem(slot).is(Items.MACE)) return false;
         boolean shield=facingShield(e);
-        int axe=shield && swap && settings.on("Stun slam") ? find(s->s.is(ItemTags.AXES)) : -1;
+        if(settings==STUN_SLAM && !shield && !settings.on("Slam unshielded")) return false;
+        int axe=shield && swap && (settings==STUN_SLAM || settings.on("Stun slam")) ? find(s->s.is(ItemTags.AXES)) : -1;
         if (shield && axe<0) return false;
         boolean doubleHit=swap && !integratedSwap(settings) && swapOptions().on("Spear follow-up") && actor.getMainHandItem().is(ItemTags.SPEARS)
                 && actor.getDeltaMovement().length()>=swapOptions().value("Min spear speed")*.1;
@@ -359,6 +363,7 @@ public final class MaceActions {
         for (var e:nearby) {
             if (!(e instanceof Player) && !(autoOptions().on("Hostile mobs") && e instanceof Monster)) continue;
             if (!eligible(e)) continue;
+            if (autoOptions()==ELYTRA_MACE && flightTarget!=null && actor.isFallFlying() && e!=flightTarget)continue;
             Vec3 gap=aimPoint(e).subtract(eye);
             Vec3 motion=actor.getDeltaMovement().subtract(e.getDeltaMovement());
             double t=Math.clamp(gap.dot(motion)/Math.max(.001,motion.lengthSqr()),0.0,(double)ticks);
@@ -544,6 +549,7 @@ public final class MaceActions {
             reset(); return false;
         }
         bind(mc.player);
+        if(!actor.isFallFlying() || !ELYTRA_MACE.isEnabled())flightTarget=null;
         int now=actor.tickCount;
         boolean dive=requested;
         requested=false;
@@ -558,7 +564,7 @@ public final class MaceActions {
         if (busy() && selected!=actor.getInventory().getSelectedSlot()) {
             finish(false); wings=-1; equipped=null; retry=now+10; return false;
         }
-        if (!autoOptions().isEnabled() || !autoOptions().on("Re-equip elytra") || now>wingsUntil) { wings=-1; equipped=null; }
+        if (!autoOptions().isEnabled() || autoOptions()==STUN_SLAM || !autoOptions().on("Re-equip elytra") || now>wingsUntil) { wings=-1; equipped=null; }
         if (busy()) {
             if (!owner.isEnabled() || now>timeout || actor.isUsingItem() || mc.options.keyUse.isDown()) {
                 finish(true); return true;
@@ -596,7 +602,8 @@ public final class MaceActions {
         if (now<retry || (!falling() && !actor.isFallFlying()) || (!actor.getMainHandItem().is(Items.MACE)
                 && ((!integratedSwap(autoOptions()) && !swapOptions().isEnabled()) || find(stack->stack.is(Items.MACE))<0))) return false;
         if (silentEnabled() && AUTO_MACE_V3.value("Activation")==1 && !mc.options.keyAttack.isDown()) return false;
-        if (prepareFlight(mc)) return true;
+        if (autoOptions()!=STUN_SLAM && prepareFlight(mc)) return true;
+        if (autoOptions()==ELYTRA_MACE && actor.isFallFlying()) return guideFlight(mc);
         if (!falling()) return false;
         var target=hit(mc);
         if (target instanceof Monster && !autoOptions().on("Hostile mobs")) target=null;
@@ -604,7 +611,7 @@ public final class MaceActions {
         if(target!=null && ExampleModClient.instance.silent.maceTurn()) {
             keepMaceView=true;
         }
-        if (target==null && autoOptions().on("Auto aim") && !((AIM_ASSIST.isEnabled() || AIM_V2.isEnabled() || (AIM_V3.isEnabled() || AIM_V4.isEnabled())))) {
+        if (target==null && autoOptions()!=STUN_SLAM && autoOptions().on("Auto aim") && !((AIM_ASSIST.isEnabled() || AIM_V2.isEnabled() || (AIM_V3.isEnabled() || AIM_V4.isEnabled())))) {
             var predicted=approach(mc,predictive()?autoOptions().value("Look ahead"):3);
             if (predicted!=null) aimAt(predicted);
             else tracked=null;
@@ -614,5 +621,36 @@ public final class MaceActions {
         if (!predictive() && actor.getEyePosition().distanceToSqr(mc.hitResult.getLocation())>range*range) return false;
         if(silentEnabled() && AUTO_MACE_V3.on("Ready only") && actor.getAttackStrengthScale(0)<.99f)return false;
         return startSmash(mc,target,true);
+    }
+
+    private static LivingEntity flightTarget;
+    private static boolean diving, boosted;
+    private static boolean guideFlight(Minecraft mc) {
+        int range=ELYTRA_MACE.value("Search");
+        if (!ELYTRA_MACE.on("Auto aim")) return false;
+        if (!eligible(flightTarget) || actor.distanceToSqr(flightTarget)>range*range*2.25) {
+            flightTarget=null;
+            double best=range*range;
+            for (var e:mc.level.getEntitiesOfClass(LivingEntity.class,actor.getBoundingBox().inflate(range))) {
+                if (!(e instanceof Player || ELYTRA_MACE.on("Hostile mobs") && e instanceof Monster)
+                        || actor.distanceToSqr(e)>=best || !eligible(e)) continue;
+                flightTarget=e;
+                best=actor.distanceToSqr(e);
+            }
+            diving=boosted=false;
+        }
+        if (flightTarget==null) return false;
+        Vec3 delta=flightTarget.getBoundingBox().getCenter().add(flightTarget.getDeltaMovement().scale(2)).subtract(actor.getEyePosition());
+        if (-delta.y>=ELYTRA_MACE.value("Height") || !ELYTRA_MACE.on("Boost")) diving=true;
+        InteractionHand hand=actor.getMainHandItem().is(Items.FIREWORK_ROCKET)?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
+        if (!boosted && !actor.getItemInHand(hand).is(Items.FIREWORK_ROCKET)) diving=true;
+        float yaw=(float)Math.toDegrees(Math.atan2(-delta.x,delta.z));
+        float pitch=diving?(float)-Math.toDegrees(Math.atan2(delta.y,delta.horizontalDistance())):-65f;
+        float limit=ELYTRA_MACE.value("Turn speed")*.05f;
+        turn(Math.clamp((float)Math.IEEEremainder(yaw-actor.getYRot(),360),-limit,limit),
+             Math.clamp(pitch-actor.getXRot(),-limit,limit));
+        if (!diving && !boosted && actor.getXRot()<-50 && use(mc,hand)) boosted=true;
+        if (boosted && actor.getDeltaMovement().y<0) diving=true;
+        return true;
     }
 }

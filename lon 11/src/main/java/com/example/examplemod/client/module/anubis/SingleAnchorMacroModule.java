@@ -53,7 +53,10 @@ public final class SingleAnchorMacroModule {
    private BlockState guardReported;
    private int guardTries;
 
-   private static final com.example.examplemod.client.module.Module options=ANCHOR_MACRO;
+   private com.example.examplemod.client.module.Module options=ANCHOR_MACRO;
+   private boolean safe(){return options==SAFE_ANCHOR || options.on("Safe anchor");}
+   private boolean guardedOnly(){return options==SAFE_ANCHOR || options.value("If unguarded")==1;}
+   private boolean twice(){return options==DOUBLE_ANCHOR || options==ANCHOR_MACRO && options.value("Mode")==1;}
    public SingleAnchorMacroModule(){stop();}
    public boolean active(){return step!=Step.IDLE;}
    public void clear(){stop();}
@@ -74,6 +77,8 @@ public final class SingleAnchorMacroModule {
    }
 
    public void tickMacro() {
+      if(active() && !options.isEnabled()) {cancel();return;}
+      if(!active()) options=SAFE_ANCHOR.isEnabled()?SAFE_ANCHOR:DOUBLE_ANCHOR.isEnabled()?DOUBLE_ANCHOR:ANCHOR_MACRO;
       ++this.tick;
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer player = mc.player;
@@ -195,7 +200,7 @@ public final class SingleAnchorMacroModule {
                         return false;
                      }
 
-                     if (options.on("Safe anchor") && (options.value("If unguarded")==1) && guardSlot(inventory, this.glowstoneNeeded(charged)) == -1) {
+                     if (safe() && guardedOnly() && guardSlot(inventory, this.glowstoneNeeded(charged)) == -1) {
                         return false;
                      }
 
@@ -207,7 +212,7 @@ public final class SingleAnchorMacroModule {
                      this.activeLevel = level;
                      this.anchorPos = target;
                      this.sightline = hit.getLocation();
-                     Step first = options.on("Safe anchor") ? SingleAnchorMacroModule.Step.GUARD : SingleAnchorMacroModule.Step.CHARGE;
+                     Step first = safe() ? SingleAnchorMacroModule.Step.GUARD : SingleAnchorMacroModule.Step.CHARGE;
                      if (onAnchor) {
                         this.scheduleNow(first);
                      } else {
@@ -311,7 +316,7 @@ public final class SingleAnchorMacroModule {
                   AnchorGuard.click(mc, player, hit);
                   Rotation.request(Rotation.fromTo(player.getEyePosition(), Vec3.atCenterOf(this.anchorPos)));
                   ++this.guardTries;
-                  if ((options.value("If unguarded")==1)) {
+                  if (guardedOnly()) {
                      this.schedule(SingleAnchorMacroModule.Step.AWAIT_GUARD);
                      this.deadline = this.readyAt + MacroCombat.confirmWindow(mc, player);
                   } else {
@@ -347,7 +352,7 @@ public final class SingleAnchorMacroModule {
 
    private void skipGuard(Inventory inventory) {
       this.guard = null;
-      if ((options.value("If unguarded")==1)) {
+      if (guardedOnly()) {
          this.wrapUp(inventory);
       } else {
          this.scheduleNow(SingleAnchorMacroModule.Step.CHARGE);
@@ -386,7 +391,7 @@ public final class SingleAnchorMacroModule {
          if (hit == null) {
             this.readyAt = this.tick + 1;
          } else {
-            int refillSlot = (options.value("Mode")==1) && !this.refilled && hit.getDirection() == Direction.UP && this.anchorPos.getY() >= player.getBlockY() && findHotbar(inventory, Items.GLOWSTONE) != -1 ? findHotbar(inventory, Items.RESPAWN_ANCHOR) : -1;
+            int refillSlot = twice() && !this.refilled && hit.getDirection() == Direction.UP && this.anchorPos.getY() >= player.getBlockY() && findHotbar(inventory, Items.GLOWSTONE) != -1 ? findHotbar(inventory, Items.RESPAWN_ANCHOR) : -1;
             int slot = refillSlot != -1 ? refillSlot : AnchorGuard.detonatorSlot(inventory);
             if (slot == -1) {
                this.wrapUp(inventory);
@@ -495,7 +500,7 @@ public final class SingleAnchorMacroModule {
 
    private int glowstoneNeeded(boolean charged) {
       int needed = charged ? 0 : 1;
-      return (options.value("Mode")==1) ? needed + 1 : needed;
+      return twice() ? needed + 1 : needed;
    }
 
    private static int guardSlot(Inventory inventory, int glowstoneNeeded) {
